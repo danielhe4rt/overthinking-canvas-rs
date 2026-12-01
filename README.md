@@ -1,55 +1,55 @@
 # overthinking-canvas
 
-Um daemon local que guarda os canvases infinitos que o agente gera. O agente manda um `canvas.json` pelo MCP, o servidor valida, grava como versão nova e serve no navegador. Eu abro, navego e pergunto em cima do item que me gerou a dúvida.
+A local daemon that stores the infinite canvases the agent generates. The agent sends a `canvas.json` over MCP, the server validates it, saves it as a new version and serves it in the browser. I open it, move around and ask my question right on the item that raised it.
 
-Um binário Rust (Laravel for Rust + Inertia + React), SQLite, porta 8090. O porquê está em `PRODUCT.md` e os contratos em `PLAN.md`.
+One Rust binary (Laravel for Rust + Inertia + React), SQLite, port 8090. The why lives in `PRODUCT.md` and the contracts in `PLAN.md`.
 
 ```text
-  Claude Code (skill canvas) ── POST /api/mcp ──► overthinking-canvas :8090 ──► SQLite
+  Claude Code (canvas skill) ── POST /api/mcp ──► overthinking-canvas :8090 ──► SQLite
                                                        │
-                                     navegador ◄───────┘  /  ·  /c/{slug}  ·  /perguntas
+                                       browser ◄───────┘  /  ·  /c/{slug}  ·  /questions
 ```
 
-## Instalar
+## Install
 
-Precisa de `cargo`, `npm`, `systemd` e do Chromium em `/usr/bin/chromium` (ou `CHROMIUM_PATH`).
+You need `cargo`, `npm`, `systemd` and Chromium at `/usr/bin/chromium` (or `CHROMIUM_PATH`).
 
 ```sh
 scripts/install.sh
 ```
 
-O script compila o front e o binário de release, copia o binário pra `~/.local/bin/overthinking-canvas`, cria o `.env` e o banco se faltarem, escreve a unit `~/.config/systemd/user/overthinking-canvas.service` e sobe o serviço. Ele espera `http://127.0.0.1:8090/up` responder. O serviço sobe sozinho a cada login.
+The script builds the frontend and the release binary, copies the binary to `~/.local/bin/overthinking-canvas`, creates the `.env` and the database if they are missing, writes the unit `~/.config/systemd/user/overthinking-canvas.service` and starts the service. It waits for `http://127.0.0.1:8090/up` to answer. The service starts on its own at every login.
 
-Pra ver o que ele faria sem mudar nada: `scripts/install.sh --dry-run`.
+To see what it would do without changing anything: `scripts/install.sh --dry-run`.
 
-Abra em `http://127.0.0.1:8090`. Use o `127.0.0.1`: em produção o servidor só responde pro host do `APP_URL`.
+Open `http://127.0.0.1:8090`. Use `127.0.0.1`: in production the server only answers to the `APP_URL` host.
 
-## Registrar o MCP
+## Register the MCP
 
-Uma vez só:
+Only once:
 
 ```sh
 claude mcp add --transport http --scope user overthinking-canvas http://127.0.0.1:8090/api/mcp
 ```
 
-Ferramentas: `canvas_catalog`, `canvas_validate`, `canvas_publish`, `canvas_list`, `canvas_get`, `canvas_questions`, `canvas_answer`, `canvas_check` e `canvas_export`.
+Tools: `canvas_catalog`, `canvas_validate`, `canvas_publish`, `canvas_list`, `canvas_get`, `canvas_questions`, `canvas_answer`, `canvas_check` and `canvas_export`.
 
-## Atualizar depois de mudar o código
+## Update after you change the code
 
-Rode `scripts/install.sh` de novo. Ele recompila, troca o binário, roda as migrations e reinicia o serviço.
+Run `scripts/install.sh` again. It rebuilds, swaps the binary, runs the migrations and restarts the service.
 
-## Onde ficam os dados
+## Where the data lives
 
-Tudo em `storage/app/`, que o git ignora:
+Everything goes in `storage/app/`, which git ignores:
 
-| O quê | Onde |
+| What | Where |
 | --- | --- |
-| Banco (canvases, versões, perguntas, respostas) | `storage/app/database.sqlite` |
-| Screenshots do `canvas_check` | `storage/app/checks/{slug}/v{n}/` |
-| Miniaturas da lista | `storage/app/thumbs/{slug}.png` |
-| HTML exportado | `storage/app/exports/` |
+| Database (canvases, versions, questions, replies) | `storage/app/database.sqlite` |
+| `canvas_check` screenshots | `storage/app/checks/{slug}/v{n}/` |
+| List thumbnails | `storage/app/thumbs/{slug}.png` |
+| Exported HTML | `storage/app/exports/` |
 
-## Serviço
+## Service
 
 ```sh
 systemctl --user status overthinking-canvas
@@ -57,16 +57,16 @@ journalctl --user -u overthinking-canvas -f
 scripts/uninstall.sh
 ```
 
-O `uninstall.sh` para e remove o serviço. Os dados e o binário ficam.
+`uninstall.sh` stops and removes the service. The data and the binary stay.
 
-## Desenvolvimento
+## Development
 
 ```sh
-laravel dev                      # servidor e Vite com recarga
+laravel dev                      # server and Vite with hot reload
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 npm run types:check
 ```
 
-O `laravel dev` também quer a porta 8090, que é a do daemon. Pare o daemon antes (`systemctl --user stop overthinking-canvas`) ou suba o dev em outra porta, como `SERVER_PORT=8091 APP_URL=http://127.0.0.1:8091 laravel dev`. O `APP_URL` precisa acompanhar a porta: é o endereço que o `canvas_check` abre no Chromium.
+`laravel dev` also wants port 8090, which is the daemon's port. Stop the daemon first (`systemctl --user stop overthinking-canvas`) or run dev on another port, like `SERVER_PORT=8091 APP_URL=http://127.0.0.1:8091 laravel dev`. `APP_URL` must follow the port: it is the address `canvas_check` opens in Chromium.

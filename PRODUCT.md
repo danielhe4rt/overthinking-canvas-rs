@@ -1,133 +1,133 @@
 # overthinking-canvas
 
-> Eu peço um canvas pro agente. Ele manda um JSON. Eu abro o navegador e o canvas tá lá, com tudo que mudou gravado. Sem subir servidor, sem lembrar comando, sem pensar em infra.
+> I ask the agent for a canvas. It sends a JSON. I open the browser and the canvas is there, with every change saved. No server to spin up, no command to remember, no infra to think about.
 
 ---
 
-## 1. O problema
+## 1. The problem
 
-Hoje cada canvas que eu uso (stand-up, kickoff, estudo, relatório) é um HTML montado na unha pelo agente. Funciona, mas:
+Today every canvas I use (stand-up, kickoff, study, report) is an HTML file the agent builds by hand. It works, but:
 
-- **Demora.** Cada canvas começa do zero.
-- **O visual muda.** Um sai bonito, o outro sai "blueprint" e fica horrível.
-- **O conteúdo fica raso.** O agente resume o resumo em vez de ir na fonte.
-- **O layout quebra.** Visão geral minúscula, rótulo cortado, quadro em cima de quadro.
-- **É arquivo solto.** Não tenho histórico, não sei o que mudou entre uma versão e outra e não tenho onde perguntar "de onde saiu isso?" em cima do item que me gerou a dúvida.
+- **It's slow.** Every canvas starts from scratch.
+- **The look changes.** One comes out nice, the next one comes out "blueprint" and looks awful.
+- **The content is shallow.** The agent summarizes the summary instead of going to the source.
+- **The layout breaks.** Tiny overview, cut-off labels, frames on top of frames.
+- **It's a loose file.** I have no history, I don't know what changed between one version and the next, and I have nowhere to ask "where did this come from?" right on the item that raised the doubt.
 
-Se liga: o problema não é gerar HTML. É que **não existe um lugar** onde os canvases moram, são validados e guardam a história deles.
-
----
-
-## 2. Pra quem
-
-Pra mim. Um usuário, uma máquina, `localhost`.
-
-Quem gera o conteúdo é o agente (Claude Code), pela skill `canvas`. Quem lê, navega e pergunta sou eu.
+Here's the thing: the problem is not generating HTML. The problem is that **there is no place** where the canvases live, get validated and keep their history.
 
 ---
 
-## 3. A ideia
+## 2. Who it's for
 
-A skill só entrega **um JSON**. Todo o resto mora num **daemon**: um binário Rust só, com o servidor HTTP, o app Inertia e um MCP local. Ele liga junto com o PC e fica lá, esperando.
+For me. One user, one machine, `localhost`.
+
+The agent (Claude Code) generates the content, through the `canvas` skill. I'm the one who reads, navigates and asks.
+
+---
+
+## 3. The idea
+
+The skill only delivers **a JSON**. Everything else lives in a **daemon**: a single Rust binary with the HTTP server, the Inertia app and a local MCP. It starts with the PC and sits there, waiting.
 
 ```text
   ┌──────────────┐   canvas.json    ┌───────────────────────────────────────┐
-  │  agente      │ ───────────────► │  overthinking-canvas (binário Rust)   │
-  │  skill canvas│   MCP ou HTTP    │                                       │
-  │              │ ◄─────────────── │   valida ──► grava versão ──► serve    │
-  └──────────────┘   ok ou erros    │                                       │
+  │  agent       │ ───────────────► │  overthinking-canvas (Rust binary)    │
+  │  canvas skill│   MCP or HTTP    │                                       │
+  │              │ ◄─────────────── │   validate ──► save version ──► serve │
+  └──────────────┘   ok or errors   │                                       │
                                     │   ┌──────────┐  ┌─────────────────┐   │
-                                    │   │ MCP local│  │ app Inertia     │   │
-                                    │   └──────────┘  │ lista · viewer  │   │
-                                    │                 │ histórico       │   │
+                                    │   │ local MCP│  │ Inertia app     │   │
+                                    │   └──────────┘  │ list · viewer   │   │
+                                    │                 │ history         │   │
                                     │                 └────────┬────────┘   │
                                     └──────────────────────────┼────────────┘
                                                                │ localhost
                                                          ┌─────▼─────┐
-                                                         │    eu     │
+                                                         │    me     │
                                                          └───────────┘
 ```
 
 ---
 
-## 4. O que ele faz
+## 4. What it does
 
-1. **Recebe e valida.** O agente manda o JSON pelo MCP ou por HTTP. Se o JSON não bate com o schema, o agente recebe o erro na hora, com o caminho do campo, e corrige sozinho.
-2. **Mostra.** O viewer do canvas é uma página do próprio app Inertia: o mesmo visual do kickoff openi4devs (papel com pontos, quadros com faixa colorida, pan, zoom, tour, minimapa).
-3. **Pergunta no item.** Eu clico num item (um quadro, um bloco, uma action, uma linha da timeline) e escrevo a dúvida ali. A pergunta fica **presa naquele item**, com a versão do canvas em que eu perguntei. Assim, quando o agente pegar a pergunta depois, ele sabe EXATAMENTE do que eu tô falando.
-4. **Grava TUDO.** Cada versão do JSON fica guardada. Cada pergunta, cada resposta e cada mudança que veio delas também.
-5. **Consulta rápido.** Lista de canvases com busca e filtro (tipo, projeto, tag, pessoa). Em cada canvas, o histórico de versões e as perguntas por item, sem caçar arquivo em pasta.
-6. **Fala com o agente.** O MCP local expõe o básico: validar, criar ou atualizar um canvas, ler, listar, ver as perguntas abertas (com o item e o contexto dele) e responder.
-7. **Exporta.** Qualquer versão sai como um HTML estático autocontido, pra publicar no claude.ai ou mandar pra alguém.
-8. **Liga sozinho.** Sobe com o PC como serviço de usuário. Nada de Postgres, Redis ou "roda isso antes".
+1. **Receives and validates.** The agent sends the JSON over MCP or HTTP. If the JSON doesn't match the schema, the agent gets the error right away, with the field path, and fixes it on its own.
+2. **Shows.** The canvas viewer is a page of the Inertia app itself, with the same look as a hand-made kickoff canvas (dotted paper, frames with a colored band, pan, zoom, tour, minimap).
+3. **Asks on the item.** I click an item (a frame, a block, an action, a timeline row) and write my question right there. The question stays **pinned to the item**, with the canvas version where I asked it. So when the agent picks up the question later, it knows EXACTLY what I'm talking about.
+4. **Saves EVERYTHING.** Every version of the JSON is kept. Every question, every reply and every change that came out of them too.
+5. **Fast lookup.** A canvas list with search and filters (type, project, tag, person). Inside each canvas, the version history and the questions per item, without digging through folders for files.
+6. **Talks to the agent.** The local MCP exposes the basics: validate, create or update a canvas, read, list, see the open questions (with the item and its context) and reply.
+7. **Exports.** Any version comes out as a self-contained static HTML file, to publish on claude.ai or send to someone.
+8. **Starts on its own.** It boots with the PC as a user service. No Postgres, no Redis, no "run this first".
 
 ---
 
-## 5. Como eu uso
+## 5. How I use it
 
 ```text
-  EU                                   SISTEMA
+  ME                                   SYSTEM
    │                                      │
-   │  "monta um canvas do stand-up"       │
-   │ ───────────────────────────────────► │  agente: skill canvas
+   │  "build me a stand-up canvas"        │
+   │ ───────────────────────────────────► │  agent: canvas skill
    │                                      │  MCP: validate(canvas.json)
-   │                                      │  erro em frames[3].blocks[1] ✗
-   │                                      │  agente corrige, manda de novo ✓
-   │                                      │  daemon: grava versão 1
+   │                                      │  error at frames[3].blocks[1] ✗
+   │                                      │  agent fixes it, sends again ✓
+   │                                      │  daemon: saves version 1
    │                                      │
    │   "http://localhost:XXXX/c/..."      │
    │ ◄─────────────────────────────────── │
    │                                      │
-   │  clico na action "SCO-112"           │
-   │  "por que isso ficou sem dono?"      │
-   │ ───────────────────────────────────► │  daemon: grava a pergunta
-   │                                      │  item: frame=acoes, block=actions[2]
-   │                                      │  versão: 1 · status: aberta
+   │  I click the action "SCO-112"        │
+   │  "why does this have no owner?"      │
+   │ ───────────────────────────────────► │  daemon: saves the question
+   │                                      │  item: frame=actions, block=actions[2]
+   │                                      │  version: 1 · status: open
    │                                      │
-   │  "responde minhas dúvidas"           │
-   │ ───────────────────────────────────► │  MCP: perguntas abertas + item
-   │                                      │  agente vai na fonte (transcript,
-   │                                      │  Linear, código) e responde
-   │                                      │  se mudou o canvas: grava versão 2
+   │  "answer my questions"               │
+   │ ───────────────────────────────────► │  MCP: open questions + item
+   │                                      │  agent goes to the source (transcript,
+   │                                      │  Linear, code) and replies
+   │                                      │  if the canvas changed: saves version 2
    │                                      │
    │   ┌──────────────────────────────┐   │
-   │   │ SCO-112 · 1 pergunta         │   │
-   │   │  eu: por que ficou sem dono? │   │
-   │   │  agente: no minuto 14 o ...  │   │
-   │   │  respondida na v2            │   │
+   │   │ SCO-112 · 1 question         │   │
+   │   │  me: why no owner?           │   │
+   │   │  agent: at minute 14 the ... │   │
+   │   │  answered in v2              │   │
    │   └──────────────────────────────┘   │
 ```
 
 ---
 
-## 6. O que ele NÃO é
+## 6. What it is NOT
 
-- **Não é multiusuário.** Sem login, sem conta, sem permissão.
-- **Não é nuvem.** Roda em `localhost`. O conteúdo de cliente não sai da minha máquina.
-- **Não é um Miro.** O agente monta o canvas; eu leio, navego e pergunto. Arrastar quadro é detalhe, não é o produto.
-- **Não é um chat.** A pergunta não vira conversa solta: ela mora no item e volta respondida ali.
-- **Não depende de infra externa.** Se precisar de banco, é um arquivo local que vem junto.
-
----
-
-## 7. Como eu sei que deu certo
-
-- Ligo o PC, peço um canvas e abro o link. Não fiz NADA antes.
-- O agente nunca me entrega um canvas inválido: o erro volta pra ele, não pra mim.
-- Todo canvas novo tem o mesmo visual e o layout não quebra.
-- Acho qualquer versão ou pergunta antiga em poucos segundos.
-- Toda pergunta que eu faço chega no agente com o item e a versão, sem eu precisar explicar de novo.
+- **Not multi-user.** No login, no account, no permissions.
+- **Not cloud.** It runs on `localhost`. Client content never leaves my machine.
+- **Not a Miro.** The agent builds the canvas; I read, navigate and ask. Dragging frames around is a detail, not the product.
+- **Not a chat.** The question doesn't turn into a loose conversation: it lives on the item and comes back answered right there.
+- **No external infra.** If it needs a database, it's a local file that ships with it.
 
 ---
 
-## 8. Decisões
+## 7. How I know it worked
 
-- **Mudança proposta = pergunta presa no item clicado.** É o que me dá contexto depois.
-- **O HTML estático continua**, só que como export. O viewer de verdade é o Inertia.
+- I turn on the PC, ask for a canvas and open the link. I did NOTHING before.
+- The agent never hands me an invalid canvas: the error goes back to it, not to me.
+- Every new canvas has the same look and the layout doesn't break.
+- I find any old version or question in a few seconds.
+- Every question I ask reaches the agent with the item and the version, and I don't have to explain it again.
 
 ---
 
-## 9. Perguntas em aberto
+## 8. Decisions
 
-- **Item que sumiu.** Se a versão nova remove o item onde eu perguntei, a pergunta continua visível na versão antiga e numa lista do canvas. Isso basta?
-- **Endereço fixo.** Qual porta e qual nome local (`localhost:XXXX`, `canvas.test`)?
+- **Proposed change = question pinned to the clicked item.** That's what gives me context later.
+- **The static HTML stays**, but as an export. The real viewer is the Inertia app.
+
+---
+
+## 9. Open questions
+
+- **An item that disappeared.** If the new version removes the item where I asked, the question stays visible in the old version and in a list on the canvas. Is that enough?
+- **Fixed address.** Which port and which local name (`localhost:XXXX`, `canvas.test`)?

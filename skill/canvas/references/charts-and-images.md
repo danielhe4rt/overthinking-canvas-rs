@@ -1,78 +1,78 @@
-# Gráficos (`chart`) e imagens (`imageboard`)
+# Charts (`chart`) and images (`imageboard`)
 
 ---
 
-## 1. `chart` ou um bloco mais leve
+## 1. `chart` or a lighter block
 
-O gráfico ganha o lugar quando a **forma** é o ponto: a tendência, o pico, a proporção. Se uma frase diz o número, não desenhe.
+A chart earns its place when the **shape** is the point: the trend, the peak, the proportion. If a sentence states the number, do not draw it.
 
-| O que você quer mostrar | Bloco |
+| What you want to show | Block |
 | --- | --- |
-| 2 a 8 números soltos, um por item (linhas por PR, custo por opção) | `bars` |
-| faixa de números curtos que contam uma história (0 CI, 46 commits atrás) | `stats` |
-| número grande sem eixo (dias até o prazo) | `counters` |
-| série no tempo, antes e depois de um evento | `chart` `line` ou `area` |
-| muitos itens ou várias séries por categoria | `chart` `bar` (`stacked`, `horizontal`) |
-| parte do todo | `chart` `donut` |
-| meta atingida em % | `chart` `radialBar` |
-| perfil em várias dimensões | `chart` `radar` |
-| densidade (dia × hora, serviço × semana) | `chart` `heatmap` |
-| correlação entre duas medidas | `chart` `scatter` |
+| 2 to 8 loose numbers, one per item (lines per PR, cost per option) | `bars` |
+| a band of short numbers that tell a story (0 CI, 46 commits behind) | `stats` |
+| a big number without an axis (days until the deadline) | `counters` |
+| a series over time, before and after an event | `chart` `line` or `area` |
+| many items or several series per category | `chart` `bar` (`stacked`, `horizontal`) |
+| part of the whole | `chart` `donut` |
+| goal reached in % | `chart` `radialBar` |
+| profile in several dimensions | `chart` `radar` |
+| density (day × hour, service × week) | `chart` `heatmap` |
+| correlation between two measures | `chart` `scatter` |
 
-Mais de 4 séries no mesmo gráfico vira ruído: divida em dois gráficos lado a lado (`columns`) ou mostre só as que contam a história.
+More than 4 series in the same chart becomes noise: split it into two charts side by side (`columns`) or show only the ones that tell the story.
 
-## 2. Escrever as séries
+## 2. Write the series
 
-- `categories` é o eixo x, na ordem. Cada `series[].data` tem o mesmo tamanho e a mesma ordem de `categories`.
-- Buraco no dado é `null`, não `0`. O zero mente.
-- `name` da série é curto: aparece na legenda e no tooltip. A unidade vai no `y_format`, não no nome.
-- `y_format` usa `{v}`: `"{v} ms"`, `"R$ {v}"`, `"{v}%"`.
-- `color` pela paleta: `red` no que dói, `mint` no que está bom, `gray` ou `ink` na referência. Sem cor, o motor escolhe.
-- `stacked` só quando a soma faz sentido (chamados por tipo, por semana). `horizontal` quando os rótulos são longos.
-- Barra com linha no mesmo gráfico: `type` por série (`bar` pro volume, `line` pra taxa). As duas dividem o eixo y; se as escalas brigam, faça dois gráficos.
-- Datas irregulares: `x_type: "datetime"` e `data` em pares `{ x: "2026-11-24", y: 820 }`. Dias seguidos cabem em `categories` (`"24/11"`).
-- `scatter`: pares `{ x, y }` numéricos e `x_type: "numeric"`.
-- `heatmap`: cada série é uma linha (`name` é o rótulo da linha) e `categories` são as colunas.
-- `y_min: 0` em barra. Linha pode cortar o eixo, mas diga no `note`.
+- `categories` is the x axis, in order. Each `series[].data` has the same length and the same order as `categories`.
+- A gap in the data is `null`, not `0`. Zero lies.
+- The series `name` is short: it shows in the legend and the tooltip. The unit goes in `y_format`, not in the name.
+- `y_format` uses `{v}`: `"{v} ms"`, `"R$ {v}"`, `"{v}%"`.
+- `color` from the palette: `red` for what hurts, `mint` for what is good, `gray` or `ink` for the reference. Without a color, the engine chooses.
+- `stacked` only when the sum makes sense (tickets per type, per week). `horizontal` when the labels are long.
+- Bar with line in the same chart: `type` per series (`bar` for volume, `line` for rate). The two share the y axis. If the scales conflict, make two charts.
+- Irregular dates: `x_type: "datetime"` and `data` in pairs `{ x: "2026-11-24", y: 820 }`. Consecutive days fit in `categories` (`"24/11"`).
+- `scatter`: numeric pairs `{ x, y }` and `x_type: "numeric"`.
+- `heatmap`: each series is a row (`name` is the row label) and `categories` are the columns.
+- `y_min: 0` on bars. A line can cut the axis, but say so in the `note`.
 
-### Pizza, donut e radialBar
+### Pie, donut, and radialBar
 
-- `categories` são os rótulos das fatias e a **primeira** série tem os valores.
-- Até 6 fatias. O resto vira uma fatia "outros".
-- Prefira `donut` a `pie`: o miolo deixa o rótulo respirar.
-- `radialBar` espera valores de 0 a 100 (percentual). Converta antes.
+- `categories` are the slice labels and the **first** series has the values.
+- Up to 6 slices. The rest becomes an "outros" slice.
+- Prefer `donut` to `pie`: the center gives the label room.
+- `radialBar` expects values from 0 to 100 (percent). Convert them first.
 
-### Anotações
+### Annotations
 
-- `{ y, label }` é uma linha horizontal: meta, SLA, limite. `{ x, label }` é uma linha vertical: deploy, incidente, mudança de time. O `x` é um valor de `categories`.
-- Rótulo de até ~12 caracteres ("meta", "deploy do cache"). `color: "mint"` pra meta, `red` pra limite ou incidente.
-- Até 3 por gráfico. Conte o evento também no `note`, com `refs`.
+- `{ y, label }` is a horizontal line: goal, SLA, limit. `{ x, label }` is a vertical line: deploy, incident, team change. The `x` is a value from `categories`.
+- A label of up to ~12 characters ("meta", "deploy do cache"). `color: "mint"` for a goal, `red` for a limit or an incident.
+- Up to 3 per chart. Tell about the event in the `note` too, with `refs`.
 
-### Título, nota e fonte
+### Title, note, and source
 
-- `title` é a tese do gráfico ("p95 voltou pra baixo da meta depois do cache"), não o nome da métrica ("Latência").
-- `note` lê o gráfico numa frase. `refs` diz de onde veio cada número: dashboard, query, arquivo, trecho do transcript. Número sem fonte segue a regra do `method.md`: marque como não verificado ou tire.
-- `height` e `apex`: veja `layout.md`. `apex` é escape pro que o schema não cobre; diga na entrega o que você mudou com ele.
+- `title` is the thesis of the chart ("p95 voltou pra baixo da meta depois do cache"), not the name of the metric ("Latência").
+- `note` reads the chart in one sentence. `refs` says where each number came from: dashboard, query, file, transcript passage. A number without a source follows the rule in `method.md`: mark it as not verified or remove it.
+- `height` and `apex`: see `layout.md`. `apex` is an escape for what the schema does not cover. Say in the delivery what you changed with it.
 
-## 3. Imagens
+## 3. Images
 
-### Antes de subir
+### Before you upload
 
-A URL do WaifuVault é **pública** pra quem tiver o link. Abra cada imagem com Read antes de subir e confira:
+A WaifuVault URL is **public** to anyone with the link. Open each image with Read before you upload it and check:
 
-- nada de senha, token, chave, `.env`, cookie, cabeçalho de autenticação, QR code de login;
-- nada de dado pessoal de terceiro (e-mail, telefone, documento);
-- conteúdo de cliente só quando o Daniel pediu aquela imagem no canvas.
+- no password, token, key, `.env`, cookie, authentication header, or login QR code;
+- no personal data of third parties (email, phone, ID document);
+- client content only when Daniel asked for that image in the canvas.
 
-Achou algo? Recorte ou cubra antes (ex.: ImageMagick `-region` com `-fill black -colorize 100`) e abra de novo pra conferir. Na dúvida, pergunte ao Daniel e não suba.
+Did you find something? Crop or cover it first (e.g. ImageMagick `-region` with `-fill black -colorize 100`) and open it again to check. If in doubt, ask Daniel and do not upload.
 
-Formatos: PNG, JPEG, GIF e WebP, até 20 MB. Screenshot em PNG.
+Formats: PNG, JPEG, GIF, and WebP, up to 20 MB. Screenshots in PNG.
 
-### Subir
+### Upload
 
-`canvas_upload_image { path }` devolve `{ url, width, height, sha256, reused }`. `reused: true` quer dizer que o mesmo arquivo já estava lá: nada subiu de novo. A ferramenta não mexe em canvas nenhum.
+`canvas_upload_image { path }` returns `{ url, width, height, sha256, reused }`. `reused: true` means the same file was already there: nothing was uploaded again. The tool does not change any canvas.
 
-### O item
+### The item
 
 ```json
 {
@@ -85,31 +85,31 @@ Formatos: PNG, JPEG, GIF e WebP, até 20 MB. Screenshot em PNG.
 }
 ```
 
-- `width` e `height`: copie da resposta do upload. Sem eles o layout pula e o validate avisa.
-- `caption` diz o que a imagem **prova**, não o que ela é: "Login aceita senha vazia", não "Tela de login". Até duas linhas; o detalhe fica no texto do quadro.
-- `alt`: escreva quando a legenda é a conclusão e não descreve o que se vê ("formulário de login com o campo senha vazio e a mensagem Bem-vindo").
+- `width` and `height`: copy them from the upload response. Without them the layout jumps and validate warns.
+- `caption` says what the image **proves**, not what it is: "Login aceita senha vazia", not "Tela de login". Up to two lines. The detail stays in the frame text.
+- `alt`: write it when the caption is the conclusion and does not describe what is visible ("formulário de login com o campo senha vazio e a mensagem Bem-vindo").
 
-### `points_to`: um entre três, ou nenhum
+### `points_to`: one of three, or none
 
-| Use | Quando |
+| Use | When |
 | --- | --- |
-| `frame` | a imagem sustenta a tese do quadro inteiro |
-| `anchor` | a imagem prova um item só (um risco, uma ação). O valor é o JSON Pointer do item (`/frames/<i>/body/<j>/items/<k>`), contado no documento do `canvas_get`. As regras de "Editar" do `SKILL.md` valem aqui: mexer na ordem desloca a âncora |
-| `url` | a origem ou a correção mora fora: PR, issue, Figma, dashboard. `label` curto: `"#42"`, `"ACME-88"`, `"Figma"` |
-| nada | a imagem fala sozinha |
+| `frame` | the image supports the thesis of the whole frame |
+| `anchor` | the image proves a single item (a risk, an action). The value is the JSON Pointer of the item (`/frames/<i>/body/<j>/items/<k>`), counted in the document from `canvas_get`. The "Edit" rules in `SKILL.md` apply here: changing the order shifts the anchor |
+| `url` | the origin or the fix lives outside: PR, issue, Figma, dashboard. A short `label`: `"#42"`, `"ACME-88"`, `"Figma"` |
+| none | the image speaks for itself |
 
-O chip mostra o título do quadro, o rótulo do item ou o domínio da URL. Ponha `label` quando esse padrão não diz nada.
+The chip shows the frame title, the item label, or the URL domain. Add a `label` when this default says nothing.
 
-### O mural
+### The image board
 
-- `layout: "mural"` (polaroids) pra evidência solta. `layout: "grid"` pra sequência (passo a passo) e antes × depois.
-- `cols: 2` pra screenshots largos de desktop, 3 ou 4 pra telas de celular.
-- Uma a três imagens de um assunto: o `imageboard` entra no quadro que elas sustentam. Mais que isso: um quadro próprio ("Evidências", com título-tese), vizinho do quadro que prova.
+- `layout: "mural"` (polaroids) for loose evidence. `layout: "grid"` for a sequence (step by step) and before × after.
+- `cols: 2` for wide desktop screenshots, 3 or 4 for phone screens.
+- One to three images on one subject: the `imageboard` goes in the frame they support. More than that: a frame of its own ("Evidências", with a thesis title), next to the frame it proves.
 
-### Imagens que o Daniel colou
+### Images that Daniel pasted
 
-O Daniel cola ou arrasta screenshots no viewer. Cada uma vira uma versão nova com autor `me`: no mural sob o ponteiro, ou no primeiro `imageboard`, ou num quadro novo `imagens` no fim. Ao editar:
+Daniel pastes or drags screenshots into the viewer. Each one becomes a new version with author `me`: in the image board under the pointer, or in the first `imageboard`, or in a new frame `images` at the end. When you edit:
 
-- parta sempre da última versão (`canvas_get`) e mantenha essas imagens;
-- se nasceu o quadro `imagens`, você pode dar um título-tese e mudar o lugar dele em `layout.rows`, mas o `id` e a posição em `frames` ficam;
-- pra ver uma imagem, baixe o `src` com `curl -fsS -o /tmp/canvas/<slug>/sources/<nome>` e abra com Read. Ela é material: entra na apuração como qualquer outra fonte.
+- always start from the last version (`canvas_get`) and keep these images;
+- if the frame `images` was born, you can give it a thesis title and change its place in `layout.rows`, but its `id` and its position in `frames` stay;
+- to see an image, download the `src` with `curl -fsS -o /tmp/canvas/<slug>/sources/<name>` and open it with Read. It is material: it goes into the research like any other source.

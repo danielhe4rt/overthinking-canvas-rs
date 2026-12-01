@@ -1,101 +1,101 @@
-# Apuração: contra o conteúdo raso
+# Research: against shallow content
 
-Conteúdo raso é resumir o resumo. Um canvas bom é apuração de repórter: cada afirmação tem fonte, o estado de fora foi conferido, e o que não deu pra conferir aparece marcado.
+Shallow content is a summary of a summary. A good canvas is a reporter's research: each claim has a source, the outside state was checked, and what could not be checked shows up marked.
 
 ---
 
-## 1. Comece pelo mais bruto
+## 1. Start from the most raw
 
-Use a primeira fonte da linha que existir. As outras servem só pra cruzar.
+Use the first source in the row that exists. The others serve only to cross-check.
 
-| Assunto | Mais bruto | Material a conferir, não fonte |
+| Subject | Most raw | Material to check, not a source |
 | --- | --- | --- |
-| reunião | transcript (Meet, Zoom, Teams) | notas automáticas (Gemini, Otter, Fireflies), resumo de alguém |
-| trabalho em andamento | issue, PR, diff, CI, `git log` | descrição do PR, status report, resumo de outro agente |
-| código | o arquivo e a linha | README e docs (podem estar velhos) |
-| estudo ou pesquisa | a fonte primária (paper, doc oficial, código da lib) | post, vídeo, resumo |
+| meeting | transcript (Meet, Zoom, Teams) | automatic notes (Gemini, Otter, Fireflies), someone's summary |
+| work in progress | issue, PR, diff, CI, `git log` | PR description, status report, another agent's summary |
+| code | the file and the line | README and docs (they can be old) |
+| study or research | the primary source (paper, official doc, library code) | post, video, summary |
 
-Leia o material principal inteiro. Amostra perde a frase que muda a leitura.
+Read the main material in full. A sample misses the sentence that changes the reading.
 
-## 2. Cruze com o estado real
+## 2. Cross-check with the real state
 
-Toda afirmação sobre trabalho ("está pronto", "já existe", "está em review") vira uma conferência:
+Each claim about work ("it is done", "it already exists", "it is in review") becomes a check:
 
-- **tracker:** estado, dono, ciclo, sub-issues, data da última mudança;
-- **repositório:** a branch existe? o PR é draft? o CI rodou? quantos commits atrás da base? conflita? (`gh pr view <n> --json state,isDraft,mergeable,statusCheckRollup`, `gh pr checks <n>`, `git rev-list --count <branch>..<base>`);
-- **código:** "já existe X" vira `arquivo:linha`; "não existe" vira o grep que voltou vazio.
+- **tracker:** state, owner, cycle, sub-issues, date of the last change;
+- **repository:** does the branch exist? is the PR a draft? did CI run? how many commits behind the base? does it conflict? (`gh pr view <n> --json state,isDraft,mergeable,statusCheckRollup`, `gh pr checks <n>`, `git rev-list --count <branch>..<base>`);
+- **code:** "X already exists" becomes `file:line`; "does not exist" becomes the grep that came back empty.
 
-Estado muda. Anote a hora da leitura no `badge` do quadro ("lido às 14:18"). Cruze só lendo (Regras do `SKILL.md`).
+State changes. Write the time of the reading in the frame `badge` ("lido às 14:18"). Cross-check only by reading (Rules in `SKILL.md`).
 
-## 3. Toda afirmação com refs
+## 3. Each claim with refs
 
-- horário `HH:MM:SS` do bloco do transcript onde está a fala (abre a gaveta no ponto certo);
-- id de issue e `#PR` (com `refs.patterns`, viram link);
-- `arquivo:linha` (vira etiqueta);
+- the `HH:MM:SS` time of the transcript block where the line is (opens the drawer at the correct point);
+- issue id and `#PR` (with `refs.patterns`, they become links);
+- `file:line` (becomes a tag);
 - URL.
 
-Afirmação sem ref vira "não verificado" no texto, ou sai do canvas.
+A claim without a ref becomes "não verificado" (not verified) in the text, or leaves the canvas.
 
-## 4. Separe fato, hipótese e leitura sua
+## 4. Separate fact, hypothesis, and your own reading
 
-- **fato conferido:** `cards` com tone `solid`, `list` com style `checks`;
-- **hipótese:** `cards` com tone `dashed`, e "não testado" ou "não verificado" no texto;
-- **leitura sua** (riscos, recomendação): diga que é sua (`badge: "leitura minha"`, `pick` nos `stickies`);
-- **contradição:** mostre as duas falas, com os dois horários.
+- **checked fact:** `cards` with tone `solid`, `list` with style `checks`;
+- **hypothesis:** `cards` with tone `dashed`, and "não testado" or "não verificado" in the text;
+- **your own reading** (risks, recommendation): say it is yours (`badge: "leitura minha"`, `pick` in the `stickies`);
+- **contradiction:** show the two lines, with the two times.
 
-Concreto vence vago: contagem ("13 decisões esperam alguém"), data absoluta (`03/12`, nunca "amanhã"), nome, número do PR.
+Concrete beats vague: a count ("13 decisões esperam alguém"), an absolute date (`03/12`, never "amanhã"), a name, a PR number.
 
-## 5. Extração cega
+## 5. Blind extraction
 
-Com transcript ou documento longo, mande um agente **novo** (Agent tool, `general-purpose`) ler só o material bruto. Ele não vê o seu rascunho nem as suas conclusões; por isso não serve fork, que herda o seu contexto. O prompt:
+With a transcript or a long document, send a **new** agent (Agent tool, `general-purpose`) to read only the raw material. It does not see your draft or your conclusions. For this reason a fork does not work, because it inherits your context. The prompt:
 
 ```text
-Leia só este arquivo: <caminho>. Você não tem outro contexto.
-Extraia, cada item com o horário HH:MM:SS do trecho e a fala literal curta:
-1. decisões (quem aceitou e com que palavras)
-2. propostas sem aceite
-3. temas adiados
-4. ações: o quê, dono, prazo dito
-5. perguntas que ficaram sem resposta, e quem deve a resposta
-6. contradições: a mesma pessoa, ou o grupo, dizendo coisas diferentes
-7. falas que definem o assunto (5 a 10, literais)
-8. palavras que a transcrição provavelmente errou (errada -> provável certa)
-Cite, não resuma. Não invente dono nem prazo.
+Read only this file: <path>. You have no other context.
+Extract, each item with the HH:MM:SS time of the passage and the short literal line:
+1. decisions (who accepted and with which words)
+2. proposals without acceptance
+3. postponed topics
+4. actions: what, owner, stated deadline
+5. questions left without an answer, and who owes the answer
+6. contradictions: the same person, or the group, saying different things
+7. lines that define the subject (5 to 10, literal)
+8. words the transcription probably got wrong (wrong -> probable correct)
+Quote, do not summarize. Do not invent an owner or a deadline.
 ```
 
-Compare com o seu rascunho, item a item:
+Compare with your draft, item by item:
 
-| Diferença | O que fazer | `label` no `risks` |
+| Difference | What to do | `label` in `risks` |
 | --- | --- | --- |
-| ele achou, você não | incorpore | `novo` |
-| vocês discordam | volte ao trecho e corrija quem errou | `corrigi` |
-| bate | nada | `confere` |
-| ninguém resolve | deixe aberto, com o trecho | `aberto` |
+| it found it, you did not | add it | `novo` |
+| you disagree | go back to the passage and fix whoever was wrong | `corrigi` |
+| it matches | nothing | `confere` |
+| nobody resolves it | leave it open, with the passage | `aberto` |
 
-Quando as diferenças mudam a leitura, elas viram um quadro ("Extração cega"), com a contagem do que o agente achou.
+When the differences change the reading, they become a frame ("Extração cega"), with the count of what the agent found.
 
-## 6. Audite as notas automáticas
+## 6. Audit the automatic notes
 
-Resumo automático (Gemini, Meet, Otter, outro agente) é material a conferir. Monte um `table` com "disse", "o transcript mostra", veredito (`confere`, `errado`, `incompleto`, `fora de contexto`, `omitido`) e refs. A última linha diz o que ficou de fora das notas.
+An automatic summary (Gemini, Meet, Otter, another agent) is material to check. Build a `table` with "disse", "o transcript mostra", a verdict (`confere`, `errado`, `incompleto`, `fora de contexto`, `omitido`), and refs. The last row says what the notes left out.
 
-## 7. Erros de transcrição
+## 7. Transcription errors
 
-Nome próprio, sigla e termo técnico saem errados no transcript. Use o certo no canvas e liste as correções num `chips` (`from` riscado, `text` certo). O que você não resolveu vai num `text` com tone `subtle`.
+Proper names, acronyms, and technical terms come out wrong in the transcript. Use the correct one in the canvas and list the corrections in a `chips` (`from` struck, `text` correct). What you did not resolve goes in a `text` with tone `subtle`.
 
-## 8. O "e daí"
+## 8. The "so what"
 
-- o `hero` diz a tese, não a pauta;
-- toda decisão pendente leva a sua recomendação (`pick`), pra uma resposta de uma palavra bastar;
-- quando o próximo passo é mandar algo, o texto vai pronto num `message`, na língua de quem recebe e na voz do Daniel (`/home/danielhe4rt/anyhow/WRITING.md`).
+- the `hero` states the thesis, not the agenda;
+- each pending decision carries your recommendation (`pick`), so a one-word answer is enough;
+- when the next step is to send something, the text goes ready in a `message`, in the language of the recipient and in Daniel's voice (`/home/danielhe4rt/anyhow/WRITING.md`).
 
 ---
 
-## Checklist (passo 2 do `SKILL.md`)
+## Checklist (step 2 of `SKILL.md`)
 
-- [ ] o material principal foi lido inteiro, e a lista de fontes tem caminho ou URL de cada uma
-- [ ] cada afirmação factual tem `refs`, ou está marcada como não verificada
-- [ ] o estado de fora (tracker, repositório, código) foi conferido, com a hora da leitura
-- [ ] fato, hipótese e leitura sua estão separados
-- [ ] a extração cega rodou e cada diferença foi resolvida (com transcript ou documento longo)
-- [ ] as notas automáticas foram auditadas (quando existem)
-- [ ] o `hero` tem uma tese, e cada decisão pendente tem recomendação
+- [ ] the main material was read in full, and the list of sources has the path or URL of each one
+- [ ] each factual claim has `refs`, or is marked as not verified
+- [ ] the outside state (tracker, repository, code) was checked, with the time of the reading
+- [ ] fact, hypothesis, and your own reading are separate
+- [ ] the blind extraction ran and each difference was resolved (with a transcript or a long document)
+- [ ] the automatic notes were audited (when they exist)
+- [ ] the `hero` has a thesis, and each pending decision has a recommendation

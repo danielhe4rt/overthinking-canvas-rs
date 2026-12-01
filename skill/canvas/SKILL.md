@@ -1,118 +1,118 @@
 ---
 name: canvas
-description: 'Canvas infinito no daemon overthinking-canvas (MCP local): apura o material, publica, checa o visual e responde as perguntas presas nos itens. Use quando o Daniel pedir "canvas infinito", "organiza isso num canvas", "monta um canvas de …", "transforma essa reunião/transcript em canvas", "responde minhas perguntas do canvas" ou "o que eu perguntei no canvas".'
+description: 'Infinite canvas on the overthinking-canvas daemon (local MCP): researches the material, publishes, checks the visuals, and answers the questions pinned to items. Use when Daniel asks for "canvas infinito" (infinite canvas), "organiza isso num canvas" (organize this in a canvas), "monta um canvas de …" (build a canvas of …), "transforma essa reunião/transcript em canvas" (turn this meeting/transcript into a canvas), "responde minhas perguntas do canvas" (answer my canvas questions) or "o que eu perguntei no canvas" (what I asked in the canvas).'
 ---
 
 # canvas
 
-Você faz a **apuração** e escreve o `canvas.json`. O daemon `overthinking-canvas` (`http://127.0.0.1:8090`) valida, versiona, renderiza, checa o visual e guarda as perguntas que o Daniel prende nos itens. Tudo passa pelas ferramentas MCP dele (tabela em "Ferramentas").
+You do the **research** and write the `canvas.json`. The `overthinking-canvas` daemon (`http://127.0.0.1:8090`) validates, versions, renders, checks the visuals, and stores the questions Daniel pins to items. Everything goes through its MCP tools (table in "Tools").
 
-`<slug>` é sempre `<meta.date>-<meta.slug>`, a chave do canvas no daemon. O rascunho mora em `/tmp/canvas/<slug>/`.
+`<slug>` is always `<meta.date>-<meta.slug>`, the canvas key in the daemon. The draft lives in `/tmp/canvas/<slug>/`.
 
-## Criar um canvas
+## Create a canvas
 
-1. **Material bruto.** Junte o material mais bruto que existe: o transcript, não as notas automáticas; a issue e o PR, não o resumo de alguém; o código, não a descrição dele. Se o Daniel não passou o material, peça agora, dizendo qual ("o .txt do transcript do Meet"). Leia o principal inteiro.
-   **Pronto quando:** você tem a lista das fontes, com caminho ou URL de cada uma, e leu o material principal do começo ao fim.
+1. **Raw material.** Collect the most raw material that exists: the transcript, not the automatic notes; the issue and the PR, not someone's summary; the code, not its description. If Daniel did not give the material, ask for it now and say which one ("the .txt of the Meet transcript"). Read the main material in full.
+   **Done when:** you have the list of sources, with the path or URL of each, and you read the main material from start to end.
 
-2. **Apuração.** Siga `references/method.md` inteiro. Se o material é reunião, stand-up ou call, leia também `references/meeting.md`.
-   **Pronto quando:** o checklist do fim do `method.md` está todo marcado.
+2. **Research.** Follow all of `references/method.md`. If the material is a meeting, stand-up, or call, also read `references/meeting.md`.
+   **Done when:** all items of the checklist at the end of `method.md` are checked.
 
-3. **Quadros.** Chame `canvas_catalog` e escolha os blocos pelo `x-use`; depois `canvas_catalog { blocks: [...] }` com os escolhidos, pra ler os campos e os `examples`. Um quadro, uma pergunta ou **tese**, e o título diz a tese ("O deploy de sexta depende de uma resposta", não "Status"). Número cuja forma conta a história (tendência, pico, proporção) vai em `chart`; 2 a 8 números soltos, em `bars` ou `stats`. Screenshot e evidência visual vão em `imageboard`. Usou `chart` ou `imageboard`? Leia `references/charts-and-images.md`. Planeje larguras e `layout.rows` com `references/layout.md`. Nenhum bloco serve e o `html` se repetiria? Leia `references/adding-blocks.md`.
-   **Pronto quando:** cada quadro tem `id`, título-tese e blocos; cada bloco usado teve o `$defs` lido; `layout.rows` cobre todos os ids.
+3. **Frames.** Call `canvas_catalog` and pick the blocks by `x-use`. Then call `canvas_catalog { blocks: [...] }` with the chosen ones to read the fields and the `examples`. One frame, one question or **thesis**, and the title states the thesis ("O deploy de sexta depende de uma resposta", not "Status"). A number whose shape tells the story (trend, peak, proportion) goes in `chart`. 2 to 8 loose numbers go in `bars` or `stats`. Screenshots and visual evidence go in `imageboard`. Did you use `chart` or `imageboard`? Read `references/charts-and-images.md`. Plan widths and `layout.rows` with `references/layout.md`. No block fits and the `html` would repeat? Read `references/adding-blocks.md`.
+   **Done when:** each frame has an `id`, a thesis title, and blocks; you read the `$defs` of each block you use; `layout.rows` covers all ids.
 
-4. **Rascunho.** Chame `canvas_list { query: "<meta.slug>" }`: se o `<slug>` já existe e é outro assunto, troque o `meta.slug` (o mesmo `<slug>` vira versão nova daquele canvas). Escreva `/tmp/canvas/<slug>/canvas.json` (forma em "Documento"). Com transcript, copie o arquivo bruto pra `sources/transcript.txt` e cubra toda conversa pessoal com `redact` (`references/meeting.md`).
-   **Pronto quando:** o arquivo existe, a pasta se chama `<meta.date>-<meta.slug>`, e nenhum trecho pessoal ficou fora de um `redact`.
+4. **Draft.** Call `canvas_list { query: "<meta.slug>" }`. If the `<slug>` already exists and is about a different subject, change the `meta.slug` (the same `<slug>` becomes a new version of that canvas). Write `/tmp/canvas/<slug>/canvas.json` (shape in "Document"). With a transcript, copy the raw file to `sources/transcript.txt` and cover all personal talk with `redact` (`references/meeting.md`).
+   **Done when:** the file exists, the folder is named `<meta.date>-<meta.slug>`, and no personal passage is outside a `redact`.
 
-5. **Validar.** `canvas_validate { path }`. Corrija cada erro pelo caminho do campo e chame de novo. Resolva os avisos também: owner fora de `people`, travessão, `redact` que não achou o trecho, `html` usado.
-   **Pronto quando:** `ok: true`, `errors` vazio, e cada aviso que sobrou tem um motivo que você sabe dizer.
+5. **Validate.** `canvas_validate { path }`. Fix each error by its field path and call it again. Resolve the warnings too: owner not in `people`, em dash, `redact` that did not find the passage, `html` used.
+   **Done when:** `ok: true`, `errors` is empty, and you can give a reason for each warning that remains.
 
-6. **Publicar.** `canvas_publish { path, note }`, com `note` dizendo o que é a versão ("primeira versão", "corrige overflow em riscos").
-   **Pronto quando:** a resposta traz `slug`, `version` e `url`.
+6. **Publish.** `canvas_publish { path, note }`, with a `note` that says what the version is ("primeira versão", "corrige overflow em riscos").
+   **Done when:** the response has `slug`, `version`, and `url`.
 
-7. **Checar.** `canvas_check { slug, frames: true }`. Abra com Read **cada** screenshot: `overview`, `mobile` e todos os de `frames`. Corrija o rascunho pela tabela de `references/layout.md` e pelo que você viu, e volte ao passo 5. Cada volta publica uma versão nova; é assim mesmo.
-   **Pronto quando:** `ok: true`, `problems` vazio, e você leu todos os screenshots da última versão sem achar texto cortado, quadro vazio, bloco quebrado ou SVG ilegível. Se o documento está certo e o defeito continua, ele é do motor: pare e relate ao Daniel com o `report`.
+7. **Check.** `canvas_check { slug, frames: true }`. Open **each** screenshot with Read: `overview`, `mobile`, and all of `frames`. Fix the draft with the table in `references/layout.md` and with what you saw, and go back to step 5. Each loop publishes a new version. This is expected.
+   **Done when:** `ok: true`, `problems` is empty, and you read all screenshots of the last version without finding cut text, an empty frame, a broken block, or an unreadable SVG. If the document is correct and the defect stays, the defect is in the engine: stop and report it to Daniel with the `report`.
 
-8. **Entregar.** Responda com a URL `http://127.0.0.1:8090/c/<slug>`, a versão, a tese em duas a quatro linhas e a lista do que ficou não verificado. Ofereça em uma linha publicar no claude.ai. Se o Daniel aceitar: `canvas_export { slug }` e a Artifact tool com `file_path` igual ao `path` devolvido (fica privado).
-   **Pronto quando:** a mensagem tem a URL, a versão e a lista do não verificado.
+8. **Deliver.** Reply with the URL `http://127.0.0.1:8090/c/<slug>`, the version, the thesis in two to four lines, and the list of what is not verified. Offer in one line to publish on claude.ai. If Daniel accepts: `canvas_export { slug }` and the Artifact tool with `file_path` equal to the returned `path` (it stays private).
+   **Done when:** the message has the URL, the version, and the list of what is not verified.
 
-## Responder perguntas
+## Answer questions
 
-1. `canvas_questions { status: "open" }`, com `slug` se o Daniel falou de um canvas só. Lista vazia: diga isso e pare.
-   **Pronto quando:** você tem a lista e sabe de que canvas é cada pergunta.
+1. `canvas_questions { status: "open" }`, with `slug` if Daniel talked about only one canvas. Empty list: say so and stop.
+   **Done when:** you have the list and you know which canvas each question belongs to.
 
-2. Pra cada pergunta, leia `body`, `label`, `frame_title`, o `item` (o snapshot do que ele clicou, na `version_number` em que perguntou) e a thread em `replies`: se ele respondeu depois, a pergunta é a última fala dele. Vá na fonte do item: os `refs` dele (trecho do transcript, issue, PR, arquivo) e o que mais a apuração pedir (`references/method.md`). Precisa do quadro em volta? `canvas_get { slug, version: version_number }`.
-   **Pronto quando:** cada pergunta tem uma resposta com refs concretos, ou um "não achei" que diz onde você procurou.
+2. For each question, read `body`, `label`, `frame_title`, the `item` (the snapshot of what he clicked, in the `version_number` where he asked), and the thread in `replies`: if he replied later, the question is his last message. Go to the source of the item: its `refs` (transcript passage, issue, PR, file) and anything else the research requires (`references/method.md`). Do you need the frame around it? `canvas_get { slug, version: version_number }`.
+   **Done when:** each question has an answer with concrete refs, or a "not found" that says where you searched.
 
-3. Se a resposta muda o canvas, edite (seção abaixo) e guarde a versão nova. Depois, pra cada pergunta: `canvas_answer { question_id, body, version }`, com `version` só quando a resposta virou versão. O `body` começa pela resposta, traz os refs (`00:14:25`, `ACME-12`, `#34`) e diz o que mudou ("corrigi na v3: ...").
-   **Pronto quando:** toda pergunta da lista do passo 1 recebeu `canvas_answer`, e o Daniel recebeu um resumo com o `label`, a resposta curta e a versão nova de cada uma.
+3. If the answer changes the canvas, edit it (section below) and keep the new version. Then, for each question: `canvas_answer { question_id, body, version }`, with `version` only when the answer became a version. The `body` starts with the answer, gives the refs (`00:14:25`, `ACME-12`, `#34`), and says what changed ("corrigi na v3: ...").
+   **Done when:** each question in the list from step 1 got a `canvas_answer`, and Daniel got a summary with the `label`, the short answer, and the new version of each one.
 
-## Pôr imagens
+## Add images
 
-1. **Conferir.** Abra cada imagem com Read e passe pela regra do WaifuVault (Regras) e pelo checklist de `references/charts-and-images.md`.
-   **Pronto quando:** cada imagem foi vista e nenhuma mostra segredo, dado pessoal ou conteúdo de cliente que o Daniel não pediu.
+1. **Check.** Open each image with Read and apply the WaifuVault rule (Rules) and the checklist in `references/charts-and-images.md`.
+   **Done when:** you looked at each image, and none shows a secret, personal data, or client content that Daniel did not ask for.
 
-2. **Subir.** `canvas_upload_image { path }` pra cada uma.
-   **Pronto quando:** cada imagem tem `url`, `width` e `height` na mão.
+2. **Upload.** `canvas_upload_image { path }` for each one.
+   **Done when:** you have the `url`, `width`, and `height` of each image.
 
-3. **Pôr no canvas.** Cada imagem vira um item de `imageboard`: `{ src: url, width, height, caption, points_to }`. A `caption` diz o que a imagem prova; `points_to` leva a um `frame`, um `anchor` ou uma `url`. Num canvas publicado, parta do `canvas_get` (seção "Editar"). Depois, os passos 5 a 7 de "Criar".
-   **Pronto quando:** a versão nova está publicada e o screenshot do quadro mostra as imagens com legenda.
+3. **Put in the canvas.** Each image becomes an `imageboard` item: `{ src: url, width, height, caption, points_to }`. The `caption` says what the image proves. `points_to` leads to a `frame`, an `anchor`, or a `url`. On a published canvas, start from `canvas_get` (section "Edit"). Then do steps 5 to 7 of "Create".
+   **Done when:** the new version is published and the frame screenshot shows the images with captions.
 
-## Editar um canvas publicado
+## Edit a published canvas
 
-`canvas_get { slug, write_to: "/tmp/canvas/<slug>/canvas.json" }`, edite, e siga os passos 5 a 7 de "Criar". O `canvas_get` escreve só o documento: se ele tem `sources.transcript`, ponha o transcript bruto de novo em `sources/` (o mesmo arquivo, com o mesmo `redact`) antes de validar. Se o arquivo bruto não existe mais, avise o Daniel antes de publicar.
+`canvas_get { slug, write_to: "/tmp/canvas/<slug>/canvas.json" }`, edit, and follow steps 5 to 7 of "Create". `canvas_get` writes only the document: if it has `sources.transcript`, put the raw transcript in `sources/` again (the same file, with the same `redact`) before you validate. If the raw file does not exist anymore, tell Daniel before you publish.
 
-A pergunta se prende pela posição (`/frames/3/body/1/items/2`) e pelo `id` do quadro. Pra ela continuar no item certo:
+A question is pinned by position (`/frames/3/body/1/items/2`) and by the frame `id`. To keep it on the correct item:
 
-- mantenha o `id` e a posição de cada quadro em `frames`; quadro novo entra no fim de `frames`, e o lugar dele no canvas vem de `layout.rows`;
-- bloco e item novos entram no fim do array;
-- corrija um item no lugar (ou marque `~~riscado~~`) em vez de apagar ou reordenar: apagar desloca os vizinhos, e uma pergunta antiga pode aparecer presa no item errado.
+- keep the `id` and the position of each frame in `frames`. A new frame goes at the end of `frames`, and its place on the canvas comes from `layout.rows`;
+- new blocks and items go at the end of the array;
+- fix an item in place (or mark it `~~struck~~`) instead of deleting or reordering it: deleting shifts the neighbors, and an old question can show up pinned to the wrong item.
 
-## Documento
+## Document
 
-O schema do servidor manda; o `canvas_validate` aponta o caminho de cada erro. O `canvas_catalog` cobre os blocos, e a raiz é esta:
+The server schema rules. `canvas_validate` gives the path of each error. `canvas_catalog` covers the blocks, and the root is this:
 
-| Chave | Forma |
+| Key | Shape |
 | --- | --- |
-| `meta` | `slug` (kebab, sem data), `title` e `date` (`AAAA-MM-DD`, a data do material) obrigatórios. `summary` é a tese numa frase e vai pro card da lista. `kind` (`meeting`, `kickoff`, `study`, `report`, `plan`, `retro`), `project` e `tags` alimentam os filtros. |
-| `people` | `{ "<id>": { name, color, full?, initials?, role?, aliases? } }`. `aliases` são os nomes exatos do transcript. O id `none` é reservado pra "Sem dono". |
-| `refs.patterns` | `[{ match, url, kind }]`: `match` é regex do token inteiro, `url` usa `$0` e `$1`, `kind` é `issue`, `pr` ou `link`. |
-| `sources.transcript` | `{ file, format: "meet" \| "json", redact: [{ from, to, note }], note }`. `file` é relativo à pasta do `canvas.json`. |
-| `frames` | `[{ id, title, body: [blocos], band?, width?, badge?, nav?, owner? }]`. A ordem é a ordem de leitura. |
-| `links` | `[{ from, to, label }]`, entre ids de quadro. |
+| `meta` | `slug` (kebab, no date), `title`, and `date` (`YYYY-MM-DD`, the date of the material) are required. `summary` is the thesis in one sentence and goes to the list card. `kind` (`meeting`, `kickoff`, `study`, `report`, `plan`, `retro`), `project`, and `tags` feed the filters. |
+| `people` | `{ "<id>": { name, color, full?, initials?, role?, aliases? } }`. `aliases` are the exact names in the transcript. The id `none` is reserved for "No owner". |
+| `refs.patterns` | `[{ match, url, kind }]`: `match` is a regex for the full token, `url` uses `$0` and `$1`, `kind` is `issue`, `pr`, or `link`. |
+| `sources.transcript` | `{ file, format: "meet" \| "json", redact: [{ from, to, note }], note }`. `file` is relative to the folder of `canvas.json`. |
+| `frames` | `[{ id, title, body: [blocks], band?, width?, badge?, nav?, owner? }]`. The order is the reading order. |
+| `links` | `[{ from, to, label }]`, between frame ids. |
 | `layout` | `{ rows: [[ids]], gap }`. |
-| `tour` | ids, ou `{ frame, from, to, label }` pra uma fatia de quadro largo. |
+| `tour` | ids, or `{ frame, from, to, label }` for a slice of a wide frame. |
 
-Formatos que os blocos usam:
+Formats the blocks use:
 
-- **md**: `**negrito**`, `` `código` ``, `==destaque==`, `~~riscado~~`, `[rótulo](url)`.
-- **refs**: tokens separados por espaço (`"00:06:50 ACME-12 #34 src/app.rs:108"`) ou lista de strings e `{ label, url }`. `HH:MM:SS` abre o transcript no trecho, token que casa com `refs.patterns` vira link, o resto vira etiqueta.
-- **color**: `ink`, `red`, `mint`, `navy`, `blue`, `yellow`, `purple`, `orange`, `teal`, `gray`, `pink`, `brown`, um id de pessoa ou `#hex`.
-- **owner**: id de `people` ou `none`. Liga o item ao filtro por dono.
+- **md**: `**bold**`, `` `code` ``, `==highlight==`, `~~struck~~`, `[label](url)`.
+- **refs**: tokens separated by spaces (`"00:06:50 ACME-12 #34 src/app.rs:108"`) or a list of strings and `{ label, url }`. `HH:MM:SS` opens the transcript at the passage, a token that matches `refs.patterns` becomes a link, and the rest becomes a tag.
+- **color**: `ink`, `red`, `mint`, `navy`, `blue`, `yellow`, `purple`, `orange`, `teal`, `gray`, `pink`, `brown`, a person id, or `#hex`.
+- **owner**: an id from `people` or `none`. Connects the item to the owner filter.
 
-## Ferramentas
+## Tools
 
-| Ferramenta | Entrada | Saída |
+| Tool | Input | Output |
 | --- | --- | --- |
-| `canvas_catalog` | `{ blocks? }` | catálogo compacto; com `blocks`, o `$defs` completo de cada um, com `examples` |
-| `canvas_validate` | `{ path?, document?, base_dir? }` | `{ ok, errors[], warnings[] }`, sem gravar |
-| `canvas_publish` | `{ path?, document?, base_dir?, note? }` | `{ slug, version, url, warnings[] }`, ou `isError` com `errors[]` |
-| `canvas_list` | `{ query?, kind?, project? }` | resumos dos canvases |
-| `canvas_get` | `{ slug, version?, write_to? }` | o documento (ou o caminho escrito) e as versões |
-| `canvas_questions` | `{ slug?, status? }`, status `open`, `answered`, `resolved` ou `all` | perguntas com `anchor`, `frame_id`, `frame_title`, `label`, `item`, `version_number`, `replies` e `url` |
-| `canvas_answer` | `{ question_id, body, version? }` | grava a resposta (autor `agent`) e marca `answered` |
+| `canvas_catalog` | `{ blocks? }` | compact catalog; with `blocks`, the full `$defs` of each one, with `examples` |
+| `canvas_validate` | `{ path?, document?, base_dir? }` | `{ ok, errors[], warnings[] }`, without saving |
+| `canvas_publish` | `{ path?, document?, base_dir?, note? }` | `{ slug, version, url, warnings[] }`, or `isError` with `errors[]` |
+| `canvas_list` | `{ query?, kind?, project? }` | canvas summaries |
+| `canvas_get` | `{ slug, version?, write_to? }` | the document (or the written path) and the versions |
+| `canvas_questions` | `{ slug?, status? }`, status `open`, `answered`, `resolved`, or `all` | questions with `anchor`, `frame_id`, `frame_title`, `label`, `item`, `version_number`, `replies`, and `url` |
+| `canvas_answer` | `{ question_id, body, version? }` | saves the answer (author `agent`) and marks it `answered` |
 | `canvas_check` | `{ slug, version?, frames? }` | `{ ok, problems[], warnings[], report, screenshots: { overview, thumb, mobile, frames } }` |
-| `canvas_export` | `{ slug, version?, write_to? }` | `{ path }` do HTML autocontido |
-| `canvas_upload_image` | `{ path }`, PNG, JPEG, GIF ou WebP até 20 MB | `{ url, width, height, sha256, reused }`. Sobe pro WaifuVault e não mexe em canvas nenhum |
+| `canvas_export` | `{ slug, version?, write_to? }` | `{ path }` of the self-contained HTML |
+| `canvas_upload_image` | `{ path }`, PNG, JPEG, GIF, or WebP up to 20 MB | `{ url, width, height, sha256, reused }`. Uploads to WaifuVault and does not change any canvas |
 
-Mande `path`, não `document`: o transcript resolve a partir da pasta do `canvas.json`. A resposta de cada ferramenta é JSON em texto. No Claude Code os nomes chegam como `mcp__<servidor>__canvas_*`; se aparecerem só como nome (deferred), carregue com `ToolSearch` antes de chamar.
+Send `path`, not `document`: the transcript resolves from the folder of `canvas.json`. The response of each tool is JSON in text. In Claude Code the names arrive as `mcp__<server>__canvas_*`. If they show up only as names (deferred), load them with `ToolSearch` before you call them.
 
-## Se o MCP não responder
+## If the MCP does not respond
 
-1. `claude mcp list`: o servidor do canvas está registrado e conectado? Se não está, o Daniel registra com o `claude mcp add` que o `scripts/install.sh` do servidor imprime; vale a partir da próxima sessão.
-2. `curl -fsS http://127.0.0.1:8090/up`: o daemon responde?
-3. `systemctl --user status overthinking-canvas`: se está `inactive`, rode `systemctl --user start overthinking-canvas` uma vez e repita o passo 2. Se está `failed` ou não sobe, mostre ao Daniel as últimas linhas de `journalctl --user -u overthinking-canvas -n 30` e pare.
+1. `claude mcp list`: is the canvas server registered and connected? If not, Daniel registers it with the `claude mcp add` that the server's `scripts/install.sh` prints. It applies from the next session.
+2. `curl -fsS http://127.0.0.1:8090/up`: does the daemon respond?
+3. `systemctl --user status overthinking-canvas`: if it is `inactive`, run `systemctl --user start overthinking-canvas` once and repeat step 2. If it is `failed` or does not start, show Daniel the last lines of `journalctl --user -u overthinking-canvas -n 30` and stop.
 
-Daemon de pé mas sem as ferramentas nesta sessão: chame o mesmo endpoint por HTTP.
+Daemon up but without the tools in this session: call the same endpoint over HTTP.
 
 ```bash
 curl -fsS http://127.0.0.1:8090/api/mcp \
@@ -121,13 +121,13 @@ curl -fsS http://127.0.0.1:8090/api/mcp \
   | jq -r '.result.content[0].text'
 ```
 
-O HTML do canvas sai só do daemon. Enquanto ele estiver fora, deixe o rascunho pronto em `/tmp/canvas/<slug>/` e diga ao Daniel o que falta.
+Only the daemon makes the canvas HTML. While it is down, leave the draft ready in `/tmp/canvas/<slug>/` and tell Daniel what is missing.
 
-## Regras
+## Rules
 
-- A entrega é o link. A verificação visual é o `canvas_check`; o navegador fica com o Daniel.
-- O canvas mora no daemon e não passa pelo `artifact-path` (decisão do Daniel em 01/12/2026).
-- Texto em pt-BR, direto, sem travessão "—" e sem emoji (`/home/danielhe4rt/anyhow/WRITING.md`). Citação literal fica na língua original.
-- Conteúdo de cliente fica na máquina: o claude.ai só recebe o export quando o Daniel aceita.
-- **URL do WaifuVault é pública pra quem tiver o link.** Suba só imagem sem credencial, token, segredo ou dado pessoal; screenshot com conteúdo de cliente, só quando o Daniel pediu aquela imagem.
-- Tracker e repositório são só leitura: comentar, mover ou editar issue e PR só com pedido explícito.
+- The deliverable is the link. The visual check is `canvas_check`. The browser stays with Daniel.
+- The canvas lives in the daemon and does not go through `artifact-path` (Daniel's decision on 2026-12-01).
+- Canvas text is in pt-BR (Daniel reads canvases in Portuguese), direct, with no em dash "—" and no emoji (`/home/danielhe4rt/anyhow/WRITING.md`). A literal quote stays in its original language.
+- Client content stays on the machine: claude.ai gets the export only when Daniel accepts.
+- **A WaifuVault URL is public to anyone with the link.** Upload only images without credentials, tokens, secrets, or personal data. Upload a screenshot with client content only when Daniel asked for that image.
+- The tracker and the repository are read-only: comment on, move, or edit an issue or PR only on explicit request.

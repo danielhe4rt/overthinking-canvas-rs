@@ -1,36 +1,36 @@
-# Criar um bloco novo
+# Create a new block
 
 ---
 
-## Quando
+## When
 
-- nenhum bloco do `canvas_catalog` serve, nem compondo primitivas (`columns` com `list`, `cards`, `table`);
-- o `html` resolveria, mas o mesmo padrão já apareceu ou vai aparecer duas vezes;
-- a forma precisa de comportamento (estado salvo, data recalculada, posição calculada).
+- no block in `canvas_catalog` fits, not even by composing primitives (`columns` with `list`, `cards`, `table`);
+- `html` would solve it, but the same pattern already showed up or will show up twice;
+- the shape needs behavior (saved state, recalculated date, calculated position).
 
-O nome descreve a **forma**, não o conteúdo: `matrix`, `scorecard`, `kanban`, `gauge`. Um nome como `riscos-do-cliente` prende o bloco a um canvas só. O Daniel deu liberdade pra criar blocos: crie, e diga na entrega qual bloco nasceu e por quê.
+The name describes the **shape**, not the content: `matrix`, `scorecard`, `kanban`, `gauge`. A name like `client-risks` ties the block to a single canvas. Daniel gave freedom to create blocks: create it, and say in the delivery which block was born and why.
 
-## Onde
+## Where
 
-O motor e o schema moram no servidor. Por enquanto ele fica em `~/dev/canvas`, e o caminho pode mudar: confirme com `systemctl --user cat overthinking-canvas` (o `APP_BASE_PATH` da unit). Abaixo, `<base>` é esse caminho.
+The engine and the schema live in the server. For now it is in `~/dev/canvas`, and the path can change: confirm it with `systemctl --user cat overthinking-canvas` (the `APP_BASE_PATH` of the unit). Below, `<base>` is this path.
 
-| Arquivo | O que entra |
+| File | What goes in |
 | --- | --- |
-| `<base>/resources/canvas/schema.json` | `$defs["block.<nome>"]` e o `$ref` em `$defs.block.oneOf` |
-| `<base>/resources/js/canvas/blocks.ts` | o renderer, com `data-anchor` |
-| `<base>/resources/js/canvas/canvas.css` | o estilo, mais `body.list` e o mobile |
-| `<base>/resources/canvas/examples/minimal.json` | um uso do bloco |
+| `<base>/resources/canvas/schema.json` | `$defs["block.<name>"]` and the `$ref` in `$defs.block.oneOf` |
+| `<base>/resources/js/canvas/blocks.ts` | the renderer, with `data-anchor` |
+| `<base>/resources/js/canvas/canvas.css` | the style, plus `body.list` and mobile |
+| `<base>/resources/canvas/examples/minimal.json` | one use of the block |
 
-Guarde uma cópia dos quatro arquivos no scratchpad antes de editar.
+Keep a copy of the four files in the scratchpad before you edit.
 
 ## 1. Schema
 
-Em `$defs`:
+In `$defs`:
 
 ```json
 "block.matrix": {
   "x-kind": "component",
-  "x-use": "Matriz 2×2: esforço × impacto, urgência × importância. Cada item cai num quadrante.",
+  "x-use": "2×2 matrix: effort × impact, urgency × importance. Each item falls in a quadrant.",
   "type": "object",
   "required": ["type", "items"],
   "additionalProperties": false,
@@ -56,58 +56,58 @@ Em `$defs`:
     }
   },
   "examples": [
-    { "type": "matrix", "x": "esforço", "y": "impacto", "items": [{ "title": "Cache do catálogo", "quadrant": "tr", "refs": "ACME-12" }] }
+    { "type": "matrix", "x": "effort", "y": "impact", "items": [{ "title": "Catalog cache", "quadrant": "tr", "refs": "ACME-12" }] }
   ]
 }
 ```
 
-E em `$defs.block.oneOf`: `{ "$ref": "#/$defs/block.matrix" }`.
+And in `$defs.block.oneOf`: `{ "$ref": "#/$defs/block.matrix" }`.
 
-- `x-kind`: `primitive` quando só compõe forma; `component` quando tem comportamento ou forma própria.
-- `x-use`: quando usar, numa frase, em pt-BR, sem travessão. É o que o `canvas_catalog` mostra.
-- `examples`: pelo menos um, completo e válido.
-- Itens num array `items`, com o texto principal em `title` ou `text`: o `label` de uma pergunta presa no item sai do primeiro campo não vazio entre `title`, `text`, `label`, `name`, `quote` e `what`.
-- `md`, `refs`, `owner` e `color` entram por `$ref`.
+- `x-kind`: `primitive` when it only composes shape; `component` when it has behavior or its own shape.
+- `x-use`: when to use it, in one sentence, in English, with no em dash. This is what `canvas_catalog` shows.
+- `examples`: at least one, complete and valid.
+- Items go in an `items` array, with the main text in `title` or `text`: the `label` of a question pinned to the item comes from the first non-empty field among `title`, `text`, `label`, `name`, `quote`, and `what`.
+- `md`, `refs`, `owner`, and `color` come in through `$ref`.
 
 ## 2. Renderer
 
-O `blocks.ts` tem um renderer de string por tipo. Copie a forma do vizinho mais parecido (`risks` pra itens com nível, `cards` pra grade, `list` pra lista):
+`blocks.ts` has one string renderer per type. Copy the shape of the most similar neighbor (`risks` for items with a level, `cards` for a grid, `list` for a list):
 
-- recebe o bloco e o contexto, devolve HTML em string;
-- escapa todo texto, passa campo md pelo helper de md e refs pelo helper de refs;
-- põe `data-anchor` na raiz do bloco e em cada item (`<âncora do bloco>/items/<n>`), montado do mesmo jeito que os vizinhos montam;
-- liga o dono pelo mesmo helper dos vizinhos (alimenta o filtro);
-- deixa comportamento no `runtime.ts`, como fazem `actions` e `timeline`; o HTML do bloco não leva `<script>`.
-- conteúdo que termina depois (gráfico, imagem) termina **antes** do layout e do `data-booted`, como `chart` e `imageboard` fazem, e é destruído no `destroy()`. Senão o check mede o quadro antes da hora.
-- biblioteca nova entra por import estático: o `standalone.ts` sai num chunk só, sem import dinâmico.
+- it receives the block and the context, and returns HTML as a string;
+- it escapes all text, passes md fields through the md helper and refs through the refs helper;
+- it puts `data-anchor` on the block root and on each item (`<block anchor>/items/<n>`), built the same way the neighbors build it;
+- it connects the owner through the same helper as the neighbors (feeds the filter);
+- it leaves behavior in `runtime.ts`, as `actions` and `timeline` do. The block HTML has no `<script>`.
+- content that finishes later (chart, image) finishes **before** the layout and `data-booted`, as `chart` and `imageboard` do, and is destroyed in `destroy()`. If not, the check measures the frame too early.
+- a new library comes in through a static import: `standalone.ts` builds into a single chunk, with no dynamic import.
 
 ## 3. CSS
 
-No `canvas.css`, com os tokens e a paleta que já existem:
+In `canvas.css`, with the tokens and the palette that already exist:
 
-- o bloco no canvas;
-- a regra `body.list` (modo leitura: largura fluida, uma ou duas colunas);
-- o mobile, dentro do `@media (max-width:760px)`.
+- the block on the canvas;
+- the `body.list` rule (reading mode: fluid width, one or two columns);
+- mobile, inside `@media (max-width:760px)`.
 
-## 4. Exemplo
+## 4. Example
 
-Ponha o bloco no `minimal.json`, num quadro que já existe ou num novo. O minimal tem cada bloco pelo menos uma vez.
+Put the block in `minimal.json`, in a frame that already exists or in a new one. The minimal has each block at least once.
 
-## 5. Rebuild e checagem
+## 5. Rebuild and check
 
 ```bash
 cd <base>
-npm run build                  # motor e páginas
-cargo build --release          # o schema entra no binário
-cargo test                     # teste que conta os blocos pode pedir o novo
+npm run build                  # engine and pages
+cargo build --release          # the schema goes into the binary
+cargo test                     # a test that counts the blocks can ask for the new one
 systemctl --user restart overthinking-canvas
 curl -fsS http://127.0.0.1:8090/up
 ```
 
-Depois, pelo MCP:
+Then, through MCP:
 
-1. `canvas_catalog { blocks: ["<nome>"] }` mostra o bloco novo;
-2. `canvas_publish { path: "<base>/resources/canvas/examples/minimal.json", note: "bloco <nome>" }`;
-3. `canvas_check { slug: "<meta.date>-<meta.slug do minimal>", frames: true }`, e leia o screenshot do quadro que tem o bloco.
+1. `canvas_catalog { blocks: ["<name>"] }` shows the new block;
+2. `canvas_publish { path: "<base>/resources/canvas/examples/minimal.json", note: "bloco <name>" }`;
+3. `canvas_check { slug: "<meta.date>-<meta.slug of the minimal>", frames: true }`, and read the screenshot of the frame that has the block.
 
-**Pronto quando:** o check do minimal sai com `ok: true`, o screenshot mostra o bloco como você desenhou, e o canvas que pediu o bloco passa no `canvas_validate`.
+**Done when:** the check of the minimal comes out with `ok: true`, the screenshot shows the block as you designed it, and the canvas that asked for the block passes `canvas_validate`.

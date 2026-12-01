@@ -1,80 +1,80 @@
-# Layout e leitura do `canvas_check`
+# Layout and reading `canvas_check`
 
 ---
 
-## Como o canvas se arruma
+## How the canvas arranges itself
 
-- **`frames`** é a ordem de leitura: o número do quadro (01, 02), o modo lista, o mobile e o tour padrão.
-- **`layout.rows`** só posiciona no canvas. Cada linha fica centralizada, com `gap` entre quadros (padrão 150, de 60 a 400). Sem `rows`, o motor empacota na ordem de `frames` mirando proporção ~1,6. Defina `rows` quando a leitura pede vizinhos (a pergunta ao lado da mensagem que responde, a timeline ao lado do caminho crítico).
-- **`width`** por conteúdo:
+- **`frames`** is the reading order: the frame number (01, 02), list mode, mobile, and the default tour.
+- **`layout.rows`** only positions on the canvas. Each row is centered, with `gap` between frames (default 150, from 60 to 400). Without `rows`, the engine packs in the order of `frames`, aiming at a ~1.6 ratio. Define `rows` when the reading needs neighbors (the question next to the message that answers it, the timeline next to the critical path).
+- **`width`** by content:
 
-| Conteúdo | `width` |
+| Content | `width` |
 | --- | --- |
-| texto corrido, `hero`, `people` | 720 a 1100 |
-| duas colunas, tabela média | 1300 a 1600 |
-| grade de 4 colunas, `actions` com vários donos, `stickies` | 1600 a 2400 |
-| `timeline` | 2400 a 3600 (~170 px por dia) |
-| um `chart` | 720 a 1100 |
-| dois `chart` lado a lado (`columns`) | 1300 a 1800 |
-| `imageboard` com 1 a 3 imagens | 1100 a 1600 |
-| `imageboard` com 4 ou mais, mural de evidências | 1600 a 2400 |
+| running text, `hero`, `people` | 720 to 1100 |
+| two columns, medium table | 1300 to 1600 |
+| 4-column grid, `actions` with several owners, `stickies` | 1600 to 2400 |
+| `timeline` | 2400 to 3600 (~170 px per day) |
+| one `chart` | 720 to 1100 |
+| two `chart` side by side (`columns`) | 1300 to 1800 |
+| `imageboard` with 1 to 3 images | 1100 to 1600 |
+| `imageboard` with 4 or more, evidence board | 1600 to 2400 |
 
-### Altura de gráfico e de mural
+### Chart and image board height
 
-- `chart.height` padrão é 300. Use 220 a 260 em `columns`, 360 a 420 com muitas categorias ou rótulos longos, e no `heatmap` ~30 px por linha mais 80. O gráfico não encolhe pra caber: a altura entra inteira na altura do quadro, então nivele com os vizinhos da linha.
-- Na prática, `width` e `height` são obrigatórios em cada imagem do `imageboard`. Sem eles a altura do mural só existe depois que a imagem carrega, o layout pula e o validate avisa.
-- O mural cresce em linhas de `cols` imagens. Com screenshots de desktop (16:10), `cols: 2` num quadro de 1300 dá ~380 px de altura por linha, mais a legenda; mais de duas linhas pede quadro mais largo ou mais `cols`.
+- The default `chart.height` is 300. Use 220 to 260 in `columns`, 360 to 420 with many categories or long labels, and in a `heatmap` ~30 px per row plus 80. The chart does not shrink to fit: the full height goes into the frame height, so level it with the neighbors in the row.
+- In practice, `width` and `height` are required on each `imageboard` image. Without them the board height exists only after the image loads, the layout jumps, and validate warns.
+- The board grows in rows of `cols` images. With desktop screenshots (16:10), `cols: 2` in a 1300 frame gives ~380 px of height per row, plus the caption. More than two rows needs a wider frame or more `cols`.
 
-## Armadilhas
+## Traps
 
-### Visão geral minúscula
+### Tiny overview
 
-Quadros empilhados em coluna derrubam o zoom da visão geral pra ~9%. Monte linhas largas e de altura parecida, mirando proporção ~1,6 no conjunto; 15 quadros cabem bem em 5 linhas de 3 ou 4. Um quadro muito mais alto que os vizinhos da linha abre buraco e estica tudo: quebre o conteúdo em colunas (`columns`, `risks.cols: 2`, `cards.cols`, `stickies.cols`, `quotes.cols`), alargue o quadro ou divida em dois.
+Frames stacked in a column drop the overview zoom to ~9%. Build wide rows of similar height, aiming at a ~1.6 ratio for the whole. 15 frames fit well in 5 rows of 3 or 4. A frame much taller than its row neighbors opens a gap and stretches everything: break the content into columns (`columns`, `risks.cols: 2`, `cards.cols`, `stickies.cols`, `quotes.cols`), widen the frame, or split it in two.
 
-### Rótulo de link cortado
+### Cut link label
 
-Os links ficam numa camada embaixo dos quadros. Entre vizinhos, o rótulo precisa caber no gap: ~11 px por caractere mais 24 px. Com gap 150, até ~11 caracteres ("destrava", "vira ação", "corrige"). Rótulo maior pede gap maior. Use até ~6 links, só pra relação que muda a leitura.
+Links sit in a layer below the frames. Between neighbors, the label must fit in the gap: ~11 px per character plus 24 px. With gap 150, up to ~11 characters ("destrava", "vira ação", "corrige"). A longer label needs a bigger gap. Use up to ~6 links, only for a relation that changes the reading.
 
 ### Overflow
 
-Elemento mais largo que o quadro: tabela com muita coluna, token longo sem quebra (URL, caminho), linha longa no `body` do `message`, SVG sem `viewBox`. Alargue o quadro, tire colunas, mova a URL pra `refs`, ponha `viewBox` no SVG.
+An element wider than the frame: a table with many columns, a long token without a break (URL, path), a long line in the `body` of a `message`, an SVG without `viewBox`. Widen the frame, remove columns, move the URL to `refs`, put a `viewBox` on the SVG.
 
-### Timeline lotada
+### Crowded timeline
 
-Os cards se distribuem sozinhos em 4 faixas. Muitos eventos no mesmo dia se atropelam: junte num evento só, alargue o quadro (~170 px por dia) e guarde `big` pros marcos.
+The cards spread by themselves into 4 bands. Many events on the same day run over each other: merge them into one event, widen the frame (~170 px per day), and keep `big` for milestones.
 
-### Imagem quebrada
+### Broken image
 
-Imagem que não carrega em 4 s vira placeholder e entra em `report.warnings`. Confira se o `src` abre (`curl -fsSI <src>`) e suba de novo com `canvas_upload_image` se o link morreu.
+An image that does not load in 4 s becomes a placeholder and goes into `report.warnings`. Check that the `src` opens (`curl -fsSI <src>`) and upload it again with `canvas_upload_image` if the link died.
 
-### SVG ilegível
+### Unreadable SVG
 
-Texto de SVG encolhe junto com o `viewBox`. Use um `viewBox` da ordem da largura do quadro e as classes do catálogo (`.t1`, `.t2`, `.t3`), que já têm tamanho legível.
+SVG text shrinks with the `viewBox`. Use a `viewBox` in the order of the frame width and the catalog classes (`.t1`, `.t2`, `.t3`), which already have a readable size.
 
 ---
 
-## Lendo o `canvas_check`
+## Reading `canvas_check`
 
-A saída é `{ ok, problems[], warnings[], report, screenshots }`. `ok` só vale `true` com `problems` vazio. `warnings` são os avisos do validate (owner fora de `people`, travessão, `redact` sem trecho, `html` usado): resolva também.
+The output is `{ ok, problems[], warnings[], report, screenshots }`. `ok` is `true` only with `problems` empty. `warnings` are the validate warnings (owner not in `people`, em dash, `redact` without a passage, `html` used): resolve them too.
 
-| Campo do `report` | Problema quando | Correção |
+| `report` field | Problem when | Fix |
 | --- | --- | --- |
-| `overview_zoom` | < 0,12 | menos linhas e mais largas ("Visão geral minúscula") |
-| `aspect` | fora de 0,9 a 2,6 | abaixo de 0,9 o conjunto está alto: junte linhas; acima de 2,6 está largo: quebre a linha mais comprida |
-| `overlaps` `[[a, b]]` | qualquer par | confira `width` e `rows`; com `rows` certas, o defeito é do motor: relate |
-| `overflow` `[{ frame, anchor, scroll, client }]` | qualquer item | `anchor` aponta o bloco que vaza ("Overflow") |
-| `cut_labels` `[{ label, from, to, frame }]` | qualquer item | encurte o `label`, aumente o `gap`, ou ligue quadros vizinhos; `frame` é o quadro que cobre o rótulo |
-| erro de JS (em `problems`) | qualquer | defeito do motor: relate ao Daniel com a mensagem |
+| `overview_zoom` | < 0.12 | fewer and wider rows ("Tiny overview") |
+| `aspect` | outside 0.9 to 2.6 | below 0.9 the whole is tall: merge rows; above 2.6 it is wide: break the longest row |
+| `overlaps` `[[a, b]]` | any pair | check `width` and `rows`; with correct `rows`, the defect is in the engine: report it |
+| `overflow` `[{ frame, anchor, scroll, client }]` | any item | `anchor` points to the block that leaks ("Overflow") |
+| `cut_labels` `[{ label, from, to, frame }]` | any item | shorten the `label`, increase the `gap`, or link neighbor frames; `frame` is the frame that covers the label |
+| JS error (in `problems`) | any | engine defect: report it to Daniel with the message |
 
-O `report` traz também `booted`, `viewport` e `frames` (a contagem). `booted: false` é defeito do motor.
+The `report` also has `booted`, `viewport`, and `frames` (the count). `booted: false` is an engine defect.
 
 ### Screenshots
 
-| Chave | O que é | O que procurar |
+| Key | What it is | What to look for |
 | --- | --- | --- |
-| `overview` | 1600×1000, visão geral | equilíbrio, buraco entre quadros, um quadro engolindo os outros |
-| `thumb` | 1200×750, sem UI; vira o card da lista | a forma do canvas e o `hero` reconhecíveis |
-| `mobile` | 390×844, modo lista | a ordem de cima pra baixo faz sentido, nada cortado na lateral |
-| `frames.<id>` | cada quadro focado | texto cortado, bloco vazio, refs no lugar, SVG legível |
+| `overview` | 1600×1000, overview | balance, gaps between frames, one frame swallowing the others |
+| `thumb` | 1200×750, no UI; becomes the list card | the canvas shape and the `hero` are recognizable |
+| `mobile` | 390×844, list mode | the order from top to bottom makes sense, nothing cut at the side |
+| `frames.<id>` | each focused frame | cut text, empty block, refs in place, readable SVG |
 
-Se o screenshot de um quadro mostra a visão geral em vez do quadro, o foco por `#<id>` falhou no motor. Relate; o documento está certo.
+If the screenshot of a frame shows the overview instead of the frame, the focus by `#<id>` failed in the engine. Report it; the document is correct.

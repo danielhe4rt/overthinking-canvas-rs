@@ -1,74 +1,74 @@
-# Receita: reunião, stand-up, call
+# Recipe: meeting, stand-up, call
 
-Uma reunião vira canvas quando o canvas responde três coisas: o que mudou, quem deve o quê até quando, e o que ficou sem resposta. A pauta não interessa; a tese, sim.
+A meeting becomes a canvas when the canvas answers three things: what changed, who owes what by when, and what was left without an answer. The agenda does not matter. The thesis does.
 
 ---
 
 ## Material
 
-- **Transcript bruto** em `sources/transcript.txt`. Formato `meet` (padrão): uma linha só com `HH:MM:SS` abre o bloco, e as linhas seguintes são `Nome: fala`. Outro formato: converta pra `json` (`[{ "t": "HH:MM:SS", "lines": [["<id>", "fala"]] }]`) em `sources/transcript.json`, com `format: "json"`, os ids de `people` como falante e o trecho pessoal já tirado do arquivo.
-- **`people[id].aliases`** com os nomes exatamente como aparecem no transcript ("Ana Souza"), pra fala virar a pessoa certa.
-- **`redact`** em toda conversa pessoal (saudação longa, saúde, família, vida fora do trabalho). Cada regra age dentro de **um** bloco `HH:MM:SS`: `from` é um pedaço da fala da primeira linha a esconder, `to` um pedaço da última, `note` diz o que saiu (`"[saudações e conversa pessoal omitidas]"`). Conversa que atravessa blocos leva uma regra por bloco. O `canvas_validate` avisa quando não acha o trecho.
-- **Notas automáticas** da reunião, se existirem: só pra auditar (`method.md`, seção 6).
-- **O que a reunião citou:** issues, PRs, docs, código. Abra cada um (`method.md`, seção 2).
+- **Raw transcript** in `sources/transcript.txt`. Format `meet` (default): a line with only `HH:MM:SS` opens the block, and the next lines are `Name: line`. Other format: convert it to `json` (`[{ "t": "HH:MM:SS", "lines": [["<id>", "line"]] }]`) in `sources/transcript.json`, with `format: "json"`, the `people` ids as speakers, and the personal passage already removed from the file.
+- **`people[id].aliases`** with the names exactly as they appear in the transcript ("Ana Souza"), so each line goes to the correct person.
+- **`redact`** on all personal talk (long greetings, health, family, life outside work). Each rule acts inside **one** `HH:MM:SS` block: `from` is a piece of the first line to hide, `to` a piece of the last one, and `note` says what was removed (`"[saudações e conversa pessoal omitidas]"`). Talk that crosses blocks takes one rule per block. `canvas_validate` warns when it does not find the passage.
+- **Automatic notes** of the meeting, if they exist: only to audit (`method.md`, section 6).
+- **What the meeting cited:** issues, PRs, docs, code. Open each one (`method.md`, section 2).
 
-## O que extrair
+## What to extract
 
-| O quê | Como reconhecer | Onde vai |
+| What | How to recognize it | Where it goes |
 | --- | --- | --- |
-| decisão | aceite explícito; registre as palavras ("Totally agreeing" é forte, um "Yeah" é fraco) | `list` style `numbered` |
-| acordo de trabalho | regra de como o time vai trabalhar | `list` style `squares` |
-| proposta | alguém sugeriu, ninguém aceitou | `list` style `open` |
-| adiado | "depois", "não agora", "next cycle" | `chips` |
-| ação | "I'll", "can you", "vou", "fica comigo"; dono e prazo como foram ditos | `actions` (um por canvas) |
-| ação sem dono | algo que precisa acontecer e ninguém pegou | `actions` com owner `none`: costuma ser o achado mais importante |
-| pergunta aberta | ninguém respondeu, ou "a gente vê amanhã" | `stickies` numbered `Q`, com `pick` e `foot: "destrava: ..."` |
-| contradição | a mesma pessoa diz duas coisas em horários diferentes | `risks` com os dois refs |
-| fala que define o assunto | literal, curta, na língua original | `quotes` |
+| decision | explicit acceptance; record the words ("Totally agreeing" is strong, a "Yeah" is weak) | `list` style `numbered` |
+| working agreement | a rule for how the team will work | `list` style `squares` |
+| proposal | someone suggested it, nobody accepted it | `list` style `open` |
+| postponed | "depois", "não agora", "later", "next cycle" | `chips` |
+| action | "I'll", "can you", "vou", "fica comigo"; owner and deadline as they were said | `actions` (one per canvas) |
+| action without owner | something that must happen and nobody took | `actions` with owner `none`: often the most important finding |
+| open question | nobody answered, or "a gente vê amanhã" (we'll see tomorrow) | `stickies` numbered `Q`, with `pick` and `foot: "destrava: ..."` |
+| contradiction | the same person says two things at different times | `risks` with the two refs |
+| line that defines the subject | literal, short, in the original language | `quotes` |
 
-Prazo dito vira data absoluta ("amanhã" numa reunião de 01/12 vira `02/12`). `deadline: true` marca prazo de fora (cliente, evento).
+A stated deadline becomes an absolute date ("amanhã" in a meeting on 01/12 becomes `02/12`). `deadline: true` marks an outside deadline (client, event).
 
-## Quadros típicos
+## Typical frames
 
-Escolha pelo que aconteceu; um stand-up curto cabe em 6 a 8 quadros. Na ordem de leitura:
+Choose by what happened. A short stand-up fits in 6 to 8 frames. In reading order:
 
-| Quadro | Pergunta que responde | Blocos |
+| Frame | Question it answers | Blocks |
 | --- | --- | --- |
-| Resumo | qual é a tese? | `hero`: título com `==destaque==`, chips (data, duração, pessoas, projeto, "status lido às HH:MM"), 3 a 5 pontos, `counters` até os prazos |
-| O próximo evento de fora | o que chega e o que não chega até lá? | `columns`: `list` checks (funciona hoje / não chega), `callout` red pra pergunta sem dono, `message` pronto |
-| Fila de decisões | o que espera quem? | `stickies` agrupados por urgência ("esta semana", "pode esperar"), com `pick` |
-| Caminho crítico | o que destrava o quê? | `svg` com a linha de prazo, mais `cards` (forças, recomendação, bloqueios) |
-| Linha do tempo | o que acontece quando? | `timeline` com `ranges` (ciclo, projeto) e `big` nos marcos |
-| Actionables | quem faz o quê até quando? | `actions` com `owners`, `due` e refs de horário |
-| Decisões | o que ficou decidido, acordado, proposto e adiado? | `list` numbered, squares e open, mais `chips` |
-| Números | qual dado muda a conversa? | `stats` ou `bars`, mais `callout` |
-| Tracker × repositório | o estado bate com o que foi dito? | `table` com status e coluna Δ, mais `risks` com label `Δ` |
-| Riscos | o que pode dar errado e como desarmar? | `risks` com `cols: 2` e `defuse` |
-| Mural de frases | o que define a semana? | `quotes` com owner e refs |
-| Auditoria das notas | as notas automáticas acertaram? | `table` (`method.md`, seção 6) |
-| Extração cega e glossário | uma leitura independente bate? | `risks` com labels, mais `chips` das correções |
-| Mensagem | qual é o próximo texto a mandar? | `message`, e o quadro com `badge: "não enviada"` |
-| Quem é quem | quem é cada um? | `people`, com `minor: true` pra cliente e terceiro |
+| Summary | what is the thesis? | `hero`: title with `==highlight==`, chips (date, duration, people, project, "status lido às HH:MM"), 3 to 5 points, `counters` to the deadlines |
+| The next outside event | what arrives and what does not arrive by then? | `columns`: `list` checks (works today / does not arrive), `callout` red for a question without owner, ready `message` |
+| Decision queue | what waits for whom? | `stickies` grouped by urgency ("esta semana", "pode esperar"), with `pick` |
+| Critical path | what unblocks what? | `svg` with the deadline line, plus `cards` (forces, recommendation, blockers) |
+| Timeline | what happens when? | `timeline` with `ranges` (cycle, project) and `big` on the milestones |
+| Actionables | who does what by when? | `actions` with `owners`, `due`, and time refs |
+| Decisions | what was decided, agreed, proposed, and postponed? | `list` numbered, squares, and open, plus `chips` |
+| Numbers | which data point changes the conversation? | `stats` or `bars`, plus `callout` |
+| Tracker × repository | does the state match what was said? | `table` with status and a Δ column, plus `risks` with label `Δ` |
+| Risks | what can go wrong and how to defuse it? | `risks` with `cols: 2` and `defuse` |
+| Quote board | what defines the week? | `quotes` with owner and refs |
+| Notes audit | did the automatic notes get it right? | `table` (`method.md`, section 6) |
+| Blind extraction and glossary | does an independent reading match? | `risks` with labels, plus `chips` for the corrections |
+| Message | what is the next text to send? | `message`, and the frame with `badge: "não enviada"` |
+| Who is who | who is each one? | `people`, with `minor: true` for client and third party |
 
-## Layout de partida
+## Starting layout
 
-Um stand-up de 15 quadros ficou bom em 5 linhas, gap 150, com o quadro largo de cada linha ao lado de quadros estreitos:
+A stand-up with 15 frames looked good in 5 rows, gap 150, with the wide frame of each row next to narrow frames:
 
 ```json
 "layout": { "gap": 150, "rows": [
-  ["resumo", "evento", "fila", "mensagem"],
-  ["timeline", "caminho", "pessoas"],
-  ["acoes", "decisoes", "arquitetura"],
-  ["numeros", "estado", "riscos"],
-  ["frases", "auditoria", "cega"]
+  ["summary", "event", "queue", "message"],
+  ["timeline", "path", "people"],
+  ["actions", "decisions", "architecture"],
+  ["numbers", "state", "risks"],
+  ["quotes", "audit", "blind"]
 ] }
 ```
 
-## Mensagem pronta
+## Ready message
 
-Quando alguém deve respostas, o canvas entrega o texto:
+When someone owes answers, the canvas delivers the text:
 
-- na língua de quem recebe, na voz do Daniel (`/home/danielhe4rt/anyhow/WRITING.md`);
-- cada pergunta com a escolha dele, pra uma palavra bastar;
-- um prazo pro silêncio ("se não ouvir até o stand-up de amanhã, vou com a minha escolha");
-- a ação "mandar a mensagem" no `actions`, com dono e data.
+- in the language of the recipient, in Daniel's voice (`/home/danielhe4rt/anyhow/WRITING.md`);
+- each question with his choice, so one word is enough;
+- a deadline for silence ("se não ouvir até o stand-up de amanhã, vou com a minha escolha");
+- the action "send the message" in `actions`, with owner and date.

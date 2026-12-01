@@ -1,0 +1,72 @@
+use laravel::db::Json;
+use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::time::Timestamp;
+
+use crate::models::{CanvasExport, CanvasVersion, Question};
+use crate::support::canvas::PersonSummary;
+
+/// A canvas the agent published, found by its `{date}-{slug}` key. The summary columns mirror
+/// the latest version's `meta`, so the list of canvases never reads a document.
+#[model(route_key = "slug")]
+pub struct Canvas {
+    pub id: i64,
+    pub slug: String,
+    pub title: String,
+    pub summary: String,
+    pub date: String,
+    pub kind: Option<String>,
+    pub project: Option<String>,
+    pub tags: Json<Vec<String>>,
+    pub people: Json<Vec<PersonSummary>>,
+    pub frame_count: i64,
+    pub action_count: i64,
+    pub has_transcript: bool,
+    pub current_version: i64,
+    pub thumb_path: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[has_many]
+    pub versions: HasMany<CanvasVersion>,
+    #[has_many]
+    pub questions: HasMany<Question>,
+    #[has_many]
+    pub exports: HasMany<CanvasExport>,
+}
+
+impl Canvas {
+    /// Version `number`, or the latest one when `number` is `None`.
+    pub async fn find_version(&self, number: Option<i64>) -> laravel::Result<Option<CanvasVersion>> {
+        let number = number.unwrap_or(self.current_version);
+
+        self.versions().filter(CanvasVersion::number.eq(number)).first().await
+    }
+
+    /// Where the thumbnail of this canvas lives, relative to the base path.
+    pub fn thumbnail_path(&self) -> String {
+        format!("storage/app/thumbs/{}.png", self.slug)
+    }
+}
+
+#[factory(Canvas)]
+pub struct CanvasFactory;
+
+impl CanvasFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Canvas> {
+        let tags = Json(Vec::<String>::new());
+        let people = Json(Vec::<PersonSummary>::new());
+
+        create!(Canvas {
+            slug: format!("2026-12-01-{}", fake.unique().slug()),
+            title: fake.sentence(),
+            summary: fake.sentence(),
+            date: "2026-12-01",
+            tags,
+            people,
+            frame_count: 1,
+            action_count: 0,
+            has_transcript: false,
+            current_version: 1,
+        })
+    }
+}

@@ -1,0 +1,1054 @@
+{
+  "meta": {
+    "slug": "exemplo-minimo",
+    "title": "Lançamento da agenda online v2",
+    "date": "2026-12-01",
+    "brand": "Agenda online v2",
+    "brand_colors": [
+      "orange",
+      "purple"
+    ],
+    "kind": "plan",
+    "project": "exemplo",
+    "summary": "A agenda v2 sai no dia 10 se o pagamento passar na homologação até sexta.",
+    "tags": [
+      "exemplo",
+      "lançamento",
+      "todos os blocos"
+    ]
+  },
+  "people": {
+    "ana": {
+      "name": "Ana",
+      "full": "Ana Souza",
+      "color": "purple",
+      "role": "produto · dona do lançamento"
+    },
+    "bruno": {
+      "name": "Bruno",
+      "full": "Bruno Lima",
+      "color": "orange",
+      "role": "backend · pagamentos"
+    },
+    "carla": {
+      "name": "Carla",
+      "full": "Carla Mendes",
+      "color": "teal",
+      "role": "suporte · treinamento"
+    }
+  },
+  "refs": {
+    "patterns": [
+      {
+        "match": "AG-\\d+",
+        "url": "https://tracker.example.com/issue/$0",
+        "kind": "issue"
+      },
+      {
+        "match": "#(\\d+)",
+        "url": "https://git.example.com/agenda/pull/$1",
+        "kind": "pr"
+      }
+    ]
+  },
+  "frames": [
+    {
+      "id": "resumo",
+      "title": "Resumo",
+      "band": [
+        "orange",
+        "purple"
+      ],
+      "width": 1100,
+      "body": [
+        {
+          "type": "hero",
+          "kicker": "Planejamento · 40 min",
+          "title": "A agenda v2 sai no dia 10, ==se o pagamento passar== até sexta.",
+          "chips": [
+            "Ter, 01/12/2026",
+            "3 pessoas",
+            "Ciclo 14"
+          ],
+          "points": [
+            "O **pagamento por Pix** é o único bloqueio: a homologação termina na **sexta, 04/12**.",
+            "Remarcar pelo celular já está pronto e testado com 12 clínicas piloto.",
+            "O suporte treina as clínicas na **segunda, 07/12**, com o roteiro do quadro 13.",
+            "Ninguém ficou com a página de status. Ela entra na fila de sem dono."
+          ],
+          "counters": [
+            {
+              "until": "2026-12-10",
+              "label": "dias até o lançamento",
+              "hot": true
+            },
+            {
+              "value": 12,
+              "label": "clínicas no piloto"
+            },
+            {
+              "value": "94%",
+              "label": "agendamentos sem ajuda"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contexto",
+      "title": "Por que a v2 agora",
+      "band": "blue",
+      "width": 1000,
+      "body": [
+        {
+          "type": "kicker",
+          "text": "Contexto"
+        },
+        {
+          "type": "text",
+          "tone": "lead",
+          "text": "A v1 só aceita marcar. Remarcar e pagar exigem ligar pra recepção, e é isso que enche o telefone às segundas."
+        },
+        {
+          "type": "text",
+          "tone": "muted",
+          "text": "As ligações de remarcação caíram 61% nas clínicas piloto depois da troca.",
+          "refs": "AG-210 relatorio-piloto.pdf"
+        },
+        {
+          "type": "callout",
+          "tone": "red",
+          "title": "O prazo é externo.",
+          "text": "O contrato com a rede de clínicas prevê a v2 em produção antes das férias coletivas.",
+          "refs": "AG-198"
+        },
+        {
+          "type": "kicker",
+          "text": "Glossário"
+        },
+        {
+          "type": "chips",
+          "items": [
+            "Remarcação",
+            "Encaixe",
+            "Pix agendado",
+            {
+              "from": "Checkout",
+              "text": "Pagamento na reserva"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "subtle",
+          "text": "Números do painel interno, semana de 23/11."
+        }
+      ]
+    },
+    {
+      "id": "opcoes",
+      "title": "Como cobrar na reserva",
+      "band": "mint",
+      "width": 1400,
+      "badge": "decidido",
+      "body": [
+        {
+          "type": "columns",
+          "template": "1fr 1.2fr",
+          "columns": [
+            [
+              {
+                "type": "kicker",
+                "text": "Funciona hoje"
+              },
+              {
+                "type": "list",
+                "style": "checks",
+                "items": [
+                  {
+                    "text": "Marcar e remarcar pelo celular.",
+                    "refs": "#412"
+                  },
+                  {
+                    "text": "Lembrete por mensagem um dia antes.",
+                    "tone": "ok"
+                  },
+                  {
+                    "text": "Pix na reserva ainda depende da homologação.",
+                    "tone": "warn",
+                    "refs": "AG-221"
+                  },
+                  {
+                    "text": "Cancelamento com reembolso não existe.",
+                    "tone": "no"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "kicker",
+                "text": "Opções avaliadas"
+              },
+              {
+                "type": "cards",
+                "cols": 3,
+                "items": [
+                  {
+                    "kind": "opção A",
+                    "title": "Pix na reserva",
+                    "text": "Confirma na hora e reduz falta.",
+                    "tone": "mint",
+                    "owner": "bruno"
+                  },
+                  {
+                    "kind": "opção B",
+                    "title": "Cartão salvo",
+                    "text": "Exige cofre de dados e auditoria.",
+                    "tone": "solid"
+                  },
+                  {
+                    "kind": "opção C",
+                    "title": "Pagar na clínica",
+                    "text": "Mantém o problema de falta.",
+                    "tone": "hot"
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "style": "numbered",
+          "export": "Decisões",
+          "items": [
+            {
+              "title": "Pix na reserva é o padrão",
+              "text": "Cartão fica pra v3.",
+              "refs": "AG-221",
+              "owner": "ana"
+            },
+            {
+              "title": "Sem taxa de remarcação",
+              "text": "Até 24 horas antes, remarcar é grátis.",
+              "owner": "ana"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pessoas",
+      "title": "Quem é quem",
+      "band": "gray",
+      "width": 760,
+      "body": [
+        {
+          "type": "people",
+          "items": [
+            {
+              "person": "ana",
+              "text": "Decide escopo e data. Fala com a rede de clínicas."
+            },
+            {
+              "person": "bruno",
+              "text": "Dono do Pix e da homologação com o banco."
+            },
+            {
+              "person": "carla",
+              "text": "Treina as clínicas e cuida do roteiro de suporte."
+            },
+            {
+              "name": "Equipe do banco",
+              "initials": "EB",
+              "org": "parceiro externo",
+              "text": "Libera a homologação.",
+              "minor": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linha",
+      "title": "Linha do tempo até o lançamento",
+      "band": "navy",
+      "width": 3000,
+      "badge": "23/11 a 18/12",
+      "body": [
+        {
+          "type": "timeline",
+          "start": "2026-11-23",
+          "end": "2026-12-18",
+          "ranges": [
+            {
+              "from": "2026-11-23",
+              "to": "2026-12-04",
+              "label": "Ciclo 14",
+              "color": "mint"
+            },
+            {
+              "from": "2026-11-30",
+              "to": "2026-12-04",
+              "label": "Homologação",
+              "color": "orange"
+            }
+          ],
+          "events": [
+            {
+              "date": "2026-11-23",
+              "title": "Ciclo 14 começa",
+              "text": "Pix e remarcação entram no ciclo.",
+              "color": "gray"
+            },
+            {
+              "date": "2026-11-25",
+              "title": "Piloto com 12 clínicas",
+              "text": "Remarcar pelo celular liga pra todas.",
+              "owner": "carla"
+            },
+            {
+              "date": "2026-11-30",
+              "title": "Homologação aberta",
+              "text": "O banco recebe o ambiente de testes.",
+              "owner": "bruno"
+            },
+            {
+              "date": "2026-12-01",
+              "title": "Planejamento",
+              "text": "Data do lançamento fica no dia 10.",
+              "color": "ink",
+              "big": true
+            },
+            {
+              "date": "2026-12-04",
+              "title": "Fim da homologação",
+              "text": "Sem aceite do banco, o Pix sai da v2.",
+              "color": "red",
+              "big": true
+            },
+            {
+              "date": "2026-12-07",
+              "title": "Treino das clínicas",
+              "text": "Roteiro do quadro 13, em turmas de 4.",
+              "owner": "carla"
+            },
+            {
+              "date": "2026-12-10",
+              "title": "Lançamento",
+              "text": "Liberação gradual, 20% por dia.",
+              "owner": "ana",
+              "big": true
+            },
+            {
+              "date": "2026-12-18",
+              "title": "Férias coletivas",
+              "text": "A rede para até janeiro.",
+              "color": "gray",
+              "lane": "b2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acoes",
+      "title": "Actionables por dono",
+      "band": "mint",
+      "width": 1800,
+      "badge": "10 itens",
+      "body": [
+        {
+          "type": "actions",
+          "owners": [
+            "ana",
+            "bruno",
+            "carla",
+            "none"
+          ],
+          "items": [
+            {
+              "owner": "ana",
+              "text": "Confirmar a data do dia 10 com a rede de clínicas",
+              "due": "01/12",
+              "refs": "AG-198"
+            },
+            {
+              "owner": "ana",
+              "text": "Decidir o que sai da v2 se o Pix não passar",
+              "due": "04/12",
+              "deadline": true
+            },
+            {
+              "owner": "ana",
+              "text": "Escrever o anúncio pras clínicas",
+              "due": "semana"
+            },
+            {
+              "owner": "bruno",
+              "text": "Rodar o roteiro de homologação com o banco",
+              "due": "2026-12-03",
+              "refs": "AG-221 #418"
+            },
+            {
+              "owner": "bruno",
+              "text": "Trocar o timeout do webhook do Pix pra 30 s",
+              "due": "02/12",
+              "refs": "webhook.rs:88"
+            },
+            {
+              "owner": "bruno",
+              "text": "Liberação gradual por clínica, 20% por dia",
+              "due": "semana",
+              "refs": "#420"
+            },
+            {
+              "owner": "carla",
+              "text": "Montar as turmas de treino da segunda",
+              "due": "03/12"
+            },
+            {
+              "owner": "carla",
+              "text": "Gravar o vídeo de remarcação pelo celular",
+              "due": "semana"
+            },
+            {
+              "owner": "none",
+              "text": "Página de status pra quando o Pix cair",
+              "due": "semana",
+              "refs": "AG-230"
+            },
+            {
+              "owner": "none",
+              "text": "Revisar o texto do lembrete por mensagem",
+              "due": "depois"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numeros",
+      "title": "Números do piloto",
+      "band": "orange",
+      "width": 1100,
+      "body": [
+        {
+          "type": "stats",
+          "items": [
+            {
+              "value": 12,
+              "label": "clínicas"
+            },
+            {
+              "value": "1.840",
+              "label": "agendamentos"
+            },
+            {
+              "value": "61%",
+              "label": "menos ligações"
+            },
+            {
+              "value": 3,
+              "label": "erros de pagamento",
+              "hot": true
+            }
+          ]
+        },
+        {
+          "type": "kicker",
+          "text": "Remarcações por canal, semana de 23/11"
+        },
+        {
+          "type": "bars",
+          "items": [
+            {
+              "label": "Celular",
+              "sub": "app e navegador",
+              "value": 412,
+              "display": "412",
+              "color": "mint"
+            },
+            {
+              "label": "Recepção",
+              "sub": "telefone",
+              "value": 160,
+              "display": "160",
+              "color": "orange"
+            },
+            {
+              "label": "Mensagem",
+              "sub": "resposta ao lembrete",
+              "value": 88,
+              "display": "88",
+              "color": "blue"
+            },
+            {
+              "label": "Balcão",
+              "value": 31,
+              "display": "31",
+              "color": "gray"
+            }
+          ]
+        },
+        {
+          "type": "counters",
+          "items": [
+            {
+              "until": "2026-12-04",
+              "label": "dias até o fim da homologação",
+              "hot": true
+            },
+            {
+              "value": "4 min",
+              "label": "tempo médio pra remarcar"
+            },
+            {
+              "value": "0",
+              "label": "reembolsos pedidos"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conferencia",
+      "title": "Tracker × código",
+      "band": "blue",
+      "width": 1250,
+      "badge": "conferido às 10:40",
+      "body": [
+        {
+          "type": "table",
+          "columns": [
+            {
+              "label": "Issue",
+              "width": "190px"
+            },
+            "Tracker",
+            "Código",
+            "Nota"
+          ],
+          "rows": [
+            [
+              {
+                "refs": "AG-221",
+                "small": "Pix na reserva"
+              },
+              {
+                "status": {
+                  "label": "Em teste",
+                  "tone": "warn"
+                }
+              },
+              {
+                "text": "#418 aberto",
+                "small": "11/11 checks verdes"
+              },
+              "Depende do banco."
+            ],
+            [
+              {
+                "refs": "AG-210",
+                "small": "Remarcar pelo celular"
+              },
+              {
+                "status": {
+                  "label": "Feito",
+                  "tone": "ok"
+                }
+              },
+              "#412 em produção",
+              {
+                "text": "Piloto aprovado.",
+                "owner": "carla"
+              }
+            ],
+            [
+              {
+                "refs": "AG-230",
+                "small": "Página de status"
+              },
+              {
+                "status": {
+                  "label": "Sem dono",
+                  "tone": "bad"
+                }
+              },
+              "Nada ainda",
+              "Entra na fila de sem dono."
+            ],
+            [
+              {
+                "refs": "AG-233",
+                "small": "Liberação gradual"
+              },
+              {
+                "status": {
+                  "label": "Novo",
+                  "tone": "info"
+                }
+              },
+              "#420 em rascunho",
+              null
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fluxo",
+      "title": "Fluxo da reserva com Pix",
+      "band": "purple",
+      "width": 1400,
+      "body": [
+        {
+          "type": "svg",
+          "svg": "<svg viewBox=\"0 0 1300 250\" role=\"img\" aria-label=\"Fluxo da reserva: escolher horário, pagar com Pix, confirmar\"><defs><marker id=\"mk-fluxo\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path class=\"mk\" d=\"M0,0 L10,5 L0,10 z\"/></marker><marker id=\"mk-fluxo-acc\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path class=\"mk acc\" d=\"M0,0 L10,5 L0,10 z\"/></marker></defs><text class=\"lane\" x=\"20\" y=\"28\">RESERVA</text><rect rx=\"12\" class=\"n done\" x=\"20\" y=\"60\" width=\"260\" height=\"92\"/><text class=\"t1\" x=\"40\" y=\"98\">Escolher horário</text><text class=\"t2\" x=\"40\" y=\"124\">#412 em produção</text><rect rx=\"12\" class=\"n crit\" x=\"420\" y=\"60\" width=\"280\" height=\"92\"/><text class=\"t1\" x=\"440\" y=\"98\">Pagar com Pix</text><text class=\"t2\" x=\"440\" y=\"124\">AG-221 · homologação</text><rect rx=\"12\" class=\"n\" x=\"840\" y=\"60\" width=\"260\" height=\"92\"/><text class=\"t1\" x=\"860\" y=\"98\">Confirmar reserva</text><text class=\"t2\" x=\"860\" y=\"124\">mensagem + e-mail</text><rect rx=\"12\" class=\"n dash\" x=\"840\" y=\"180\" width=\"260\" height=\"56\"/><text class=\"t3\" x=\"860\" y=\"214\">Página de status (sem dono)</text><path class=\"e\" d=\"M280,106 L414,106\" marker-end=\"url(#mk-fluxo)\"/><path class=\"e acc\" d=\"M700,106 L834,106\" marker-end=\"url(#mk-fluxo-acc)\"/><rect rx=\"6\" class=\"elbg\" x=\"730\" y=\"72\" width=\"80\" height=\"22\"/><text class=\"el\" x=\"742\" y=\"88\">webhook</text><text class=\"lane acc\" x=\"1130\" y=\"112\">sexta!</text></svg>",
+          "caption": "Só a etapa do meio depende de terceiros. Se o banco não aceitar até sexta, a reserva volta a confirmar sem pagamento."
+        },
+        {
+          "type": "sequence",
+          "items": [
+            {
+              "label": "Dia 10",
+              "text": "20% das clínicas."
+            },
+            {
+              "label": "Dia 11",
+              "text": "40%, se o erro de pagamento ficar abaixo de 1%."
+            },
+            {
+              "label": "Dia 14",
+              "text": "80%."
+            },
+            {
+              "label": "Dia 15",
+              "text": "Todas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "riscos",
+      "title": "Riscos e como desarmar",
+      "band": "red",
+      "width": 1400,
+      "body": [
+        {
+          "type": "risks",
+          "cols": 2,
+          "items": [
+            {
+              "level": "high",
+              "title": "O banco não homologa até sexta",
+              "text": "Sem aceite, o Pix não pode ir pra produção.",
+              "defuse": "Plano B: v2 sai sem Pix e ele entra no dia 17.",
+              "refs": "AG-221",
+              "owner": "bruno"
+            },
+            {
+              "level": "medium",
+              "title": "Webhook do Pix com timeout curto",
+              "text": "Em horário de pico, 3 confirmações chegaram depois de 10 s.",
+              "defuse": "Subir o timeout pra 30 s.",
+              "refs": "webhook.rs:88",
+              "owner": "bruno"
+            },
+            {
+              "level": "low",
+              "title": "Clínicas sem treino",
+              "text": "Duas clínicas ainda não marcaram turma.",
+              "defuse": "Carla liga na quarta.",
+              "owner": "carla"
+            },
+            {
+              "level": "ok",
+              "label": "conferido",
+              "title": "Remarcar pelo celular",
+              "text": "Piloto sem erro em 1.840 agendamentos.",
+              "refs": "#412"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perguntas",
+      "title": "Perguntas abertas",
+      "band": "yellow",
+      "width": 1600,
+      "badge": "5 perguntas",
+      "body": [
+        {
+          "type": "stickies",
+          "numbered": "Q",
+          "owner": "ana",
+          "export": "Perguntas abertas",
+          "pick_label": "Minha escolha:",
+          "cols": 3,
+          "groups": [
+            {
+              "label": "Antes de sexta",
+              "items": [
+                {
+                  "title": "O que sai se o Pix atrasar?",
+                  "pick": "A v2 sai sem Pix no dia 10.",
+                  "text": "A remarcação já se paga sozinha.",
+                  "foot": "destrava: o anúncio",
+                  "refs": "AG-221"
+                },
+                {
+                  "title": "Quem pega a página de status?",
+                  "pick": "Bruno, depois do webhook.",
+                  "foot": "destrava: o plano B",
+                  "refs": "AG-230"
+                },
+                {
+                  "title": "Reembolso entra na v2?",
+                  "pick": "Não. Fica pra v3.",
+                  "text": "Ninguém pediu no piloto."
+                }
+              ]
+            },
+            {
+              "label": "Pode esperar",
+              "items": [
+                {
+                  "title": "Cartão salvo vale o custo?",
+                  "text": "Depende do volume de faltas em janeiro.",
+                  "owner": "bruno"
+                },
+                {
+                  "title": "Lembrete por voz?",
+                  "text": "Duas clínicas pediram. Sem prazo.",
+                  "owner": "carla"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frases",
+      "title": "Mural de frases",
+      "band": "pink",
+      "width": 1500,
+      "body": [
+        {
+          "type": "quotes",
+          "cols": 4,
+          "items": [
+            {
+              "text": "Sem Pix, a v2 ainda resolve a segunda-feira.",
+              "who": "Ana",
+              "note": "sobre o plano B",
+              "owner": "ana"
+            },
+            {
+              "text": "O banco responde em dois dias úteis.",
+              "who": "Bruno",
+              "note": "sobre a homologação",
+              "owner": "bruno"
+            },
+            {
+              "text": "As clínicas querem o vídeo, não o manual.",
+              "who": "Carla",
+              "note": "sobre o treino",
+              "owner": "carla"
+            },
+            {
+              "text": "Ninguém liga pra remarcar desde a troca.",
+              "who": "Recepção da clínica 7",
+              "note": "no piloto",
+              "color": "gray"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mensagem",
+      "title": "Texto pras clínicas",
+      "band": "navy",
+      "width": 1000,
+      "body": [
+        {
+          "type": "message",
+          "eyebrow": "Mensagem pras clínicas · pronta pra enviar",
+          "title": "A agenda nova chega no ==dia 10==",
+          "body": "Olá!\n\nA partir do dia 10, seus pacientes remarcam pelo celular, sem ligar pra recepção.\n\nNa segunda, dia 7, a Carla faz um treino de 30 minutos com a sua equipe. Responda esta mensagem com o melhor horário.\n\nAté breve,\nEquipe da Agenda",
+          "copy_label": "Copiar texto",
+          "note": "Revisado pela Ana. Mande depois da sexta, quando o Pix estiver decidido.",
+          "owner": "carla"
+        },
+        {
+          "type": "html",
+          "html": "<p class=\"txt subtle\">Bloco <code>html</code> de exemplo: use só quando nenhum bloco do schema servir.</p>"
+        }
+      ]
+    },
+    {
+      "id": "funil",
+      "title": "Funil da reserva",
+      "band": "teal",
+      "width": 900,
+      "body": [
+        {
+          "type": "funnel",
+          "steps": [
+            {
+              "title": "Abriu a agenda",
+              "text": "Link do lembrete ou do site.",
+              "tag": "3.120"
+            },
+            {
+              "title": "Escolheu horário",
+              "tag": "2.410"
+            },
+            {
+              "title": "Pagou com Pix",
+              "text": "Só no piloto com o banco de testes.",
+              "tag": "1.990"
+            },
+            {
+              "title": "Compareceu",
+              "tag": "1.840"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graficos",
+      "title": "Checkout no piloto",
+      "nav": "Gráficos",
+      "band": "blue",
+      "width": 1500,
+      "owner": "bruno",
+      "body": [
+        {
+          "type": "columns",
+          "template": "1.6fr 1fr",
+          "columns": [
+            [
+              {
+                "type": "chart",
+                "chart": "line",
+                "title": "Tempo de resposta do checkout",
+                "subtitle": "p95 e p50, homologação",
+                "categories": [
+                  "24/11",
+                  "25/11",
+                  "26/11",
+                  "27/11",
+                  "28/11",
+                  "29/11",
+                  "30/11"
+                ],
+                "series": [
+                  {
+                    "name": "p95",
+                    "data": [
+                      820,
+                      790,
+                      1240,
+                      610,
+                      580,
+                      560,
+                      540
+                    ],
+                    "color": "red"
+                  },
+                  {
+                    "name": "p50",
+                    "data": [
+                      310,
+                      300,
+                      420,
+                      260,
+                      250,
+                      245,
+                      240
+                    ],
+                    "color": "blue"
+                  }
+                ],
+                "y_format": "{v} ms",
+                "y_min": 0,
+                "annotations": [
+                  {
+                    "y": 800,
+                    "label": "meta",
+                    "color": "mint"
+                  },
+                  {
+                    "x": "26/11",
+                    "label": "deploy sem cache"
+                  }
+                ],
+                "note": "O pico do dia 26 é o deploy sem cache. Depois do cache, o p95 ficou abaixo da meta.",
+                "refs": "AG-224",
+                "owner": "bruno"
+              }
+            ],
+            [
+              {
+                "type": "chart",
+                "chart": "donut",
+                "title": "Onde o tempo vai",
+                "subtitle": "p95 de 28/11",
+                "categories": [
+                  "Banco",
+                  "Gateway Pix",
+                  "Render"
+                ],
+                "series": [
+                  {
+                    "name": "ms",
+                    "data": [
+                      290,
+                      230,
+                      60
+                    ]
+                  }
+                ],
+                "y_format": "{v} ms",
+                "note": "O gateway é o que não controlamos."
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evidencias",
+      "title": "Evidências da homologação",
+      "nav": "Evidências",
+      "band": "pink",
+      "width": 1500,
+      "body": [
+        {
+          "type": "imageboard",
+          "items": [
+            {
+              "src": "https://waifuvault.moe/f/405f6786-0f4a-4b7e-912a-a4029c3978d6/login-quebrado.png",
+              "width": 1440,
+              "height": 900,
+              "caption": "Login quebra com **senha vazia**: o erro vaza o `TypeError`.",
+              "points_to": {
+                "frame": "riscos"
+              },
+              "owner": "ana"
+            },
+            {
+              "src": "https://waifuvault.moe/f/97a77098-1216-4d8b-94ea-71aa1703c99a/checkout-500.png",
+              "width": 1280,
+              "height": 800,
+              "caption": "500 no `POST /checkout/pix` depois de 3 tentativas.",
+              "points_to": {
+                "anchor": "/frames/9/body/0/items/0"
+              },
+              "refs": "AG-221",
+              "owner": "bruno"
+            },
+            {
+              "src": "https://waifuvault.moe/f/a80d72f8-5ad5-4b89-9c3a-b60e486a26c8/dashboard-semana.png",
+              "width": 1600,
+              "height": 1000,
+              "caption": "Painel da semana: o pico de quarta bate com o deploy.",
+              "points_to": {
+                "url": "https://git.example.com/agenda/pull/42",
+                "label": "#42"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "resumo",
+      "to": "contexto",
+      "label": "por quê"
+    },
+    {
+      "from": "opcoes",
+      "to": "pessoas",
+      "label": "quem"
+    },
+    {
+      "from": "linha",
+      "to": "acoes",
+      "label": "vira ação"
+    },
+    {
+      "from": "riscos",
+      "to": "perguntas",
+      "label": "decide"
+    },
+    {
+      "from": "conferencia",
+      "to": "fluxo",
+      "label": "detalha"
+    }
+  ],
+  "layout": {
+    "rows": [
+      [
+        "resumo",
+        "contexto",
+        "opcoes"
+      ],
+      [
+        "linha",
+        "pessoas"
+      ],
+      [
+        "acoes",
+        "numeros",
+        "funil"
+      ],
+      [
+        "conferencia",
+        "fluxo",
+        "mensagem"
+      ],
+      [
+        "riscos",
+        "perguntas",
+        "frases"
+      ],
+      [
+        "graficos",
+        "evidencias"
+      ]
+    ],
+    "gap": 150
+  },
+  "tour": [
+    "resumo",
+    "contexto",
+    "opcoes",
+    {
+      "frame": "linha",
+      "from": 0,
+      "to": 0.55,
+      "label": "Linha do tempo: até hoje"
+    },
+    {
+      "frame": "linha",
+      "from": 0.45,
+      "to": 1,
+      "label": "Linha do tempo: até o lançamento"
+    },
+    "acoes",
+    "riscos",
+    "perguntas",
+    "mensagem"
+  ]
+}

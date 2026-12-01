@@ -75,7 +75,7 @@ The server schema rules. `canvas_validate` gives the path of each error. `canvas
 | --- | --- |
 | `meta` | `slug` (kebab, no date), `title`, and `date` (`YYYY-MM-DD`, the date of the material) are required. `summary` is the thesis in one sentence and goes to the list card. `kind` (`meeting`, `kickoff`, `study`, `report`, `plan`, `retro`), `project`, and `tags` feed the filters. |
 | `people` | `{ "<id>": { name, color, full?, initials?, role?, aliases? } }`. `aliases` are the exact names in the transcript. The id `none` is reserved for "No owner". |
-| `refs.patterns` | `[{ match, url, kind }]`: `match` is a regex for the full token, `url` uses `$0` and `$1`, `kind` is `issue`, `pr`, or `link`. |
+| `refs.patterns` | `[{ match, url, kind }]`: `match` is a regex for the full token, `url` takes the placeholders that `canvas_catalog` documents for `refPattern` (the whole token and each regex group), `kind` is `issue`, `pr`, or `link`. |
 | `sources.transcript` | `{ file, format: "meet" \| "json", redact: [{ from, to, note }], note }`. `file` is relative to the folder of `canvas.json`. |
 | `frames` | `[{ id, title, body: [blocks], band?, width?, badge?, nav?, owner? }]`. The order is the reading order. |
 | `links` | `[{ from, to, label }]`, between frame ids. |

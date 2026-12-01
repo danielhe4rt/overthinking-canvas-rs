@@ -1,0 +1,2334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "canvas.schema.json",
+  "title": "Canvas",
+  "description": "Documento de um canvas infinito. O build valida este arquivo e renderiza cada quadro com os renderers de shell/blocks.js. Texto do tipo md aceita **negrito**, `código`, ==destaque vermelho==, ~~riscado~~ e [rótulo](https://url). Asterisco literal vai dentro de `código`.",
+  "type": "object",
+  "required": [
+    "meta",
+    "frames"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    },
+    "people": {
+      "type": "object",
+      "description": "Pessoas do canvas, por id curto (daniel, ana). Dão cor, iniciais e o filtro por dono. O id 'none' é reservado pra 'Sem dono'.",
+      "additionalProperties": {
+        "$ref": "#/$defs/person"
+      }
+    },
+    "refs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "patterns": {
+          "type": "array",
+          "description": "Como transformar tokens de refs em links. Tokens HH:MM:SS abrem o transcript, tokens http(s) viram link, o resto sem padrão vira etiqueta tracejada (arquivo, doc).",
+          "items": {
+            "$ref": "#/$defs/refPattern"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transcript": {
+          "$ref": "#/$defs/transcriptSource"
+        }
+      }
+    },
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/frame"
+      }
+    },
+    "links": {
+      "type": "array",
+      "description": "Setas tracejadas entre quadros, com rótulo escrito à mão. Use poucas (até ~6) e só pra relações que mudam a leitura: 'destrava', 'corrige', 'vira ação'. Rótulo curto (até ~14 caracteres) quando os quadros são vizinhos.",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "description": "Linhas de quadros, centralizadas. Sem rows, o runtime empacota os quadros na ordem de frames mirando proporção ~1.6. Defina rows quando a ordem de leitura pedir vizinhos específicos.",
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "gap": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 400,
+          "description": "Espaço entre quadros, em px. Padrão 150."
+        }
+      }
+    },
+    "tour": {
+      "type": "array",
+      "description": "Ordem do modo Apresentar. Padrão: a ordem de frames. Um item pode mostrar só uma fatia horizontal de um quadro largo (from/to entre 0 e 1).",
+      "items": {
+        "$ref": "#/$defs/tourStop"
+      }
+    }
+  },
+  "$defs": {
+    "md": {
+      "type": "string",
+      "description": "Texto com mini-markdown: **negrito**, `código`, ==destaque==, ~~riscado~~, [rótulo](url)."
+    },
+    "refs": {
+      "description": "Evidências. String com tokens separados por espaço ('00:06:50 ACM-1289 #1208 role.blade.php:108') ou lista com strings e {label,url}.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "label",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https?://"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "description": "Id em people, ou 'none'. Liga o item ao filtro por dono."
+    },
+    "color": {
+      "type": "string",
+      "description": "Nome da paleta (ink, red, mint, navy, blue, yellow, purple, orange, teal, gray, pink, brown), id de pessoa ou #hex."
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "slug",
+        "title",
+        "date"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Kebab-case. A pasta é <date>-<slug>."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título da página e do card no servidor."
+        },
+        "brand": {
+          "type": "string",
+          "description": "Texto curto da pílula no topo esquerdo. Padrão: title."
+        },
+        "brand_small": {
+          "type": "string",
+          "description": "Texto mono ao lado do brand. Padrão: a data em DD/MM/AAAA."
+        },
+        "brand_colors": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/color"
+          }
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Tipo livre pro servidor agrupar: meeting, kickoff, study, report, plan, retro."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Uma frase pro card do servidor. A tese do canvas, não a pauta."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "project": {
+          "type": "string",
+          "description": "Projeto ou cliente, pro servidor agrupar."
+        }
+      }
+    },
+    "person": {
+      "type": "object",
+      "required": [
+        "name",
+        "color"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nome curto (chip de filtro, transcript)."
+        },
+        "full": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "initials": {
+          "type": "string",
+          "maxLength": 3
+        },
+        "role": {
+          "type": "string",
+          "description": "Linha mono embaixo do nome."
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Nomes exatos como aparecem no transcript (ex.: 'Bruno O'Shea')."
+        }
+      }
+    },
+    "refPattern": {
+      "type": "object",
+      "required": [
+        "match",
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "match": {
+          "type": "string",
+          "description": "Regex que casa o token inteiro. Grupos viram $1, $2 na url; $0 é o token."
+        },
+        "url": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "issue",
+            "pr",
+            "link"
+          ],
+          "description": "Cor da etiqueta: issue azul, pr verde, link tinta."
+        }
+      },
+      "examples": [
+        {
+          "match": "ACM-\\d+",
+          "url": "https://linear.app/acme/issue/$0",
+          "kind": "issue"
+        },
+        {
+          "match": "#(\\d+)",
+          "url": "https://github.com/acme/app/pull/$1",
+          "kind": "pr"
+        }
+      ]
+    },
+    "transcriptSource": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "description": "Transcript embutido no canvas. Tokens HH:MM:SS em refs abrem a gaveta lateral no bloco certo.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Caminho relativo à pasta do canvas (ex.: sources/transcript.txt)."
+        },
+        "format": {
+          "enum": [
+            "meet",
+            "json"
+          ],
+          "description": "meet: linhas HH:MM:SS seguidas de 'Nome: fala' (Google Meet). json: [{t, lines:[[speaker, text]]}]. Padrão: meet."
+        },
+        "redact": {
+          "type": "array",
+          "description": "Trechos tirados do transcript embutido (conversa pessoal, dado sensível). Remove da linha que contém 'from' até a que contém 'to', e põe 'note' no lugar.",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "Rodapé da gaveta. Padrão: 'Transcript automático, sem correções.'"
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 28
+        }
+      }
+    },
+    "tourStop": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "frame"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "frame": {
+              "type": "string"
+            },
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "frame": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "body"
+      ],
+      "additionalProperties": false,
+      "description": "Um quadro do canvas. Um quadro, uma pergunta ou tese. O número (01, 02) vem da ordem em frames.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Também vira âncora: index.html#<id> abre focado nele."
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "nav": {
+          "type": "string",
+          "description": "Título curto no índice. Padrão: title."
+        },
+        "badge": {
+          "$ref": "#/$defs/md",
+          "description": "Pílula mono ao lado do título: contagem, data, status."
+        },
+        "band": {
+          "description": "Faixa colorida no topo. Uma cor, ou lista de cores pra gradiente.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 480,
+          "maximum": 4000,
+          "description": "Largura em px. Texto corrido: 720 a 1100. Grade de 4 colunas: 1600 a 2400. Timeline: 2400 a 3600."
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "body": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      }
+    },
+    "block": {
+      "x-discriminator": "type",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/block.kicker"
+        },
+        {
+          "$ref": "#/$defs/block.text"
+        },
+        {
+          "$ref": "#/$defs/block.columns"
+        },
+        {
+          "$ref": "#/$defs/block.callout"
+        },
+        {
+          "$ref": "#/$defs/block.cards"
+        },
+        {
+          "$ref": "#/$defs/block.list"
+        },
+        {
+          "$ref": "#/$defs/block.chips"
+        },
+        {
+          "$ref": "#/$defs/block.table"
+        },
+        {
+          "$ref": "#/$defs/block.svg"
+        },
+        {
+          "$ref": "#/$defs/block.html"
+        },
+        {
+          "$ref": "#/$defs/block.hero"
+        },
+        {
+          "$ref": "#/$defs/block.counters"
+        },
+        {
+          "$ref": "#/$defs/block.people"
+        },
+        {
+          "$ref": "#/$defs/block.bars"
+        },
+        {
+          "$ref": "#/$defs/block.stats"
+        },
+        {
+          "$ref": "#/$defs/block.quotes"
+        },
+        {
+          "$ref": "#/$defs/block.message"
+        },
+        {
+          "$ref": "#/$defs/block.funnel"
+        },
+        {
+          "$ref": "#/$defs/block.sequence"
+        },
+        {
+          "$ref": "#/$defs/block.risks"
+        },
+        {
+          "$ref": "#/$defs/block.stickies"
+        },
+        {
+          "$ref": "#/$defs/block.timeline"
+        },
+        {
+          "$ref": "#/$defs/block.actions"
+        },
+        {
+          "$ref": "#/$defs/block.chart"
+        },
+        {
+          "$ref": "#/$defs/block.imageboard"
+        }
+      ]
+    },
+    "block.kicker": {
+      "x-kind": "primitive",
+      "x-use": "Rótulo mono em caixa alta que abre uma seção dentro do quadro.",
+      "type": "object",
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "kicker"
+        },
+        "text": {
+          "$ref": "#/$defs/md"
+        }
+      },
+      "examples": [
+        {
+          "type": "kicker",
+          "text": "Funciona hoje"
+        }
+      ]
+    },
+    "block.text": {
+      "x-kind": "primitive",
+      "x-use": "Parágrafo. tone=lead pra abertura, muted pra contexto, subtle pra nota de rodapé.",
+      "type": "object",
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "$ref": "#/$defs/md"
+        },
+        "tone": {
+          "enum": [
+            "body",
+            "lead",
+            "muted",
+            "subtle"
+          ]
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        }
+      },
+      "examples": [
+        {
+          "type": "text",
+          "tone": "muted",
+          "text": "Um subagente leu só o transcript, sem ver este canvas."
+        }
+      ]
+    },
+    "block.columns": {
+      "x-kind": "primitive",
+      "x-use": "Lado a lado: cada coluna é uma pilha de blocos. Use pra comparar (hoje × proposto), ou pra pôr um message ao lado de instruções.",
+      "type": "object",
+      "required": [
+        "type",
+        "columns"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "columns"
+        },
+        "template": {
+          "type": "string",
+          "description": "grid-template-columns. Padrão: colunas iguais. Ex.: '1.5fr 1fr'."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/block"
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "columns",
+          "template": "1fr 1.05fr",
+          "columns": [
+            [
+              {
+                "type": "kicker",
+                "text": "Funciona hoje"
+              },
+              {
+                "type": "list",
+                "style": "checks",
+                "items": [
+                  {
+                    "text": "Mensagens viram notas."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "message",
+                "eyebrow": "Texto pro cliente",
+                "body": "..."
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "block.callout": {
+      "x-kind": "primitive",
+      "x-use": "Uma frase que o leitor não pode perder: a conclusão, o alerta, o dado que muda a decisão. tone red pra alerta, mint pra conclusão positiva.",
+      "type": "object",
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "callout"
+        },
+        "tone": {
+          "enum": [
+            "mint",
+            "red",
+            "yellow",
+            "plain"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "text": {
+          "$ref": "#/$defs/md"
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        }
+      },
+      "examples": [
+        {
+          "type": "callout",
+          "tone": "red",
+          "title": "Ninguém ficou com a resposta.",
+          "text": "A tarefa de responder ao cliente não foi pra ninguém.",
+          "refs": "00:05:09"
+        }
+      ]
+    },
+    "block.cards": {
+      "x-kind": "primitive",
+      "x-use": "Grade de caixas curtas com título e texto: observações, formatos, prós e contras. tone: dashed (padrão, hipótese), solid (fato), hot (recomendação ou alerta), mint (ok). kind põe um rótulo azul em cima.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "cards"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/md"
+              },
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "tone": {
+                "enum": [
+                  "dashed",
+                  "solid",
+                  "hot",
+                  "mint"
+                ]
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "cards",
+          "cols": 3,
+          "items": [
+            {
+              "title": "Três forças",
+              "text": "A ordem põe as seções por último."
+            },
+            {
+              "tone": "hot",
+              "title": "Recomendação",
+              "text": "Manter a ordem."
+            }
+          ]
+        }
+      ]
+    },
+    "block.list": {
+      "x-kind": "primitive",
+      "x-use": "Lista. checks: fatos com bolinha (tone ok verde, no vermelho, warn amarelo, neutral cinza). numbered: decisões numeradas em cartões. squares: acordos (quadrado verde). open: propostas sem aceite (círculo tracejado). steps: passos numerados com subtítulo. bullets: lista simples. export inclui os itens no 'Copiar (.md)' sob esse título.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "list"
+        },
+        "style": {
+          "enum": [
+            "checks",
+            "numbered",
+            "squares",
+            "open",
+            "steps",
+            "bullets"
+          ]
+        },
+        "export": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "tone": {
+                "enum": [
+                  "ok",
+                  "no",
+                  "warn",
+                  "neutral"
+                ]
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "list",
+          "style": "numbered",
+          "export": "Decisões",
+          "items": [
+            {
+              "title": "A reconciliação vira uma tabela",
+              "text": "Vale pra todo tipo de reference data.",
+              "refs": "00:25:49"
+            }
+          ]
+        }
+      ]
+    },
+    "block.chips": {
+      "x-kind": "primitive",
+      "x-use": "Pílulas: glossário, temas adiados, correções (from riscado, text certo).",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "chips"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "chips",
+          "items": [
+            {
+              "from": "PR66",
+              "text": "#1266"
+            },
+            "Weather e Delays"
+          ]
+        }
+      ]
+    },
+    "block.table": {
+      "x-kind": "primitive",
+      "x-use": "Tabela de conferência: estado por item, fonte × realidade, comparação de opções. Célula pode ser md ou {text, status:{label,tone}, refs, small, owner}.",
+      "type": "object",
+      "required": [
+        "type",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "table"
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "$ref": "#/$defs/md"
+                    },
+                    "small": {
+                      "$ref": "#/$defs/md"
+                    },
+                    "status": {
+                      "type": "object",
+                      "required": [
+                        "label"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "tone": {
+                          "enum": [
+                            "ok",
+                            "warn",
+                            "bad",
+                            "info",
+                            "mute"
+                          ]
+                        }
+                      }
+                    },
+                    "refs": {
+                      "$ref": "#/$defs/refs"
+                    },
+                    "owner": {
+                      "$ref": "#/$defs/owner"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "table",
+          "columns": [
+            "Issue",
+            "Linear",
+            "GitHub"
+          ],
+          "rows": [
+            [
+              {
+                "refs": "ACM-1318",
+                "small": "Agente não diz antes"
+              },
+              {
+                "status": {
+                  "label": "Done",
+                  "tone": "ok"
+                }
+              },
+              "#1266 merged"
+            ]
+          ]
+        }
+      ]
+    },
+    "block.svg": {
+      "x-kind": "primitive",
+      "x-use": "Diagrama desenhado à mão em SVG inline: grafo de dependências, arquitetura hoje × proposto, fluxo. Use viewBox e as classes do shell: rect .n (nó), .n.dash (sem dono ou sem código), .n.crit (bloqueio, vermelho), .n.done (pronto, verde), .n.info (azul), .tog e .tog.new (pílulas); text .t1 (título), .t2 (mono pequeno), .t3 (corpo), .lane (rótulo de faixa), .lane.acc (rótulo à mão em vermelho), .el sobre rect .elbg (rótulo de aresta); path .e e .e.acc (arestas), marker path .mk e .mk.acc; line .rule e .thu (linha de prazo vermelha tracejada). rx=12 nos nós. Ids de marker únicos por canvas. Sem script.",
+      "type": "object",
+      "required": [
+        "type",
+        "svg"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "svg"
+        },
+        "svg": {
+          "type": "string",
+          "pattern": "^\\s*<svg[\\s\\S]*</svg>\\s*$"
+        },
+        "caption": {
+          "$ref": "#/$defs/md"
+        }
+      },
+      "examples": [
+        {
+          "type": "svg",
+          "svg": "<svg viewBox=\"0 0 600 120\" role=\"img\" aria-label=\"A depende de B\"><rect rx=\"12\" class=\"n\" x=\"20\" y=\"30\" width=\"180\" height=\"60\"/><text class=\"t1\" x=\"34\" y=\"66\">A</text></svg>",
+          "caption": "A depende de B."
+        }
+      ]
+    },
+    "block.html": {
+      "x-kind": "primitive",
+      "x-use": "Saída de emergência: HTML cru. O build avisa a cada uso. Se o mesmo padrão aparecer duas vezes, vira um bloco do schema (references/adding-blocks.md).",
+      "type": "object",
+      "required": [
+        "type",
+        "html"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "html"
+        },
+        "html": {
+          "type": "string"
+        }
+      }
+    },
+    "block.hero": {
+      "x-kind": "component",
+      "x-use": "Primeiro quadro: a tese numa frase (title com ==destaque==), chips de contexto, 3 a 5 pontos numerados e contadores de prazo. howto=false esconde a dica de navegação.",
+      "type": "object",
+      "required": [
+        "type",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "hero"
+        },
+        "kicker": {
+          "$ref": "#/$defs/md"
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "chips": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/md"
+          }
+        },
+        "counters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/counter"
+          }
+        },
+        "howto": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": false
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "type": "hero",
+          "kicker": "Daily stand-up · 43 min",
+          "title": "Quinta chega ==antes== das seções novas.",
+          "chips": [
+            "Ter, 01/12/2026"
+          ],
+          "points": [
+            "A Ana vai ao cliente na **quinta, 03/12**."
+          ],
+          "counters": [
+            {
+              "until": "2026-12-03",
+              "label": "dias até a visita",
+              "hot": true
+            }
+          ]
+        }
+      ]
+    },
+    "counter": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "until": {
+          "$ref": "#/$defs/date",
+          "description": "Conta os dias até esta data, recalculado ao abrir."
+        },
+        "label": {
+          "$ref": "#/$defs/md"
+        },
+        "hot": {
+          "type": "boolean"
+        }
+      }
+    },
+    "block.counters": {
+      "x-kind": "component",
+      "x-use": "Números grandes lado a lado: dias até um prazo (until) ou um valor fixo.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "counters"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/counter"
+          }
+        }
+      }
+    },
+    "block.people": {
+      "x-kind": "component",
+      "x-use": "Quem é quem. person puxa nome, cor e iniciais de people; quem não está em people (cliente, terceiro) leva name e minor=true.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "people"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "person": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "initials": {
+                "type": "string"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "org": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "minor": {
+                "type": "boolean"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "people",
+          "items": [
+            {
+              "person": "daniel",
+              "org": "Acme · dev",
+              "text": "Dono das issues em andamento."
+            },
+            {
+              "name": "Norte",
+              "initials": "S",
+              "org": "cliente em trial",
+              "text": "Pediu busca de fotos.",
+              "minor": true
+            }
+          ]
+        }
+      ]
+    },
+    "block.bars": {
+      "x-kind": "component",
+      "x-use": "Comparar grandezas de poucos itens (até ~8): linhas por PR, custo por opção. display é o rótulo do valor.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "bars"
+        },
+        "max": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/md"
+              },
+              "sub": {
+                "$ref": "#/$defs/md"
+              },
+              "value": {
+                "type": "number"
+              },
+              "display": {
+                "type": "string"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "bars",
+          "items": [
+            {
+              "label": "#1211 Material",
+              "sub": "delivery logs",
+              "value": 3229,
+              "display": "+3.229",
+              "color": "red"
+            }
+          ]
+        }
+      ]
+    },
+    "block.stats": {
+      "x-kind": "component",
+      "x-use": "Faixa de números curtos que contam uma história (0 CI, 0 reviews, 46 commits atrás). hot pinta o último de vermelho.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "stats"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "label": {
+                "$ref": "#/$defs/md"
+              },
+              "hot": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stats",
+          "items": [
+            {
+              "value": 0,
+              "label": "runs de CI"
+            },
+            {
+              "value": 46,
+              "label": "commits atrás",
+              "hot": true
+            }
+          ]
+        }
+      ]
+    },
+    "block.quotes": {
+      "x-kind": "component",
+      "x-use": "Falas literais que definem o assunto, em letra cursiva. Só citação real, com refs pro trecho. owner colore pela pessoa.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "quotes"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "text",
+              "who"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "who": {
+                "$ref": "#/$defs/md"
+              },
+              "note": {
+                "$ref": "#/$defs/md"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "quotes",
+          "items": [
+            {
+              "text": "We'll probably know more tomorrow.",
+              "who": "Bruno",
+              "note": "sobre o que chega até quinta",
+              "owner": "bruno",
+              "refs": "00:06:50"
+            }
+          ]
+        }
+      ]
+    },
+    "block.message": {
+      "x-kind": "component",
+      "x-use": "Texto pronto pra enviar (e-mail, Slack, mensagem pro cliente), em cartão escuro com botão de copiar. body é texto puro com quebras de linha.",
+      "type": "object",
+      "required": [
+        "type",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "message"
+        },
+        "eyebrow": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "body": {
+          "type": "string"
+        },
+        "copy_label": {
+          "type": "string"
+        },
+        "note": {
+          "$ref": "#/$defs/md"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        }
+      },
+      "examples": [
+        {
+          "type": "message",
+          "eyebrow": "Texto pra Ana · em inglês",
+          "title": "Where to use ==Acme==",
+          "body": "Your ERP stays your system of record.\n\nOn site, use Acme on WhatsApp.",
+          "copy_label": "Copiar texto"
+        }
+      ]
+    },
+    "block.funnel": {
+      "x-kind": "component",
+      "x-use": "Funil de etapas que estreita: aquisição, ativação, conversão. tag é a métrica de cada etapa.",
+      "type": "object",
+      "required": [
+        "type",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "funnel"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "tag": {
+                "type": "string"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "funnel",
+          "steps": [
+            {
+              "title": "Visita na LP",
+              "tag": "link com ref"
+            },
+            {
+              "title": "Conta criada",
+              "tag": "contas/semana"
+            }
+          ]
+        }
+      ]
+    },
+    "block.sequence": {
+      "x-kind": "component",
+      "x-use": "Sequência horizontal curta (3 a 6 passos) com rótulo por passo: cronograma de posts, etapas de rollout.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "sequence"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "sequence",
+          "items": [
+            {
+              "label": "Dia 1",
+              "text": "Post de abertura."
+            },
+            {
+              "label": "Dia 2",
+              "text": "Resposta com o link."
+            }
+          ]
+        }
+      ]
+    },
+    "block.risks": {
+      "x-kind": "component",
+      "x-use": "Riscos ou achados com nível. level high/medium/low/ok/info; label troca o texto da etiqueta (ex.: 'Δ', 'corrigi', 'confere'). defuse é a ação que desarma. cols=2 pra listas longas.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "risks"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "defuse_label": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "level",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "level": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "ok",
+                  "info"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "defuse": {
+                "$ref": "#/$defs/md"
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "risks",
+          "cols": 2,
+          "items": [
+            {
+              "level": "high",
+              "title": "O CI nunca rodou nos 4 PRs",
+              "text": "Todo job pula PR em draft.",
+              "defuse": "Tirar o #1208 de draft.",
+              "refs": "ACM-1261"
+            }
+          ]
+        }
+      ]
+    },
+    "block.stickies": {
+      "x-kind": "component",
+      "x-use": "Post-its: perguntas abertas, decisões pendentes, ideias. title em letra cursiva; pick é a escolha recomendada (rótulo pick_label); foot é a linha mono de baixo ('destrava: ...'). numbered='Q' numera Q1, Q2. Grupos separam por urgência.",
+      "type": "object",
+      "required": [
+        "type",
+        "groups"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "stickies"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "numbered": {
+          "type": "string"
+        },
+        "pick_label": {
+          "type": "string"
+        },
+        "export": {
+          "type": "string"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "items"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/md"
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "title"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "pick": {
+                      "$ref": "#/$defs/md"
+                    },
+                    "text": {
+                      "$ref": "#/$defs/md"
+                    },
+                    "foot": {
+                      "$ref": "#/$defs/md"
+                    },
+                    "color": {
+                      "enum": [
+                        "yellow",
+                        "pink",
+                        "blue",
+                        "green"
+                      ]
+                    },
+                    "refs": {
+                      "$ref": "#/$defs/refs"
+                    },
+                    "owner": {
+                      "$ref": "#/$defs/owner"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "stickies",
+          "numbered": "Q",
+          "owner": "bruno",
+          "export": "Fila do Bruno",
+          "groups": [
+            {
+              "label": "Esta semana",
+              "items": [
+                {
+                  "title": "Quem pega o ACM-1312?",
+                  "pick": "O Daniel, no ciclo 22.",
+                  "text": "É o passo 2, sem dono.",
+                  "foot": "destrava: o passo 2",
+                  "refs": "ACM-1312"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "block.timeline": {
+      "x-kind": "component",
+      "x-use": "Linha do tempo por data, com marcador 'hoje' recalculado ao abrir. Cards se distribuem sozinhos em 4 faixas; big destaca marcos. ranges desenham períodos (ciclo, projeto). Quadro largo: ~170 px por dia, mínimo 2400.",
+      "type": "object",
+      "required": [
+        "type",
+        "start",
+        "end",
+        "events"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "timeline"
+        },
+        "start": {
+          "$ref": "#/$defs/date"
+        },
+        "end": {
+          "$ref": "#/$defs/date"
+        },
+        "today": {
+          "type": "boolean"
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/date"
+              },
+              "to": {
+                "$ref": "#/$defs/date"
+              },
+              "label": {
+                "type": "string"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          }
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "date",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/date"
+              },
+              "label": {
+                "type": "string",
+                "description": "Padrão: 'Ter 01/12'."
+              },
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              },
+              "big": {
+                "type": "boolean"
+              },
+              "lane": {
+                "enum": [
+                  "a1",
+                  "a2",
+                  "b1",
+                  "b2"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "timeline",
+          "start": "2026-11-23",
+          "end": "2026-12-11",
+          "ranges": [
+            {
+              "from": "2026-11-23",
+              "to": "2026-12-07",
+              "label": "Ciclo 22",
+              "color": "mint"
+            }
+          ],
+          "events": [
+            {
+              "date": "2026-12-03",
+              "title": "Ana no cliente",
+              "owner": "ana",
+              "big": true
+            }
+          ]
+        }
+      ]
+    },
+    "block.actions": {
+      "x-kind": "component",
+      "x-use": "Actionables por dono, com checkbox salvo no navegador, prazo e progresso. Um por canvas (alimenta 'Copiar (.md)'). owner 'none' vira a coluna 'Sem dono'. due aceita DD/MM, AAAA-MM-DD ou texto livre ('semana'); deadline=true marca prazo externo.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "actions"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordem das colunas. Padrão: ordem de aparição."
+        },
+        "note": {
+          "$ref": "#/$defs/md"
+        },
+        "progress_label": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "owner",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "owner": {
+                "$ref": "#/$defs/owner"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "due": {
+                "type": "string"
+              },
+              "deadline": {
+                "type": "boolean"
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "actions",
+          "items": [
+            {
+              "owner": "daniel",
+              "text": "Mandar a fila pro Bruno",
+              "due": "01/12",
+              "refs": "00:41:18"
+            },
+            {
+              "owner": "none",
+              "text": "Merge plan da story branch",
+              "due": "semana"
+            }
+          ]
+        }
+      ]
+    },
+    "block.chart": {
+      "x-kind": "component",
+      "x-use": "Gráfico de verdade (ApexCharts, SVG nítido no zoom): tendência no tempo (line/area), comparação com muitos itens ou séries (bar, horizontal, stacked), parte do todo (pie/donut, até 6 fatias), perfil (radar), densidade (heatmap), correlação (scatter), meta atingida (radialBar). Pra 2 a 8 números soltos, bars e stats são mais leves. categories é o eixo x (ou os rótulos da pizza); cada série tem name e data na ordem de categories. y_format usa {v} (ex.: \"{v} ms\", \"R$ {v}\"). annotations marcam metas e eventos. apex é escape pra opções do ApexCharts que o schema não cobre.",
+      "type": "object",
+      "required": [
+        "type",
+        "chart",
+        "series"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "chart"
+        },
+        "chart": {
+          "enum": [
+            "line",
+            "area",
+            "bar",
+            "pie",
+            "donut",
+            "radar",
+            "heatmap",
+            "scatter",
+            "radialBar"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "subtitle": {
+          "$ref": "#/$defs/md"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 160,
+          "maximum": 900,
+          "description": "Altura em px. Padrão 300."
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "x_type": {
+          "enum": [
+            "category",
+            "datetime",
+            "numeric"
+          ]
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "data"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "data": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "type": [
+                            "string",
+                            "number"
+                          ]
+                        },
+                        "y": {
+                          "anyOf": [
+                            {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "type": {
+                "enum": [
+                  "line",
+                  "area",
+                  "bar"
+                ],
+                "description": "Pra misturar linha e barra no mesmo gráfico."
+              }
+            }
+          }
+        },
+        "stacked": {
+          "type": "boolean"
+        },
+        "horizontal": {
+          "type": "boolean"
+        },
+        "y_format": {
+          "type": "string",
+          "description": "Formato do valor com {v}. Ex.: \"{v}%\"."
+        },
+        "y_min": {
+          "type": "number"
+        },
+        "y_max": {
+          "type": "number"
+        },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "y": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/md"
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "apex": {
+          "type": "object",
+          "description": "Opções do ApexCharts mescladas por cima das geradas. Use pouco."
+        }
+      },
+      "examples": [
+        {
+          "type": "chart",
+          "chart": "line",
+          "title": "Tempo de resposta do checkout",
+          "categories": [
+            "24/11",
+            "25/11",
+            "26/11",
+            "27/11",
+            "28/11"
+          ],
+          "series": [
+            {
+              "name": "p95",
+              "data": [
+                820,
+                790,
+                1240,
+                610,
+                580
+              ],
+              "color": "red"
+            },
+            {
+              "name": "p50",
+              "data": [
+                310,
+                300,
+                420,
+                260,
+                250
+              ],
+              "color": "blue"
+            }
+          ],
+          "y_format": "{v} ms",
+          "annotations": [
+            {
+              "y": 800,
+              "label": "meta",
+              "color": "mint"
+            },
+            {
+              "x": "26/11",
+              "label": "deploy do cache"
+            }
+          ],
+          "note": "O pico do dia 26 é o deploy sem cache.",
+          "refs": "ACM-1290"
+        },
+        {
+          "type": "chart",
+          "chart": "donut",
+          "title": "Onde o tempo vai",
+          "categories": [
+            "Banco",
+            "Rede",
+            "Render"
+          ],
+          "series": [
+            {
+              "name": "ms",
+              "data": [
+                420,
+                130,
+                60
+              ]
+            }
+          ],
+          "y_format": "{v} ms"
+        }
+      ]
+    },
+    "block.imageboard": {
+      "x-kind": "component",
+      "x-use": "Mural de screenshots e imagens: evidência visual (bug, tela, gráfico de outra ferramenta). Cada imagem tem caption e pode apontar pra um quadro ou item do canvas (points_to.frame ou points_to.anchor, o clique voa até lá) ou pra uma URL (PR, issue, Figma). Clique abre em tela cheia com ← → entre todas as imagens do canvas. No modo leitura vira grade. src vem do canvas_upload_image (URL do WaifuVault); width e height evitam o layout pular.",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "imageboard"
+        },
+        "layout": {
+          "enum": [
+            "mural",
+            "grid"
+          ],
+          "description": "mural: polaroids levemente giradas. grid: grade reta. Padrão mural."
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "src",
+              "caption"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "src": {
+                "type": "string",
+                "pattern": "^https?://"
+              },
+              "caption": {
+                "$ref": "#/$defs/md"
+              },
+              "alt": {
+                "type": "string",
+                "description": "Texto alternativo. Padrão: caption sem markdown."
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "points_to": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Um entre frame, anchor e url.",
+                "properties": {
+                  "frame": {
+                    "type": "string",
+                    "description": "Id de um quadro deste canvas."
+                  },
+                  "anchor": {
+                    "type": "string",
+                    "pattern": "^/frames/",
+                    "description": "JSON Pointer de um item deste canvas."
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https?://"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Texto do chip. Padrão: título do quadro ou o domínio da URL."
+                  }
+                }
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "imageboard",
+          "items": [
+            {
+              "src": "https://waifuvault.moe/f/exemplo/login-quebrado.png",
+              "width": 1440,
+              "height": 900,
+              "caption": "Login quebra com **senha vazia**",
+              "points_to": {
+                "frame": "riscos"
+              }
+            },
+            {
+              "src": "https://waifuvault.moe/f/exemplo/checkout.png",
+              "width": 1280,
+              "height": 800,
+              "caption": "Erro no checkout com Pix",
+              "points_to": {
+                "url": "https://github.com/acme/app/pull/42",
+                "label": "#42"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

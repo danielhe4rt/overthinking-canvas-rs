@@ -1,0 +1,207 @@
+use serde_json::Value;
+
+use super::anchor::Anchor;
+use super::document::{action_blocks, frame_ids, frames, has_person, imageboards, visit};
+
+const DASH: char = '\u{2014}';
+const POINTS_TO_TARGETS: [&str; 3] = ["frame", "anchor", "url"];
+
+/// Errors the schema can't express: repeated frame ids; links, tour stops, and layout rows that
+/// name a frame that doesn't exist; and image `points_to` without exactly one target, or with a
+/// frame or an anchor that doesn't exist. Run it on a document that already passed the schema.
+pub fn broken_references(document: &Value) -> Vec<String> {
+    let ids = frame_ids(document);
+    let is_known = |id: &str| ids.contains(&id);
+    let mut errors = Vec::new();
+
+    let repeated = later_repeats(&ids);
+    if !repeated.is_empty() {
+        errors.push(format!("ids de quadro repetidos: {}", unique(repeated).join(", ")));
+    }
+
+    for (index, link) in array(document, "links").iter().enumerate() {
+        for end in ["from", "to"] {
+            let id = link.get(end).and_then(Value::as_str).unwrap_or_default();
+            if !is_known(id) {
+                errors.push(format!("links[{index}].{end}: quadro \"{id}\" não existe"));
+            }
+        }
+    }
+
+    for (index, stop) in array(document, "tour").iter().enumerate() {
+        let id = stop
+            .as_str()
+            .or_else(|| stop.get("frame").and_then(Value::as_str))
+            .unwrap_or_default();
+        if !is_known(id) {
+            errors.push(format!("tour[{index}]: quadro \"{id}\" não existe"));
+        }
+    }
+
+    if let Some(rows) = document.pointer("/layout/rows").and_then(Value::as_array) {
+        let placed: Vec<&str> = rows
+            .iter()
+            .filter_map(Value::as_array)
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+
+        for id in placed.iter().filter(|id| !is_known(id)) {
+            errors.push(format!("layout.rows: quadro \"{id}\" não existe"));
+        }
+        for id in ids.iter().filter(|id| !placed.contains(id)) {
+            errors.push(format!("layout.rows: quadro \"{id}\" fora de todas as linhas"));
+        }
+        for id in later_repeats(&placed) {
+            errors.push(format!("layout.rows: quadro \"{id}\" em duas linhas"));
+        }
+    }
+
+    for (path, points_to) in image_pointers(document) {
+        let targets = POINTS_TO_TARGETS
+            .iter()
+            .filter(|target| points_to.get(**target).is_some())
+            .count();
+        if targets != 1 {
+            errors.push(format!("{path}: use exatamente um entre frame, anchor e url"));
+            continue;
+        }
+
+        if let Some(id) = points_to.get("frame").and_then(Value::as_str)
+            && !is_known(id)
+        {
+            errors.push(format!("{path}.frame: quadro \"{id}\" não existe"));
+        }
+
+        if let Some(pointer) = points_to.get("anchor").and_then(Value::as_str) {
+            let resolves = Anchor::parse(pointer).is_some_and(|anchor| anchor.resolve(document).is_some());
+            if !resolves {
+                errors.push(format!("{path}.anchor: \"{pointer}\" não aponta pra nenhum item"));
+            }
+        }
+    }
+
+    errors
+}
+
+/// Problems worth fixing that don't block a publish: owners missing from `people`, em dashes in
+/// the text, and more than one `actions` block.
+pub fn warnings(document: &Value) -> Vec<String> {
+    let mut warnings = Vec::new();
+
+    for owner in owners(document) {
+        if owner != "none" && !has_person(document, owner) {
+            warnings.push(format!("owner \"{owner}\" não existe em people"));
+        }
+    }
+
+    let dashes = document.to_string().matches(DASH).count();
+    if dashes > 0 {
+        warnings.push(format!(
+            "{dashes} travessão(ões) \"{DASH}\" no texto: reescreva sem (WRITING.md)"
+        ));
+    }
+
+    let action_blocks = action_blocks(document);
+    let has_actions = action_blocks.iter().any(|block| {
+        block
+            .get("items")
+            .and_then(Value::as_array)
+            .is_some_and(|items| !items.is_empty())
+    });
+    if has_actions && action_blocks.len() > 1 {
+        warnings.push("mais de um bloco actions: o progresso e o Copiar (.md) assumem um só".to_owned());
+    }
+
+    for (path, item) in image_items(document) {
+        let has_size = item.get("width").is_some() && item.get("height").is_some();
+        if !has_size {
+            warnings.push(format!("{path}: imagem sem width/height: o layout pode pular"));
+        }
+    }
+
+    warnings
+}
+
+/// Every image of every `imageboard`, with its path as the schema errors show it.
+fn image_items(document: &Value) -> Vec<(String, &Value)> {
+    imageboards(document)
+        .into_iter()
+        .flat_map(|(pointer, board)| {
+            let path = shown_path(&pointer);
+            board
+                .get("items")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(move |(index, item)| (format!("{path}.items[{index}]"), item))
+        })
+        .collect()
+}
+
+fn image_pointers(document: &Value) -> Vec<(String, &Value)> {
+    image_items(document)
+        .into_iter()
+        .filter_map(|(path, item)| Some((format!("{path}.points_to"), item.get("points_to")?)))
+        .collect()
+}
+
+/// A JSON Pointer as the schema errors write paths: `/frames/2/body/0` becomes `$.frames[2].body[0]`.
+fn shown_path(pointer: &str) -> String {
+    let mut path = String::from("$");
+    for segment in pointer.split('/').skip(1) {
+        let is_index = !segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_digit());
+        match is_index {
+            true => path.push_str(&format!("[{segment}]")),
+            false => path.push_str(&format!(".{}", segment.replace("~1", "/").replace("~0", "~"))),
+        }
+    }
+
+    path
+}
+
+/// Every owner id the frames point at, once each, in the order they appear.
+fn owners(document: &Value) -> Vec<&str> {
+    let mut owners = Vec::new();
+
+    for frame in frames(document) {
+        visit(frame, &mut |node| {
+            let owner = node.get("person").or_else(|| node.get("owner")).and_then(Value::as_str);
+            owners.extend(owner);
+
+            let is_actions = node.get("type").and_then(Value::as_str) == Some("actions");
+            if is_actions {
+                let columns = node.get("owners").and_then(Value::as_array).into_iter().flatten();
+                owners.extend(columns.filter_map(Value::as_str));
+            }
+        });
+    }
+
+    unique(owners)
+}
+
+fn array<'d>(document: &'d Value, key: &str) -> &'d [Value] {
+    document.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
+/// The entries that already appeared earlier in the list, as many times as they repeat.
+fn later_repeats<'a>(values: &[&'a str]) -> Vec<&'a str> {
+    values
+        .iter()
+        .enumerate()
+        .filter(|(index, value)| values[..*index].contains(value))
+        .map(|(_, value)| *value)
+        .collect()
+}
+
+fn unique(values: Vec<&str>) -> Vec<&str> {
+    let mut seen = Vec::new();
+    for value in values {
+        if !seen.contains(&value) {
+            seen.push(value);
+        }
+    }
+
+    seen
+}

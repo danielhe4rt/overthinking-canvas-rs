@@ -18,9 +18,9 @@ pub struct UploadedExport {
 #[derive(Debug, thiserror::Error)]
 pub enum ExportUploadError {
     /// The engine isn't built, so there is nothing to export.
-    #[error("Rode `npm run build`.")]
+    #[error("Run `npm run build`.")]
     MissingBuild,
-    /// WaifuVault didn't take the file. The reason is readable, in pt-BR.
+    /// WaifuVault didn't take the file. The reason is readable.
     #[error("{0}")]
     Vault(String),
     #[error("{0}")]

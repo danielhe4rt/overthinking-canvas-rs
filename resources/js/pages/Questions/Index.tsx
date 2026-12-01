@@ -13,10 +13,10 @@ import type { QuestionIndexProps, QuestionStatus, QuestionWithCanvas } from '@/t
 type StatusFilter = QuestionStatus | 'all';
 
 const statusFilters: { value: StatusFilter; label: string; empty: string }[] = [
-    { value: 'open', label: 'Abertas', empty: 'Nenhuma pergunta aberta.' },
-    { value: 'answered', label: 'Respondidas', empty: 'Nenhuma pergunta respondida esperando você.' },
-    { value: 'resolved', label: 'Resolvidas', empty: 'Nenhuma pergunta resolvida ainda.' },
-    { value: 'all', label: 'Todas', empty: 'Nenhuma pergunta ainda.' },
+    { value: 'open', label: 'Open', empty: 'No open questions.' },
+    { value: 'answered', label: 'Answered', empty: 'No answered questions wait for you.' },
+    { value: 'resolved', label: 'Resolved', empty: 'No resolved questions yet.' },
+    { value: 'all', label: 'All', empty: 'No questions yet.' },
 ];
 
 type CanvasGroup = { slug: string; title: string; questions: QuestionWithCanvas[] };
@@ -70,12 +70,12 @@ export default function Index({ questions }: QuestionIndexProps) {
                 <SearchField
                     value={query}
                     onChange={setQuery}
-                    label="Buscar perguntas"
-                    placeholder="Buscar nas perguntas e respostas"
+                    label="Search questions"
+                    placeholder="Search questions and replies"
                 />
             )}
             <span className="flex-1" />
-            <nav className="pill" aria-label="Seções">
+            <nav className="pill" aria-label="Sections">
                 <Link href="/" className="btn">
                     Canvases
                 </Link>
@@ -87,10 +87,10 @@ export default function Index({ questions }: QuestionIndexProps) {
         <PaperLayout bar={bar}>
             <div className="mx-auto max-w-[880px]">
                 <div className="flex flex-wrap items-end justify-between gap-4">
-                    <h1 className="text-4xl font-extrabold tracking-tight">Perguntas</h1>
+                    <h1 className="text-4xl font-extrabold tracking-tight">Questions</h1>
                     <div
                         role="group"
-                        aria-label="Filtrar por status"
+                        aria-label="Filter by status"
                         className="pill scroll-thin max-w-full overflow-x-auto"
                     >
                         {statusFilters.map((filter) => (
@@ -110,7 +110,7 @@ export default function Index({ questions }: QuestionIndexProps) {
 
                 {groups.length === 0 ? (
                     <EmptyState
-                        title={terms.length > 0 ? 'Nada bate com essa busca.' : current.empty}
+                        title={terms.length > 0 ? 'Nothing matches this search.' : current.empty}
                         showAll={status !== 'all' && questions.length > 0}
                         onShowAll={() => {
                             setStatus('all');
@@ -149,7 +149,7 @@ function CanvasQuestions({ group }: { group: CanvasGroup }) {
                     <span className="font-mono text-xs text-ink-3">{formatDay(day)}</span>
                 )}
                 <span className="ml-auto font-mono text-xs text-ink-3">
-                    {plural(group.questions.length, 'pergunta', 'perguntas')}
+                    {plural(group.questions.length, 'question', 'questions')}
                 </span>
             </header>
             <ul className="grid grid-cols-1 gap-2 p-3">
@@ -182,9 +182,9 @@ function QuestionRow({ question }: { question: QuestionWithCanvas }) {
             <span className="line-clamp-2 text-[15px]">{question.body}</span>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
                 <TimeAgo value={question.created_at} />
-                {question.replies.length > 0 && <span>{plural(question.replies.length, 'resposta', 'respostas')}</span>}
+                {question.replies.length > 0 && <span>{plural(question.replies.length, 'reply', 'replies')}</span>}
                 {lastReply?.author === 'agent' && question.status === 'answered' && (
-                    <span className="font-semibold text-mint-ink">o agente respondeu</span>
+                    <span className="font-semibold text-mint-ink">the agent replied</span>
                 )}
             </span>
         </Link>
@@ -207,12 +207,12 @@ function EmptyState({
             <p className="text-xl font-bold tracking-tight">{title}</p>
             {firstTime && (
                 <p className="mx-auto mt-3 max-w-sm font-hand text-2xl leading-tight text-ink-2">
-                    abra um canvas, passe o mouse num item e clique em “perguntar”
+                    open a canvas, hover over an item, and click “ask”
                 </p>
             )}
             {showAll && (
                 <button type="button" className="btn btn-solid mt-4" onClick={onShowAll}>
-                    Ver todas
+                    Show all
                 </button>
             )}
         </div>

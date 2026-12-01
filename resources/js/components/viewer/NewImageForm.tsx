@@ -36,18 +36,18 @@ type Props = {
 };
 
 const pointsToOptions: { value: PointsTo; label: string }[] = [
-    { value: 'none', label: 'Nada' },
-    { value: 'url', label: 'Uma URL' },
-    { value: 'item', label: 'Um item do canvas' },
+    { value: 'none', label: 'Nothing' },
+    { value: 'url', label: 'A URL' },
+    { value: 'item', label: 'A canvas item' },
 ];
 
 function fileProblem(file: File): string | null {
     if (!acceptedImages.includes(file.type)) {
-        return 'Esse arquivo não é PNG, JPEG, GIF nem WebP.';
+        return 'This file is not PNG, JPEG, GIF, or WebP.';
     }
 
     if (file.size > maxBytes) {
-        return 'A imagem passa de 20 MB.';
+        return 'The image is larger than 20 MB.';
     }
 
     return null;
@@ -58,7 +58,7 @@ function formatSize(bytes: number): string {
         return `${Math.max(1, Math.round(bytes / 1024))} KB`;
     }
 
-    return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function payload(data: ImageFields, pointsTo: PointsTo, picked: Draft | null): Record<string, File | string | number> {
@@ -146,7 +146,7 @@ export default function NewImageForm({
         }
 
         if (itemMissing) {
-            form.setError('points_to_anchor', 'Escolha um item no canvas ou troque a opção.');
+            form.setError('points_to_anchor', 'Pick an item on the canvas or change the option.');
 
             return;
         }
@@ -169,17 +169,17 @@ export default function NewImageForm({
         <form
             onSubmit={submit}
             className="grid grid-cols-1 gap-3 rounded-2xl border border-[#2fae7c55] bg-mint-bg/60 p-3.5"
-            aria-label="Nova imagem"
+            aria-label="New image"
             aria-busy={form.processing}
         >
             <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold">Nova imagem</h3>
+                <h3 className="text-sm font-semibold">New image</h3>
                 <button
                     type="button"
                     className="btn ml-auto p-1.5"
                     onClick={onDone}
                     disabled={form.processing}
-                    aria-label="Descartar imagem"
+                    aria-label="Discard image"
                 >
                     <CloseIcon width={14} height={14} />
                 </button>
@@ -189,7 +189,7 @@ export default function NewImageForm({
                 <div className="grid max-h-56 place-items-center overflow-hidden rounded-xl border border-line-2 bg-white">
                     <img
                         ref={preview}
-                        alt="Prévia da imagem"
+                        alt="Image preview"
                         className="max-h-56 w-full object-contain"
                         onLoad={(event) =>
                             setSize({
@@ -208,7 +208,9 @@ export default function NewImageForm({
                 </figcaption>
             </figure>
 
-            {draft.target && <p className="text-xs text-ink-2">Entra no mural onde você colou ou soltou.</p>}
+            {draft.target && (
+                <p className="text-xs text-ink-2">Goes into the image board where you pasted or dropped it.</p>
+            )}
 
             {(problem ?? form.errors.file) && (
                 <p className="text-xs text-red" role="alert">
@@ -218,7 +220,7 @@ export default function NewImageForm({
 
             <div className="grid grid-cols-1 gap-1.5">
                 <label htmlFor="new-image-caption" className="text-xs font-semibold text-ink-2">
-                    Legenda
+                    Caption
                 </label>
                 <textarea
                     id="new-image-caption"
@@ -231,7 +233,7 @@ export default function NewImageForm({
                     onKeyDown={submitOnModEnter}
                     aria-invalid={form.errors.caption ? true : undefined}
                     aria-describedby={form.errors.caption ? 'new-image-caption-error' : undefined}
-                    placeholder="O que esta imagem mostra?"
+                    placeholder="What does this image show?"
                     className="field"
                 />
                 {form.errors.caption && (
@@ -242,7 +244,7 @@ export default function NewImageForm({
             </div>
 
             <fieldset className="grid grid-cols-1 gap-2">
-                <legend className="mb-1.5 text-xs font-semibold text-ink-2">Aponta pra</legend>
+                <legend className="mb-1.5 text-xs font-semibold text-ink-2">Points to</legend>
                 <div className="flex flex-wrap gap-1">
                     {pointsToOptions.map((option) => (
                         <label
@@ -281,7 +283,7 @@ export default function NewImageForm({
                             className="field"
                         />
                         <label htmlFor="new-image-label" className="sr-only">
-                            Rótulo do link
+                            Link label
                         </label>
                         <input
                             id="new-image-label"
@@ -289,7 +291,7 @@ export default function NewImageForm({
                             maxLength={200}
                             value={form.data.points_to_label}
                             onChange={(event) => form.setData('points_to_label', event.target.value)}
-                            placeholder="Rótulo (opcional), ex.: #42"
+                            placeholder="Label (optional), e.g. #42"
                             className="field"
                         />
                     </div>
@@ -303,10 +305,10 @@ export default function NewImageForm({
                                 className="flex items-center gap-2 rounded-xl border border-dashed border-mint bg-white px-3 py-2 text-sm"
                             >
                                 <span className="min-w-0 flex-1">
-                                    Clique num item do canvas. <kbd className="font-mono text-xs">Esc</kbd> cancela.
+                                    Click an item on the canvas. <kbd className="font-mono text-xs">Esc</kbd> cancels.
                                 </span>
                                 <button type="button" className="btn px-2.5" onClick={onCancelPick}>
-                                    Cancelar
+                                    Cancel
                                 </button>
                             </div>
                         ) : (
@@ -319,7 +321,7 @@ export default function NewImageForm({
                                 )}
                                 <button type="button" className="btn shrink-0 px-2.5" onClick={onPick}>
                                     <TargetIcon width={14} height={14} />
-                                    {pick.picked ? 'Trocar' : 'Escolher item no canvas'}
+                                    {pick.picked ? 'Change' : 'Pick item on canvas'}
                                 </button>
                             </div>
                         )}
@@ -329,29 +331,29 @@ export default function NewImageForm({
                 {pointerError && <p className="text-xs text-red">{pointerError}</p>}
             </fieldset>
 
-            {otherError && <p className="text-xs text-red">{otherError} Recarregue a página e tente de novo.</p>}
+            {otherError && <p className="text-xs text-red">{otherError} Reload the page and try again.</p>}
 
             {form.processing && (
                 <div role="status" className="grid grid-cols-1 gap-1.5">
                     <p className="text-sm text-mint-ink">
-                        Subindo pro WaifuVault…{percent !== undefined && ` ${Math.round(percent)}%`}
+                        Uploading to WaifuVault…{percent !== undefined && ` ${Math.round(percent)}%`}
                     </p>
                     <progress
                         max={100}
                         value={percent}
-                        aria-label="Progresso do envio"
+                        aria-label="Upload progress"
                         className="h-1.5 w-full overflow-hidden rounded-full accent-mint"
                     />
                 </div>
             )}
 
             <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] text-ink-3 max-sm:hidden">Ctrl+Enter envia</span>
+                <span className="font-mono text-[11px] text-ink-3 max-sm:hidden">Ctrl+Enter sends</span>
                 <button type="button" className="btn ml-auto" onClick={onDone} disabled={form.processing}>
-                    Cancelar
+                    Cancel
                 </button>
                 <button type="submit" className="btn btn-solid" disabled={form.processing || problem !== null}>
-                    {form.processing ? 'Enviando…' : 'Adicionar ao mural'}
+                    {form.processing ? 'Sending…' : 'Add to image board'}
                 </button>
             </div>
         </form>

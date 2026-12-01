@@ -33,7 +33,7 @@ fn dumped_dom(report: &Value) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;");
 
-    format!(r#"<html lang="pt-BR" data-booted="1" data-report="{escaped}"><head></head><body></body></html>"#)
+    format!(r#"<html lang="en" data-booted="1" data-report="{escaped}"><head></head><body></body></html>"#)
 }
 
 /// Publishes the stand-up under its own slug, so tests running at the same time never share a
@@ -70,7 +70,7 @@ fn clean_report() -> Value {
         "overlaps": [],
         "overflow": [],
         "cut_labels": [],
-        "warnings": ["owner \"ana\" não existe em <people> & cia"],
+        "warnings": ["owner \"ana\" does not exist in <people> & co"],
     })
 }
 
@@ -126,7 +126,7 @@ async fn a_clean_report_passes_and_refreshes_the_thumbnail(app: Application) -> 
     assert_eq!(result["problems"], json!([]));
     assert_eq!(
         result["warnings"],
-        json!(["owner \"ana\" não existe em <people> & cia"])
+        json!(["owner \"ana\" does not exist in <people> & co"])
     );
     assert_eq!(result["report"]["overview_zoom"], 0.21);
 
@@ -180,7 +180,7 @@ async fn layout_problems_and_js_errors_fail_the_check(app: Application) {
     report["aspect"] = json!(3.1);
     report["overlaps"] = json!([["abertura", "quinta"]]);
     report["overflow"] = json!([{ "frame": "riscos", "anchor": "/frames/4/body/0", "scroll": 920, "client": 880 }]);
-    report["cut_labels"] = json!([{ "label": "bloqueia", "from": "fila", "to": "acoes", "frame": "mensagem" }]);
+    report["cut_labels"] = json!([{ "label": "blocks", "from": "fila", "to": "acoes", "frame": "mensagem" }]);
     let stderr = "[1:1:1201/120000.000:INFO:CONSOLE:12] \"Uncaught TypeError: x is undefined\", source: http://127.0.0.1:8090/build/engine.js (12)\n";
     let _processes = fake_chromium(dumped_dom(&report), stderr);
 
@@ -194,19 +194,19 @@ async fn layout_problems_and_js_errors_fail_the_check(app: Application) {
         .map(|problem| problem.as_str().unwrap())
         .collect();
     let mentions = |text: &str| problems.iter().any(|problem| problem.contains(text));
-    assert!(mentions("zoom da visão geral 0.05 abaixo de 0.12"), "{problems:?}");
-    assert!(mentions("proporção do conjunto 3.1 fora de 0.9 a 2.6"), "{problems:?}");
-    assert!(mentions("quadros sobrepostos: abertura e quinta"), "{problems:?}");
+    assert!(mentions("overview zoom 0.05 below 0.12"), "{problems:?}");
+    assert!(mentions("overall aspect ratio 3.1 outside 0.9 to 2.6"), "{problems:?}");
+    assert!(mentions("overlapping frames: abertura and quinta"), "{problems:?}");
     assert!(
-        mentions("conteúdo vaza no quadro riscos (/frames/4/body/0)"),
+        mentions("content overflows in frame riscos (/frames/4/body/0)"),
         "{problems:?}"
     );
     assert!(
-        mentions("rótulo de link \"bloqueia\" (fila → acoes) fica embaixo do quadro mensagem"),
+        mentions("link label \"blocks\" (fila → acoes) sits under frame mensagem"),
         "{problems:?}"
     );
     assert!(
-        mentions("erro de JS: \"Uncaught TypeError: x is undefined\""),
+        mentions("JS error: \"Uncaught TypeError: x is undefined\""),
         "{problems:?}"
     );
     assert_eq!(problems.len(), 6, "{problems:?}");
@@ -216,7 +216,7 @@ async fn layout_problems_and_js_errors_fail_the_check(app: Application) {
 async fn a_missing_report_means_the_engine_did_not_boot(app: Application) {
     let slug = publish_as("no-report").await;
     let dom =
-        r#"<html lang="pt-BR" data-error="falta o &lt;script id=&quot;canvas-payload&quot;&gt;"><body></body></html>"#;
+        r#"<html lang="en" data-error="missing &lt;script id=&quot;canvas-payload&quot;&gt;"><body></body></html>"#;
     let _processes = fake_chromium(dom.to_owned(), "");
 
     let (result, _) = check(&app, json!({ "slug": slug })).await;
@@ -225,8 +225,8 @@ async fn a_missing_report_means_the_engine_did_not_boot(app: Application) {
     assert_eq!(
         result["problems"],
         json!([
-            "o canvas não abriu: falta o <script id=\"canvas-payload\">",
-            "o motor não gravou o relatório (data-report): o canvas não terminou de abrir",
+            "the canvas did not open: missing <script id=\"canvas-payload\">",
+            "the engine did not write the report (data-report): the canvas did not finish opening",
         ])
     );
     assert_eq!(result["report"], json!(null));
@@ -269,7 +269,7 @@ async fn a_chromium_that_cannot_start_is_a_problem(app: Application) {
         result["problems"][0]
             .as_str()
             .unwrap()
-            .starts_with("medição: não consegui rodar o Chromium (/usr/bin/chromium)"),
+            .starts_with("measurement: could not run Chromium (/usr/bin/chromium)"),
         "{result}"
     );
 }
@@ -279,18 +279,18 @@ async fn checking_an_unknown_canvas_or_version_is_refused(app: Application) {
     let slug = publish_as("refused").await;
     let processes = process::fake();
 
-    let (unknown, is_error) = check(&app, json!({ "slug": "2026-12-01-nada" })).await;
+    let (unknown, is_error) = check(&app, json!({ "slug": "2026-12-01-nothing" })).await;
     assert!(is_error);
     assert_eq!(
         unknown["error"],
-        "o canvas \"2026-12-01-nada\" não existe. Veja canvas_list."
+        "the canvas \"2026-12-01-nothing\" does not exist. See canvas_list."
     );
 
     let (missing, is_error) = check(&app, json!({ "slug": slug, "version": 3 })).await;
     assert!(is_error);
     assert_eq!(
         missing["error"],
-        "a v3 não existe em 2026-12-01-refused (a última é a v1)"
+        "v3 does not exist in 2026-12-01-refused (the latest is v1)"
     );
     processes.assert_nothing_ran();
 }

@@ -16,14 +16,14 @@ pub fn broken_references(document: &Value) -> Vec<String> {
 
     let repeated = later_repeats(&ids);
     if !repeated.is_empty() {
-        errors.push(format!("ids de quadro repetidos: {}", unique(repeated).join(", ")));
+        errors.push(format!("repeated frame ids: {}", unique(repeated).join(", ")));
     }
 
     for (index, link) in array(document, "links").iter().enumerate() {
         for end in ["from", "to"] {
             let id = link.get(end).and_then(Value::as_str).unwrap_or_default();
             if !is_known(id) {
-                errors.push(format!("links[{index}].{end}: quadro \"{id}\" não existe"));
+                errors.push(format!("links[{index}].{end}: frame \"{id}\" does not exist"));
             }
         }
     }
@@ -34,7 +34,7 @@ pub fn broken_references(document: &Value) -> Vec<String> {
             .or_else(|| stop.get("frame").and_then(Value::as_str))
             .unwrap_or_default();
         if !is_known(id) {
-            errors.push(format!("tour[{index}]: quadro \"{id}\" não existe"));
+            errors.push(format!("tour[{index}]: frame \"{id}\" does not exist"));
         }
     }
 
@@ -47,13 +47,13 @@ pub fn broken_references(document: &Value) -> Vec<String> {
             .collect();
 
         for id in placed.iter().filter(|id| !is_known(id)) {
-            errors.push(format!("layout.rows: quadro \"{id}\" não existe"));
+            errors.push(format!("layout.rows: frame \"{id}\" does not exist"));
         }
         for id in ids.iter().filter(|id| !placed.contains(id)) {
-            errors.push(format!("layout.rows: quadro \"{id}\" fora de todas as linhas"));
+            errors.push(format!("layout.rows: frame \"{id}\" is not in any row"));
         }
         for id in later_repeats(&placed) {
-            errors.push(format!("layout.rows: quadro \"{id}\" em duas linhas"));
+            errors.push(format!("layout.rows: frame \"{id}\" is in two rows"));
         }
     }
 
@@ -63,20 +63,20 @@ pub fn broken_references(document: &Value) -> Vec<String> {
             .filter(|target| points_to.get(**target).is_some())
             .count();
         if targets != 1 {
-            errors.push(format!("{path}: use exatamente um entre frame, anchor e url"));
+            errors.push(format!("{path}: use exactly one of frame, anchor and url"));
             continue;
         }
 
         if let Some(id) = points_to.get("frame").and_then(Value::as_str)
             && !is_known(id)
         {
-            errors.push(format!("{path}.frame: quadro \"{id}\" não existe"));
+            errors.push(format!("{path}.frame: frame \"{id}\" does not exist"));
         }
 
         if let Some(pointer) = points_to.get("anchor").and_then(Value::as_str) {
             let resolves = Anchor::parse(pointer).is_some_and(|anchor| anchor.resolve(document).is_some());
             if !resolves {
-                errors.push(format!("{path}.anchor: \"{pointer}\" não aponta pra nenhum item"));
+                errors.push(format!("{path}.anchor: \"{pointer}\" does not point to any item"));
             }
         }
     }
@@ -91,14 +91,14 @@ pub fn warnings(document: &Value) -> Vec<String> {
 
     for owner in owners(document) {
         if owner != "none" && !has_person(document, owner) {
-            warnings.push(format!("owner \"{owner}\" não existe em people"));
+            warnings.push(format!("owner \"{owner}\" does not exist in people"));
         }
     }
 
     let dashes = document.to_string().matches(DASH).count();
     if dashes > 0 {
         warnings.push(format!(
-            "{dashes} travessão(ões) \"{DASH}\" no texto: reescreva sem (WRITING.md)"
+            "{dashes} em dash(es) \"{DASH}\" in the text: rewrite without them"
         ));
     }
 
@@ -110,13 +110,13 @@ pub fn warnings(document: &Value) -> Vec<String> {
             .is_some_and(|items| !items.is_empty())
     });
     if has_actions && action_blocks.len() > 1 {
-        warnings.push("mais de um bloco actions: o progresso e o Copiar (.md) assumem um só".to_owned());
+        warnings.push("more than one actions block: the progress bar and Copy (.md) expect only one".to_owned());
     }
 
     for (path, item) in image_items(document) {
         let has_size = item.get("width").is_some() && item.get("height").is_some();
         if !has_size {
-            warnings.push(format!("{path}: imagem sem width/height: o layout pode pular"));
+            warnings.push(format!("{path}: image without width/height: the layout can shift"));
         }
     }
 

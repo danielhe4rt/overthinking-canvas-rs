@@ -71,7 +71,7 @@ export function attachIntake(root: HTMLElement, { signal, onImage, toast }: Inta
         const files = [...(e.dataTransfer?.files ?? [])];
         const images = files.filter(isImage);
         if (!images.length) {
-            toast('Só imagens: png, jpg, gif ou webp');
+            toast('Images only: png, jpg, gif, or webp');
             return;
         }
         images.forEach((file) => onImage(file, target));

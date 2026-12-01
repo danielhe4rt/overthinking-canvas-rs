@@ -16,12 +16,12 @@ const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
 
-const INSTRUCTIONS: &str = "Canvases infinitos do Daniel. Pra criar: canvas_catalog, escrever o canvas.json, \
-canvas_validate, canvas_publish e canvas_check com frames: true; leia os screenshots e publique de novo até o \
-check sair limpo. Publicar o mesmo meta.date e meta.slug cria uma versão nova. Perguntas presas nos itens: \
-canvas_questions e canvas_answer. Imagens: canvas_upload_image devolve url, width e height pro bloco imageboard \
-(a URL do WaifuVault é pública pra quem tiver o link). HTML autocontido: canvas_export, no disco (destination local) \
-ou no WaifuVault (destination waifuvault).";
+const INSTRUCTIONS: &str = "Daniel's infinite canvases. To create one: canvas_catalog, write the canvas.json, \
+canvas_validate, canvas_publish and canvas_check with frames: true; read the screenshots and publish again until \
+the check comes back clean. Publishing the same meta.date and meta.slug creates a new version. Questions pinned to \
+items: canvas_questions and canvas_answer. Images: canvas_upload_image returns url, width and height for the \
+imageboard block (the WaifuVault URL is public to anyone with the link). Self-contained HTML: canvas_export, to disk \
+(destination local) or to WaifuVault (destination waifuvault).";
 
 /// What the HTTP layer sends back for one message.
 #[derive(Debug, PartialEq)]
@@ -43,7 +43,7 @@ pub async fn exchange(body: &[u8]) -> Exchange {
         return Exchange::Malformed(failure(
             &Value::Null,
             INVALID_REQUEST,
-            "mande uma mensagem JSON-RPC por vez (batch não é suportado)",
+            "send one JSON-RPC message at a time (batch is not supported)",
         ));
     };
 
@@ -72,15 +72,15 @@ async fn answer(method: &str, params: &Value) -> Result<Value, (i64, String)> {
 
             tools::call(name, arguments)
                 .await
-                .ok_or_else(|| (INVALID_PARAMS, format!("ferramenta desconhecida: \"{name}\"")))
+                .ok_or_else(|| (INVALID_PARAMS, format!("unknown tool: \"{name}\"")))
         }
-        other => Err((METHOD_NOT_FOUND, format!("método não suportado: {other}"))),
+        other => Err((METHOD_NOT_FOUND, format!("method not supported: {other}"))),
     }
 }
 
 /// The JSON-RPC answer to a body that isn't JSON.
 pub fn parse_error() -> Value {
-    failure(&Value::Null, PARSE_ERROR, "JSON inválido")
+    failure(&Value::Null, PARSE_ERROR, "invalid JSON")
 }
 
 fn initialize(params: &Value) -> Value {

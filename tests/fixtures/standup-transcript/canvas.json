@@ -5,7 +5,7 @@
     "date": "2026-12-01",
     "kind": "meeting",
     "project": "acme",
-    "summary": "A fila do cliente destrava na quinta.",
+    "summary": "The client queue unblocks on Thursday.",
     "tags": [
       "daily",
       "daily-report"
@@ -29,30 +29,30 @@
   "frames": [
     {
       "id": "abertura",
-      "title": "**Stand-up** de 01/12",
+      "title": "**Stand-up** of 01/12",
       "body": [
         {
           "type": "kicker",
-          "text": "Resumo"
+          "text": "Summary"
         },
         {
           "type": "text",
-          "text": "A fila destrava na quinta."
+          "text": "The queue unblocks on Thursday."
         }
       ]
     },
     {
       "id": "quinta",
-      "title": "O que chega na quinta",
+      "title": "What lands on Thursday",
       "body": [
         {
           "type": "list",
           "items": [
             {
-              "text": "Fotos no diário"
+              "text": "Photos in the journal"
             },
             {
-              "text": "Busca por data"
+              "text": "Search by date"
             }
           ]
         }
@@ -60,7 +60,7 @@
     },
     {
       "id": "fila",
-      "title": "A fila do cliente",
+      "title": "The client queue",
       "owner": "ana",
       "body": [
         {
@@ -74,25 +74,25 @@
     },
     {
       "id": "mensagem",
-      "title": "Texto pro cliente",
+      "title": "Message to the client",
       "body": [
         {
           "type": "message",
-          "body": "Oi! Chega na quinta.",
+          "body": "Hi! It lands on Thursday.",
           "owner": "daniel"
         }
       ]
     },
     {
       "id": "riscos",
-      "title": "Riscos",
+      "title": "Risks",
       "body": [
         {
           "type": "risks",
           "items": [
             {
               "level": "high",
-              "title": "Sem dono no passo 2"
+              "title": "No owner on step 2"
             }
           ]
         }
@@ -100,25 +100,25 @@
     },
     {
       "id": "acoes",
-      "title": "Ações",
+      "title": "Actions",
       "body": [
         {
           "type": "actions",
           "items": [
             {
               "owner": "daniel",
-              "text": "Mandar a fila pro cliente",
+              "text": "Send the queue to the client",
               "due": "01/12"
             },
             {
               "owner": "ana",
-              "text": "Validar a busca",
+              "text": "Validate the search",
               "due": "02/12"
             },
             {
               "owner": "none",
-              "text": "**Merge plan** da [story](https://example.com/story) branch",
-              "due": "semana"
+              "text": "**Merge plan** of the [story](https://example.com/story) branch",
+              "due": "this week"
             }
           ]
         }
@@ -129,7 +129,7 @@
     {
       "from": "fila",
       "to": "acoes",
-      "label": "vira ação"
+      "label": "becomes an action"
     }
   ],
   "layout": {
@@ -162,7 +162,7 @@
         {
           "from": "vitamin",
           "to": "that's good. Hi",
-          "note": "[saudações e conversa pessoal omitidas]"
+          "note": "[greetings and personal chat omitted]"
         }
       ]
     }

@@ -47,7 +47,7 @@ export default function SearchField({ value, onChange, placeholder, label }: Pro
                 className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
             />
             {value ? (
-                <button type="button" className="btn p-1" onClick={() => onChange('')} aria-label="Limpar busca">
+                <button type="button" className="btn p-1" onClick={() => onChange('')} aria-label="Clear search">
                     <CloseIcon width={14} height={14} />
                 </button>
             ) : (

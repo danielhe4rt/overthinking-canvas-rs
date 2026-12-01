@@ -1,4 +1,4 @@
-//! Images on the canvas: hosting them on WaifuVault, once per file, and pinning them on a mural.
+//! Images on the canvas: hosting them on WaifuVault, once per file, and pinning them on an image board.
 
 mod attach;
 mod upload;

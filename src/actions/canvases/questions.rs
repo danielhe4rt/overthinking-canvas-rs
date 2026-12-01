@@ -16,7 +16,7 @@ pub async fn reply(
 ) -> laravel::Result<Reply> {
     let body = body.trim();
     if body.is_empty() {
-        return Err(InvalidInput::new().with("body", "A resposta está vazia.").into());
+        return Err(InvalidInput::new().with("body", "The reply is empty.").into());
     }
 
     if let Some(number) = version {
@@ -26,7 +26,7 @@ pub async fn reply(
             .await?;
         if !version_exists {
             return Err(InvalidInput::new()
-                .with("version", format!("A v{number} não existe neste canvas."))
+                .with("version", format!("v{number} does not exist in this canvas."))
                 .into());
         }
     }

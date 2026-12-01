@@ -64,9 +64,9 @@ async fn the_list_shows_every_canvas_newest_date_first(app: Application) -> lara
     let mut kickoff = standup();
     kickoff["meta"]["slug"] = json!("kickoff");
     kickoff["meta"]["date"] = json!("2026-12-05");
-    kickoff["meta"]["title"] = json!("Kickoff openi");
+    kickoff["meta"]["title"] = json!("Kickoff Acme");
     publish(kickoff).await;
-    canvases::ask(&older.canvas, 1, "/frames/0", "e aí?", None).await?;
+    canvases::ask(&older.canvas, 1, "/frames/0", "so?", None).await?;
 
     app.get("/")
         .await
@@ -78,7 +78,7 @@ async fn the_list_shows_every_canvas_newest_date_first(app: Application) -> lara
         .equals("canvases.0.open_questions", 0)
         .first("canvases", |canvas| {
             canvas
-                .equals("title", "Kickoff openi")
+                .equals("title", "Kickoff Acme")
                 .equals("date", "2026-12-05")
                 .equals("kind", "meeting")
                 .equals("project", "acme")
@@ -110,7 +110,7 @@ async fn the_list_is_empty_without_canvases(app: Application) {
 #[laravel::test]
 async fn the_viewer_page_carries_the_version_and_its_history(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    let question = canvases::ask(&published.canvas, 1, "/frames/0", "e aí?", None).await?;
+    let question = canvases::ask(&published.canvas, 1, "/frames/0", "so?", None).await?;
     publish(standup()).await;
 
     app.get(format!("/c/2026-12-01-standup?v=1&q={}", question.id))
@@ -129,7 +129,7 @@ async fn the_viewer_page_carries_the_version_and_its_history(app: Application) -
         .has("version.note")
         .equals("versions.0.number", 2)
         .equals("versions.1.number", 1)
-        .equals("questions.0.label", "Stand-up de 01/12")
+        .equals("questions.0.label", "Stand-up of 01/12")
         .equals("questions.0.status", "open")
         .equals("questions.0.replies", json!([]))
         .equals("view_url", "/c/2026-12-01-standup/view?v=1&embed=1")
@@ -153,14 +153,14 @@ async fn an_unknown_version_or_canvas_is_a_404(app: Application) {
     app.get("/c/2026-12-01-standup?v=9").await.assert_not_found();
     app.get("/c/2026-12-01-standup/view?v=9").await.assert_not_found();
     app.get("/c/2026-12-01-standup/export?v=9").await.assert_not_found();
-    app.get("/c/nao-existe").await.assert_not_found();
-    app.get("/c/nao-existe/view").await.assert_not_found();
+    app.get("/c/does-not-exist").await.assert_not_found();
+    app.get("/c/does-not-exist/view").await.assert_not_found();
 }
 
 #[laravel::test]
 async fn the_engine_page_carries_the_payload(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    canvases::ask(&published.canvas, 1, "/frames/5/body/0/items/0", "quando?", None).await?;
+    canvases::ask(&published.canvas, 1, "/frames/5/body/0/items/0", "when?", None).await?;
 
     let response = app.get("/c/2026-12-01-standup/view?v=1&embed=1").await;
     let payload = engine_payload(&response.assert_ok().assert_see("<title>Stand-up 01/12</title>").text());
@@ -209,7 +209,7 @@ async fn exporting_without_a_frontend_build_explains_itself(app: Application) {
 async fn the_export_inlines_the_built_engine(app: Application) {
     publish(standup()).await;
     let mut second = standup();
-    second["meta"]["title"] = json!("Stand-up revisado");
+    second["meta"]["title"] = json!("Stand-up revised");
     publish(second).await;
 
     let response = app.get("/c/2026-12-01-standup/export?v=1").await;
@@ -264,7 +264,7 @@ async fn path_traversal_never_reads_files(app: Application) {
 #[laravel::test]
 async fn deleting_a_canvas_takes_its_versions_and_questions_along(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    canvases::ask(&published.canvas, 1, "/frames/0", "e aí?", None).await?;
+    canvases::ask(&published.canvas, 1, "/frames/0", "so?", None).await?;
 
     Canvas::find_or_fail(published.canvas.id).await?.delete().await?;
 

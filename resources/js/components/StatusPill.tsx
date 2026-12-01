@@ -1,9 +1,9 @@
 import type { QuestionStatus } from '@/types/canvas';
 
 export const statusLabel: Record<QuestionStatus, string> = {
-    open: 'aberta',
-    answered: 'respondida',
-    resolved: 'resolvida',
+    open: 'open',
+    answered: 'answered',
+    resolved: 'resolved',
 };
 
 export default function StatusPill({ status }: { status: QuestionStatus }) {

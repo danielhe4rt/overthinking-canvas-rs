@@ -16,7 +16,7 @@ type Filters = Record<Facet, string | null>;
 
 const noFilters: Filters = { kind: null, project: null, tag: null, person: null };
 
-const facetLabel: Record<Facet, string> = { kind: 'tipo', project: 'projeto', tag: 'tag', person: 'pessoa' };
+const facetLabel: Record<Facet, string> = { kind: 'type', project: 'project', tag: 'tag', person: 'person' };
 
 function collectFacets(canvases: CanvasSummary[]) {
     const kinds = new Set<string>();
@@ -31,14 +31,14 @@ function collectFacets(canvases: CanvasSummary[]) {
         canvas.people.forEach((person) => people.set(person.id, person));
     }
 
-    const sorted = (values: Set<string>) => [...values].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const sorted = (values: Set<string>) => [...values].sort((a, b) => a.localeCompare(b, 'en-US'));
 
     return {
         kind: sorted(kinds).map((value) => ({ value, label: value })),
         project: sorted(projects).map((value) => ({ value, label: value })),
         tag: sorted(tags).map((value) => ({ value, label: `#${value}` })),
         person: [...people.values()]
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+            .sort((a, b) => a.name.localeCompare(b.name, 'en-US'))
             .map((person) => ({ value: person.id, label: person.name, color: person.color })),
     };
 }
@@ -96,17 +96,17 @@ export default function Index({ canvases }: CanvasIndexProps) {
                 <SearchField
                     value={query}
                     onChange={setQuery}
-                    label="Buscar canvases"
-                    placeholder="Buscar por título, resumo, tag, projeto ou pessoa"
+                    label="Search canvases"
+                    placeholder="Search by title, summary, tag, project, or person"
                 />
             )}
             <span className="flex-1" />
-            <nav className="pill" aria-label="Seções">
-                <Link href="/perguntas" className="btn gap-2">
-                    Perguntas
+            <nav className="pill" aria-label="Sections">
+                <Link href="/questions" className="btn gap-2">
+                    Questions
                     <span className={openQuestions > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
                         {openQuestions}
-                        <span className="sr-only"> {openQuestions === 1 ? 'aberta' : 'abertas'}</span>
+                        <span className="sr-only"> open</span>
                     </span>
                 </Link>
             </nav>
@@ -125,18 +125,18 @@ export default function Index({ canvases }: CanvasIndexProps) {
 
                     {isNarrowed && (
                         <p className="mt-4 flex items-center gap-3 font-mono text-xs text-ink-3" aria-live="polite">
-                            {visible.length} de {plural(canvases.length, 'canvas', 'canvases')}
+                            {visible.length} of {plural(canvases.length, 'canvas', 'canvases')}
                             <button type="button" className="btn px-2 py-1 font-sans text-xs" onClick={clearAll}>
-                                Limpar
+                                Clear
                             </button>
                         </p>
                     )}
 
                     {visible.length === 0 ? (
                         <div className="mt-16 text-center">
-                            <p className="text-xl font-bold tracking-tight">Nada bate com essa busca.</p>
+                            <p className="text-xl font-bold tracking-tight">Nothing matches this search.</p>
                             <button type="button" className="btn btn-solid mt-4" onClick={clearAll}>
-                                Limpar busca e filtros
+                                Clear search and filters
                             </button>
                         </div>
                     ) : (
@@ -177,7 +177,7 @@ function FacetBar({
                 <div
                     key={facet}
                     role="group"
-                    aria-label={`Filtrar por ${facetLabel[facet]}`}
+                    aria-label={`Filter by ${facetLabel[facet]}`}
                     className="pill scroll-thin shrink-0 gap-1 sm:max-w-full sm:overflow-x-auto"
                 >
                     <span className="shrink-0 px-2 font-mono text-[11px] font-semibold text-ink-3">
@@ -204,7 +204,7 @@ function FacetBar({
 
 function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
     const counts = [
-        plural(canvas.frame_count, 'quadro', 'quadros'),
+        plural(canvas.frame_count, 'frame', 'frames'),
         plural(canvas.action_count, 'action', 'actions'),
         `v${canvas.current_version}`,
     ].join(' · ');
@@ -246,7 +246,7 @@ function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
                     <span className="font-mono text-[11px] text-ink-3">{counts}</span>
                     {canvas.open_questions > 0 && (
                         <span className="st st-open ml-auto">
-                            {plural(canvas.open_questions, 'pergunta aberta', 'perguntas abertas')}
+                            {plural(canvas.open_questions, 'open question', 'open questions')}
                         </span>
                     )}
                 </span>
@@ -258,10 +258,10 @@ function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
 function EmptyState() {
     return (
         <section className="mx-auto mt-[12vh] max-w-lg text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight">Nenhum canvas ainda.</h2>
-            <p className="mt-3 text-ink-2">Peça pro agente no Claude Code:</p>
-            <p className="mt-3 -rotate-1 font-hand text-4xl leading-tight font-bold">“monta um canvas de …”</p>
-            <p className="mt-6 text-sm text-ink-3">Quando ele publicar, o canvas aparece aqui sozinho.</p>
+            <h2 className="text-3xl font-extrabold tracking-tight">No canvases yet.</h2>
+            <p className="mt-3 text-ink-2">Ask the agent in Claude Code:</p>
+            <p className="mt-3 -rotate-1 font-hand text-4xl leading-tight font-bold">“make a canvas about …”</p>
+            <p className="mt-6 text-sm text-ink-3">When the agent publishes it, the canvas shows up here on its own.</p>
         </section>
     );
 }

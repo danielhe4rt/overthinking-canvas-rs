@@ -23,36 +23,35 @@ async fn an_unknown_block_type_lists_the_known_ones() {
 
     assert_eq!(validation.errors.len(), 1);
     assert!(
-        validation.errors[0]
-            .starts_with("$.frames[1].body[0]: type \"banana\" desconhecido. Conhecidos: kicker, text,"),
+        validation.errors[0].starts_with("$.frames[1].body[0]: type \"banana\" unknown. Known: kicker, text,"),
         "{:?}",
         validation.errors
     );
 }
 
 #[laravel::test]
-async fn schema_errors_name_the_field_in_portuguese() {
+async fn schema_errors_name_the_field() {
     let mut document = standup();
     document["meta"]["date"] = json!("01/12/2026");
     document["meta"]["extra"] = json!(true);
     document["frames"][0].as_object_mut().unwrap().remove("id");
     document["layout"]["gap"] = json!(20);
-    document["links"][0]["label"] = json!("um rótulo comprido demais pra caber no espaço");
+    document["links"][0]["label"] = json!("a label far too long to fit in the space");
 
     let errors = validate(&Draft::new(document)).await.errors;
 
     assert!(
-        errors.contains(&"$.meta.date: não casa ^\\d{4}-\\d{2}-\\d{2}$".to_owned()),
+        errors.contains(&"$.meta.date: does not match ^\\d{4}-\\d{2}-\\d{2}$".to_owned()),
         "{errors:?}"
     );
     assert!(
-        errors.contains(&"$.meta: campo \"extra\" não existe no schema".to_owned()),
+        errors.contains(&"$.meta: field \"extra\" does not exist in the schema".to_owned()),
         "{errors:?}"
     );
-    assert!(errors.contains(&"$.frames[0]: falta \"id\"".to_owned()), "{errors:?}");
-    assert!(errors.contains(&"$.layout.gap: menor que 60".to_owned()), "{errors:?}");
+    assert!(errors.contains(&"$.frames[0]: missing \"id\"".to_owned()), "{errors:?}");
+    assert!(errors.contains(&"$.layout.gap: less than 60".to_owned()), "{errors:?}");
     assert!(
-        errors.contains(&"$.links[0].label: mais de 28 caracteres".to_owned()),
+        errors.contains(&"$.links[0].label: more than 28 characters".to_owned()),
         "{errors:?}"
     );
 }
@@ -60,17 +59,17 @@ async fn schema_errors_name_the_field_in_portuguese() {
 #[laravel::test]
 async fn a_wrong_type_and_an_unmatched_shape_are_reported() {
     let mut document = standup();
-    document["frames"][0]["width"] = json!("larga");
+    document["frames"][0]["width"] = json!("wide");
     document["frames"][0]["band"] = json!(["red"]);
 
     let errors = validate(&Draft::new(document)).await.errors;
 
     assert!(
-        errors.contains(&"$.frames[0].width: esperado integer, veio string".to_owned()),
+        errors.contains(&"$.frames[0].width: expected integer, got string".to_owned()),
         "{errors:?}"
     );
     assert!(
-        errors.contains(&"$.frames[0].band: não casa nenhuma das formas aceitas".to_owned()),
+        errors.contains(&"$.frames[0].band: does not match any of the accepted shapes".to_owned()),
         "{errors:?}"
     );
 }
@@ -78,32 +77,29 @@ async fn a_wrong_type_and_an_unmatched_shape_are_reported() {
 #[laravel::test]
 async fn a_link_to_a_missing_frame_is_refused() {
     let mut document = standup();
-    document["links"][0]["to"] = json!("nao-existe");
+    document["links"][0]["to"] = json!("does-not-exist");
 
     let errors = validate(&Draft::new(document)).await.errors;
 
-    assert_eq!(errors, ["links[0].to: quadro \"nao-existe\" não existe"]);
+    assert_eq!(errors, ["links[0].to: frame \"does-not-exist\" does not exist"]);
 }
 
 #[laravel::test]
 async fn frame_references_are_checked_across_the_document() {
     let mut document = standup();
     document["frames"][1]["id"] = json!("abertura");
-    document["tour"] = json!(["abertura", { "frame": "sumiu" }]);
-    document["layout"]["rows"] = json!([
-        ["abertura", "fila", "fila"],
-        ["mensagem", "riscos", "acoes", "fantasma"]
-    ]);
+    document["tour"] = json!(["abertura", { "frame": "gone" }]);
+    document["layout"]["rows"] = json!([["abertura", "fila", "fila"], ["mensagem", "riscos", "acoes", "ghost"]]);
 
     let errors = validate(&Draft::new(document)).await.errors;
 
     assert_eq!(
         errors,
         [
-            "ids de quadro repetidos: abertura",
-            "tour[1]: quadro \"sumiu\" não existe",
-            "layout.rows: quadro \"fantasma\" não existe",
-            "layout.rows: quadro \"fila\" em duas linhas",
+            "repeated frame ids: abertura",
+            "tour[1]: frame \"gone\" does not exist",
+            "layout.rows: frame \"ghost\" does not exist",
+            "layout.rows: frame \"fila\" is in two rows",
         ]
     );
 }
@@ -115,18 +111,18 @@ async fn a_frame_missing_from_the_rows_is_refused() {
 
     let errors = validate(&Draft::new(document)).await.errors;
 
-    assert_eq!(errors, ["layout.rows: quadro \"riscos\" fora de todas as linhas"]);
+    assert_eq!(errors, ["layout.rows: frame \"riscos\" is not in any row"]);
 }
 
 #[laravel::test]
 async fn warnings_point_at_unknown_owners_dashes_and_a_second_actions_block() {
     let mut document = standup();
     document["frames"][2]["owner"] = json!("zeca");
-    document["frames"][1]["title"] = json!("Quinta \u{2014} entrega");
+    document["frames"][1]["title"] = json!("Thursday \u{2014} delivery");
     document["frames"][4]["body"]
         .as_array_mut()
         .unwrap()
-        .push(json!({ "type": "actions", "owners": ["bia"], "items": [{ "owner": "bia", "text": "Outra" }] }));
+        .push(json!({ "type": "actions", "owners": ["bia"], "items": [{ "owner": "bia", "text": "Another" }] }));
 
     let validation = validate(&Draft::new(document)).await;
 
@@ -134,10 +130,10 @@ async fn warnings_point_at_unknown_owners_dashes_and_a_second_actions_block() {
     assert_eq!(
         validation.warnings,
         [
-            "owner \"zeca\" não existe em people",
-            "owner \"bia\" não existe em people",
-            "1 travessão(ões) \"\u{2014}\" no texto: reescreva sem (WRITING.md)",
-            "mais de um bloco actions: o progresso e o Copiar (.md) assumem um só",
+            "owner \"zeca\" does not exist in people",
+            "owner \"bia\" does not exist in people",
+            "1 em dash(es) \"\u{2014}\" in the text: rewrite without them",
+            "more than one actions block: the progress bar and Copy (.md) expect only one",
         ]
     );
 }
@@ -158,7 +154,7 @@ async fn the_transcript_is_parsed_with_aliases_and_redacted() {
             { "t": "00:00:56", "lines": [
                 ["ana", "Hey,"],
                 ["daniel", "Hey, how's it going?"],
-                ["", "[saudações e conversa pessoal omitidas]"],
+                ["", "[greetings and personal chat omitted]"],
                 ["daniel", "So, the bug list you sent me yesterday has a few easy wins."],
             ] },
             { "t": "00:02:14", "lines": [
@@ -181,24 +177,24 @@ async fn a_redaction_that_matches_nothing_is_a_warning() {
     assert!(validation.is_valid());
     assert_eq!(
         validation.warnings,
-        ["redact: não achei \"Sure.\" … \"Hey,\" num mesmo bloco"]
+        ["redact: did not find \"Sure.\" … \"Hey,\" in the same block"]
     );
 }
 
 #[laravel::test]
 async fn a_missing_transcript_file_is_an_error() {
     let mut document = standup();
-    document["sources"] = json!({ "transcript": { "file": "sources/nada.txt" } });
+    document["sources"] = json!({ "transcript": { "file": "sources/nothing.txt" } });
 
     let without_base_dir = validate(&Draft::new(document.clone())).await;
     let with_base_dir = validate(&Draft::new(document).with_base_dir(fixture_path("standup-transcript"))).await;
 
     assert_eq!(
         without_base_dir.errors,
-        ["sources.transcript.file: \"sources/nada.txt\" é relativo e o documento veio sem base_dir"]
+        ["sources.transcript.file: \"sources/nothing.txt\" is relative and the document came without base_dir"]
     );
     assert!(
-        with_base_dir.errors[0].starts_with("sources.transcript.file não existe: "),
+        with_base_dir.errors[0].starts_with("sources.transcript.file does not exist: "),
         "{:?}",
         with_base_dir.errors
     );
@@ -210,7 +206,7 @@ async fn a_file_that_is_not_json_is_refused_with_its_path() {
         .await
         .expect_err("a transcript isn't a canvas");
 
-    assert!(error.to_string().contains("transcript.txt: JSON inválido"), "{error}");
+    assert!(error.to_string().contains("transcript.txt: invalid JSON"), "{error}");
 }
 
 #[laravel::test]
@@ -235,12 +231,12 @@ fn the_summary_comes_from_meta_and_people() {
 fn changes_compare_frames_by_id() {
     let before = standup();
     let mut after = standup();
-    after["frames"][4]["title"] = json!("Riscos da semana");
+    after["frames"][4]["title"] = json!("Risks of the week");
     after["frames"].as_array_mut().unwrap().remove(1);
     after["frames"]
         .as_array_mut()
         .unwrap()
-        .push(json!({ "id": "novo", "title": "Novo", "body": [{ "type": "text", "text": "Oi" }] }));
+        .push(json!({ "id": "new", "title": "New", "body": [{ "type": "text", "text": "Hi" }] }));
 
     let first = FrameChanges::between(None, &before);
     let second = FrameChanges::between(Some(&before), &after);
@@ -249,7 +245,7 @@ fn changes_compare_frames_by_id() {
         first.added,
         ["abertura", "quinta", "fila", "mensagem", "riscos", "acoes"]
     );
-    assert_eq!(second.added, ["novo"]);
+    assert_eq!(second.added, ["new"]);
     assert_eq!(second.removed, ["quinta"]);
     assert_eq!(second.changed, ["riscos"]);
 }
@@ -262,15 +258,15 @@ fn a_pin_labels_the_item_without_markdown() {
     let chip = Pin::locate(&document, "/frames/2/body/0/items/1", Some("  ")).unwrap();
     let block = Pin::locate(&document, "/frames/3/body/0", None).unwrap();
     let frame = Pin::locate(&document, "/frames/0", None).unwrap();
-    let chosen = Pin::locate(&document, "/frames/0", Some("**Minha** pergunta")).unwrap();
+    let chosen = Pin::locate(&document, "/frames/0", Some("**My** question")).unwrap();
 
     assert_eq!(action.frame_id, "acoes");
-    assert_eq!(action.label, "Merge plan da story branch");
-    assert_eq!(action.item["due"], "semana");
+    assert_eq!(action.label, "Merge plan of the story branch");
+    assert_eq!(action.item["due"], "this week");
     assert_eq!(chip.label, "ACM-1312");
-    assert_eq!(block.label, "Texto pro cliente");
-    assert_eq!(frame.label, "Stand-up de 01/12");
-    assert_eq!(chosen.label, "Minha pergunta");
+    assert_eq!(block.label, "Message to the client");
+    assert_eq!(frame.label, "Stand-up of 01/12");
+    assert_eq!(chosen.label, "My question");
 }
 
 #[laravel::test]
@@ -287,7 +283,7 @@ fn a_pin_needs_an_anchor_inside_a_frame_that_resolves() {
 #[laravel::test]
 fn long_labels_stop_at_120_characters() {
     let mut document = standup();
-    document["frames"][1]["body"][0]["items"][0]["text"] = json!("palavra ".repeat(40));
+    document["frames"][1]["body"][0]["items"][0]["text"] = json!("word ".repeat(40));
 
     let pin = Pin::locate(&document, "/frames/1/body/0/items/0", None).unwrap();
 
@@ -298,7 +294,7 @@ fn long_labels_stop_at_120_characters() {
 #[laravel::test]
 fn plain_text_drops_the_mini_markdown() {
     assert_eq!(
-        plain_text("**Negrito**, `código`, ==alto==, ~~velho~~ e [rótulo](https://x.dev) [não](link)"),
-        "Negrito, código, alto, velho e rótulo [não](link)"
+        plain_text("**Bold**, `code`, ==high==, ~~old~~ and [label](https://x.dev) [not](link)"),
+        "Bold, code, high, old and label [not](link)"
     );
 }

@@ -36,7 +36,7 @@ pub fn compact() -> Value {
         "components": components,
         "document": fields(schema(), ROOT_DEPTH),
         "definitions": definitions,
-        "next": "Campos completos, itens e exemplos de um bloco: canvas_catalog { blocks: [\"actions\", \"timeline\"] }.",
+        "next": "Full fields, items and examples of a block: canvas_catalog { blocks: [\"actions\", \"timeline\"] }.",
     })
 }
 
@@ -49,7 +49,7 @@ pub fn definitions(names: &[String]) -> Result<Value, String> {
     for name in names {
         let name = name.trim().trim_start_matches("block.");
         let Some(block) = definition(&format!("block.{name}")) else {
-            return Err(format!("bloco \"{name}\" não existe. Conhecidos: {}", known.join(", ")));
+            return Err(format!("block \"{name}\" does not exist. Known: {}", known.join(", ")));
         };
         found.insert(name.to_owned(), inline(block, &mut Vec::new()));
     }

@@ -24,7 +24,7 @@ pub fn configure() -> ApplicationBuilder {
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
             ("WAIFUVAULT_URL", "https://waifuvault.test/rest"),
-            ("WAIFUVAULT_BUCKET_ID", "bucket-de-teste"),
+            ("WAIFUVAULT_BUCKET_ID", "test-bucket"),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

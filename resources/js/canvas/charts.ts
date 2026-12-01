@@ -26,26 +26,26 @@ const SANS = 'Geist, ui-sans-serif, system-ui, sans-serif';
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
 const RADIAL = new Set(['pie', 'donut', 'radialBar']);
 
-const PT_BR = {
-    name: 'pt-br',
+const EN = {
+    name: 'en',
     options: {
         months: [
-            'janeiro',
-            'fevereiro',
-            'março',
-            'abril',
-            'maio',
-            'junho',
-            'julho',
-            'agosto',
-            'setembro',
-            'outubro',
-            'novembro',
-            'dezembro',
+            'January',
+            'February',
+            'March',
+            'April',
+            'May',
+            'June',
+            'July',
+            'August',
+            'September',
+            'October',
+            'November',
+            'December',
         ],
-        shortMonths: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
-        days: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'],
-        shortDays: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+        shortMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        shortDays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     },
 };
 
@@ -62,7 +62,7 @@ export function deepMerge(base: Plain, extra: Plain): Plain {
     return out;
 }
 
-const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 export function formatter(pattern: string | undefined): (value: unknown) => string {
     return (value) => {
@@ -312,8 +312,8 @@ export function chartOptions(
             zoom: { enabled: false },
             selection: { enabled: false },
             animations: { enabled: false },
-            locales: [PT_BR],
-            defaultLocale: 'pt-br',
+            locales: [EN],
+            defaultLocale: 'en',
             parentHeightOffset: 0,
         },
         states: { active: { filter: { type: 'none' } } },
@@ -359,8 +359,8 @@ export async function mountCharts(
                 await chart.render();
             } catch (error) {
                 const reason = error instanceof Error ? error.message : String(error);
-                warn(`gráfico "${plain(block.title ?? anchor)}" não renderizou: ${reason}`);
-                plot.innerHTML = '<p class="chart-fail">O gráfico não renderizou.</p>';
+                warn(`chart "${plain(block.title ?? anchor)}" did not render: ${reason}`);
+                plot.innerHTML = '<p class="chart-fail">The chart did not render.</p>';
             }
         }),
     );

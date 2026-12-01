@@ -14,8 +14,8 @@ pub fn schema() -> &'static Value {
     &SCHEMA
 }
 
-/// Checks a document against the canvas schema and returns every error, in pt-BR, prefixed by the
-/// path of the field: `$.frames[0].body[1]: type "banana" desconhecido. Conhecidos: kicker, ...`.
+/// Checks a document against the canvas schema and returns every error, prefixed by the path of
+/// the field: `$.frames[0].body[1]: type "banana" unknown. Known: kicker, ...`.
 ///
 /// It covers the subset of JSON Schema the canvas schema uses: `$ref`, `type`, `const`, `enum`,
 /// `pattern`, `maxLength`, `minimum`, `maximum`, `minItems`, `maxItems`, `items`, `required`,
@@ -41,7 +41,7 @@ impl<'s> Validator<'s> {
     fn check(&mut self, schema: &'s Value, value: &Value, path: &str) {
         if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
             let Some(target) = self.resolve(reference) else {
-                self.errors.push(format!("{path}: $ref não resolvido {reference}"));
+                self.errors.push(format!("{path}: $ref not resolved {reference}"));
                 return;
             };
             self.check(target, value, path);
@@ -56,7 +56,7 @@ impl<'s> Validator<'s> {
             let has_expected_type = types.iter().any(|expected| matches_type(value, expected));
             if !has_expected_type {
                 self.errors
-                    .push(format!("{path}: esperado {}, veio {}", types.join("|"), type_of(value)));
+                    .push(format!("{path}: expected {}, got {}", types.join("|"), type_of(value)));
                 return;
             }
         }
@@ -64,7 +64,7 @@ impl<'s> Validator<'s> {
         if let Some(expected) = schema.get("const")
             && value != expected
         {
-            self.errors.push(format!("{path}: esperado {expected}"));
+            self.errors.push(format!("{path}: expected {expected}"));
         }
 
         if let Some(allowed) = schema.get("enum").and_then(Value::as_array)
@@ -72,7 +72,7 @@ impl<'s> Validator<'s> {
         {
             let allowed: Vec<String> = allowed.iter().map(shown).collect();
             self.errors
-                .push(format!("{path}: \"{}\" fora de [{}]", shown(value), allowed.join(", ")));
+                .push(format!("{path}: \"{}\" not in [{}]", shown(value), allowed.join(", ")));
         }
 
         match value {
@@ -86,7 +86,8 @@ impl<'s> Validator<'s> {
         if let Some(branches) = schema.get("anyOf").and_then(Value::as_array) {
             let matches_a_branch = branches.iter().any(|branch| self.passes(branch, value, path));
             if !matches_a_branch {
-                self.errors.push(format!("{path}: não casa nenhuma das formas aceitas"));
+                self.errors
+                    .push(format!("{path}: does not match any of the accepted shapes"));
             }
         }
     }
@@ -114,10 +115,8 @@ impl<'s> Validator<'s> {
                 .map(shown)
                 .collect();
             let tag = tag.map_or_else(|| "undefined".to_owned(), shown);
-            self.errors.push(format!(
-                "{path}: {key} \"{tag}\" desconhecido. Conhecidos: {}",
-                known.join(", ")
-            ));
+            self.errors
+                .push(format!("{path}: {key} \"{tag}\" unknown. Known: {}", known.join(", ")));
             return;
         };
 
@@ -129,13 +128,13 @@ impl<'s> Validator<'s> {
             && let Some(regex) = self.pattern(pattern)
             && !regex.is_match(text)
         {
-            self.errors.push(format!("{path}: não casa {pattern}"));
+            self.errors.push(format!("{path}: does not match {pattern}"));
         }
 
         if let Some(limit) = schema.get("maxLength").and_then(Value::as_u64)
             && text.chars().count() as u64 > limit
         {
-            self.errors.push(format!("{path}: mais de {limit} caracteres"));
+            self.errors.push(format!("{path}: more than {limit} characters"));
         }
     }
 
@@ -145,13 +144,13 @@ impl<'s> Validator<'s> {
         if let Some(minimum) = schema.get("minimum")
             && number < minimum.as_f64().unwrap_or(f64::MIN)
         {
-            self.errors.push(format!("{path}: menor que {minimum}"));
+            self.errors.push(format!("{path}: less than {minimum}"));
         }
 
         if let Some(maximum) = schema.get("maximum")
             && number > maximum.as_f64().unwrap_or(f64::MAX)
         {
-            self.errors.push(format!("{path}: maior que {maximum}"));
+            self.errors.push(format!("{path}: greater than {maximum}"));
         }
     }
 
@@ -161,13 +160,13 @@ impl<'s> Validator<'s> {
         if let Some(minimum) = schema.get("minItems").and_then(Value::as_u64)
             && count < minimum
         {
-            self.errors.push(format!("{path}: mínimo {minimum} itens"));
+            self.errors.push(format!("{path}: at least {minimum} items"));
         }
 
         if let Some(maximum) = schema.get("maxItems").and_then(Value::as_u64)
             && count > maximum
         {
-            self.errors.push(format!("{path}: máximo {maximum} itens"));
+            self.errors.push(format!("{path}: at most {maximum} items"));
         }
 
         if let Some(item_schema) = schema.get("items") {
@@ -186,7 +185,7 @@ impl<'s> Validator<'s> {
             if let Some(name) = required.as_str()
                 && !fields.contains_key(name)
             {
-                self.errors.push(format!("{path}: falta \"{name}\""));
+                self.errors.push(format!("{path}: missing \"{name}\""));
             }
         }
 
@@ -198,7 +197,7 @@ impl<'s> Validator<'s> {
                 (Some(property), _) => self.check(property, child, &format!("{path}.{name}")),
                 (None, Some(Value::Bool(false))) => {
                     self.errors
-                        .push(format!("{path}: campo \"{name}\" não existe no schema"));
+                        .push(format!("{path}: field \"{name}\" does not exist in the schema"));
                 }
                 (None, Some(extra @ Value::Object(_))) => self.check(extra, child, &format!("{path}.{name}")),
                 (None, _) => {}

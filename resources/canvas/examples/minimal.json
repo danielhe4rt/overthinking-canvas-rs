@@ -1,20 +1,20 @@
 {
   "meta": {
-    "slug": "exemplo-minimo",
-    "title": "Lançamento da agenda online v2",
+    "slug": "minimal-example",
+    "title": "Online booking v2 launch",
     "date": "2026-12-01",
-    "brand": "Agenda online v2",
+    "brand": "Online booking v2",
     "brand_colors": [
       "orange",
       "purple"
     ],
     "kind": "plan",
-    "project": "exemplo",
-    "summary": "A agenda v2 sai no dia 10 se o pagamento passar na homologação até sexta.",
+    "project": "example",
+    "summary": "Booking v2 ships on the 10th if payments pass bank certification by Friday.",
     "tags": [
-      "exemplo",
-      "lançamento",
-      "todos os blocos"
+      "example",
+      "launch",
+      "all blocks"
     ]
   },
   "people": {
@@ -22,19 +22,19 @@
       "name": "Ana",
       "full": "Ana Souza",
       "color": "purple",
-      "role": "produto · dona do lançamento"
+      "role": "product · launch owner"
     },
     "bruno": {
       "name": "Bruno",
       "full": "Bruno Lima",
       "color": "orange",
-      "role": "backend · pagamentos"
+      "role": "backend · payments"
     },
     "carla": {
       "name": "Carla",
       "full": "Carla Mendes",
       "color": "teal",
-      "role": "suporte · treinamento"
+      "role": "support · training"
     }
   },
   "refs": {
@@ -53,8 +53,8 @@
   },
   "frames": [
     {
-      "id": "resumo",
-      "title": "Resumo",
+      "id": "summary",
+      "title": "Summary",
       "band": [
         "orange",
         "purple"
@@ -63,94 +63,94 @@
       "body": [
         {
           "type": "hero",
-          "kicker": "Planejamento · 40 min",
-          "title": "A agenda v2 sai no dia 10, ==se o pagamento passar== até sexta.",
+          "kicker": "Planning · 40 min",
+          "title": "Booking v2 ships on the 10th, ==if payments pass== by Friday.",
           "chips": [
-            "Ter, 01/12/2026",
-            "3 pessoas",
-            "Ciclo 14"
+            "Tue, 01/12/2026",
+            "3 people",
+            "Cycle 14"
           ],
           "points": [
-            "O **pagamento por Pix** é o único bloqueio: a homologação termina na **sexta, 04/12**.",
-            "Remarcar pelo celular já está pronto e testado com 12 clínicas piloto.",
-            "O suporte treina as clínicas na **segunda, 07/12**, com o roteiro do quadro 13.",
-            "Ninguém ficou com a página de status. Ela entra na fila de sem dono."
+            "**Pix payment** is the only blocker: bank certification ends on **Friday, 04/12**.",
+            "Rescheduling from the phone is ready and tested with 12 pilot clinics.",
+            "Support trains the clinics on **Monday, 07/12**, with the script in frame 13.",
+            "Nobody took the status page. It goes to the no-owner queue."
           ],
           "counters": [
             {
               "until": "2026-12-10",
-              "label": "dias até o lançamento",
+              "label": "days until launch",
               "hot": true
             },
             {
               "value": 12,
-              "label": "clínicas no piloto"
+              "label": "clinics in the pilot"
             },
             {
               "value": "94%",
-              "label": "agendamentos sem ajuda"
+              "label": "bookings with no help"
             }
           ]
         }
       ]
     },
     {
-      "id": "contexto",
-      "title": "Por que a v2 agora",
+      "id": "context",
+      "title": "Why v2 now",
       "band": "blue",
       "width": 1000,
       "body": [
         {
           "type": "kicker",
-          "text": "Contexto"
+          "text": "Context"
         },
         {
           "type": "text",
           "tone": "lead",
-          "text": "A v1 só aceita marcar. Remarcar e pagar exigem ligar pra recepção, e é isso que enche o telefone às segundas."
+          "text": "v1 only takes bookings. Rescheduling and payment need a call to the front desk, and that is what fills the phone lines on Mondays."
         },
         {
           "type": "text",
           "tone": "muted",
-          "text": "As ligações de remarcação caíram 61% nas clínicas piloto depois da troca.",
+          "text": "Rescheduling calls fell 61% in the pilot clinics after the switch.",
           "refs": "AG-210 relatorio-piloto.pdf"
         },
         {
           "type": "callout",
           "tone": "red",
-          "title": "O prazo é externo.",
-          "text": "O contrato com a rede de clínicas prevê a v2 em produção antes das férias coletivas.",
+          "title": "The deadline is external.",
+          "text": "The contract with the clinic network requires v2 in production before the year-end shutdown.",
           "refs": "AG-198"
         },
         {
           "type": "kicker",
-          "text": "Glossário"
+          "text": "Glossary"
         },
         {
           "type": "chips",
           "items": [
-            "Remarcação",
-            "Encaixe",
-            "Pix agendado",
+            "Rescheduling",
+            "Walk-in slot",
+            "Scheduled Pix",
             {
               "from": "Checkout",
-              "text": "Pagamento na reserva"
+              "text": "Payment at booking"
             }
           ]
         },
         {
           "type": "text",
           "tone": "subtle",
-          "text": "Números do painel interno, semana de 23/11."
+          "text": "Numbers from the internal dashboard, week of 23/11."
         }
       ]
     },
     {
-      "id": "opcoes",
-      "title": "Como cobrar na reserva",
+      "id": "options",
+      "title": "How to charge at booking",
       "band": "mint",
       "width": 1400,
-      "badge": "decidido",
+      "badge": "decided",
       "body": [
         {
           "type": "columns",
@@ -159,27 +159,27 @@
             [
               {
                 "type": "kicker",
-                "text": "Funciona hoje"
+                "text": "Works today"
               },
               {
                 "type": "list",
                 "style": "checks",
                 "items": [
                   {
-                    "text": "Marcar e remarcar pelo celular.",
+                    "text": "Book and reschedule from the phone.",
                     "refs": "#412"
                   },
                   {
-                    "text": "Lembrete por mensagem um dia antes.",
+                    "text": "Message reminder one day before.",
                     "tone": "ok"
                   },
                   {
-                    "text": "Pix na reserva ainda depende da homologação.",
+                    "text": "Pix at booking still depends on bank certification.",
                     "tone": "warn",
                     "refs": "AG-221"
                   },
                   {
-                    "text": "Cancelamento com reembolso não existe.",
+                    "text": "Cancellation with refund does not exist.",
                     "tone": "no"
                   }
                 ]
@@ -188,29 +188,29 @@
             [
               {
                 "type": "kicker",
-                "text": "Opções avaliadas"
+                "text": "Options we evaluated"
               },
               {
                 "type": "cards",
                 "cols": 3,
                 "items": [
                   {
-                    "kind": "opção A",
-                    "title": "Pix na reserva",
-                    "text": "Confirma na hora e reduz falta.",
+                    "kind": "option A",
+                    "title": "Pix at booking",
+                    "text": "Confirms at once and cuts no-shows.",
                     "tone": "mint",
                     "owner": "bruno"
                   },
                   {
-                    "kind": "opção B",
-                    "title": "Cartão salvo",
-                    "text": "Exige cofre de dados e auditoria.",
+                    "kind": "option B",
+                    "title": "Saved card",
+                    "text": "Needs a data vault and an audit.",
                     "tone": "solid"
                   },
                   {
-                    "kind": "opção C",
-                    "title": "Pagar na clínica",
-                    "text": "Mantém o problema de falta.",
+                    "kind": "option C",
+                    "title": "Pay at the clinic",
+                    "text": "Keeps the no-show problem.",
                     "tone": "hot"
                   }
                 ]
@@ -221,17 +221,17 @@
         {
           "type": "list",
           "style": "numbered",
-          "export": "Decisões",
+          "export": "Decisions",
           "items": [
             {
-              "title": "Pix na reserva é o padrão",
-              "text": "Cartão fica pra v3.",
+              "title": "Pix at booking is the default",
+              "text": "Cards wait for v3.",
               "refs": "AG-221",
               "owner": "ana"
             },
             {
-              "title": "Sem taxa de remarcação",
-              "text": "Até 24 horas antes, remarcar é grátis.",
+              "title": "No rescheduling fee",
+              "text": "Up to 24 hours before, rescheduling is free.",
               "owner": "ana"
             }
           ]
@@ -239,8 +239,8 @@
       ]
     },
     {
-      "id": "pessoas",
-      "title": "Quem é quem",
+      "id": "people-map",
+      "title": "Who is who",
       "band": "gray",
       "width": 760,
       "body": [
@@ -249,21 +249,21 @@
           "items": [
             {
               "person": "ana",
-              "text": "Decide escopo e data. Fala com a rede de clínicas."
+              "text": "Decides scope and date. Talks to the clinic network."
             },
             {
               "person": "bruno",
-              "text": "Dono do Pix e da homologação com o banco."
+              "text": "Owns Pix and the bank certification."
             },
             {
               "person": "carla",
-              "text": "Treina as clínicas e cuida do roteiro de suporte."
+              "text": "Trains the clinics and keeps the support script."
             },
             {
-              "name": "Equipe do banco",
-              "initials": "EB",
-              "org": "parceiro externo",
-              "text": "Libera a homologação.",
+              "name": "Bank team",
+              "initials": "BT",
+              "org": "external partner",
+              "text": "Approves the certification.",
               "minor": true
             }
           ]
@@ -271,11 +271,11 @@
       ]
     },
     {
-      "id": "linha",
-      "title": "Linha do tempo até o lançamento",
+      "id": "timeline",
+      "title": "Timeline to launch",
       "band": "navy",
       "width": 3000,
-      "badge": "23/11 a 18/12",
+      "badge": "23/11 to 18/12",
       "body": [
         {
           "type": "timeline",
@@ -285,66 +285,66 @@
             {
               "from": "2026-11-23",
               "to": "2026-12-04",
-              "label": "Ciclo 14",
+              "label": "Cycle 14",
               "color": "mint"
             },
             {
               "from": "2026-11-30",
               "to": "2026-12-04",
-              "label": "Homologação",
+              "label": "Certification",
               "color": "orange"
             }
           ],
           "events": [
             {
               "date": "2026-11-23",
-              "title": "Ciclo 14 começa",
-              "text": "Pix e remarcação entram no ciclo.",
+              "title": "Cycle 14 starts",
+              "text": "Pix and rescheduling join the cycle.",
               "color": "gray"
             },
             {
               "date": "2026-11-25",
-              "title": "Piloto com 12 clínicas",
-              "text": "Remarcar pelo celular liga pra todas.",
+              "title": "Pilot with 12 clinics",
+              "text": "Phone rescheduling turns on for all of them.",
               "owner": "carla"
             },
             {
               "date": "2026-11-30",
-              "title": "Homologação aberta",
-              "text": "O banco recebe o ambiente de testes.",
+              "title": "Certification opens",
+              "text": "The bank gets the test environment.",
               "owner": "bruno"
             },
             {
               "date": "2026-12-01",
-              "title": "Planejamento",
-              "text": "Data do lançamento fica no dia 10.",
+              "title": "Planning",
+              "text": "Launch date stays on the 10th.",
               "color": "ink",
               "big": true
             },
             {
               "date": "2026-12-04",
-              "title": "Fim da homologação",
-              "text": "Sem aceite do banco, o Pix sai da v2.",
+              "title": "Certification ends",
+              "text": "With no bank sign-off, Pix leaves v2.",
               "color": "red",
               "big": true
             },
             {
               "date": "2026-12-07",
-              "title": "Treino das clínicas",
-              "text": "Roteiro do quadro 13, em turmas de 4.",
+              "title": "Clinic training",
+              "text": "Script from frame 13, in groups of 4.",
               "owner": "carla"
             },
             {
               "date": "2026-12-10",
-              "title": "Lançamento",
-              "text": "Liberação gradual, 20% por dia.",
+              "title": "Launch",
+              "text": "Gradual rollout, 20% per day.",
               "owner": "ana",
               "big": true
             },
             {
               "date": "2026-12-18",
-              "title": "Férias coletivas",
-              "text": "A rede para até janeiro.",
+              "title": "Year-end shutdown",
+              "text": "The network stops until January.",
               "color": "gray",
               "lane": "b2"
             }
@@ -353,11 +353,11 @@
       ]
     },
     {
-      "id": "acoes",
-      "title": "Actionables por dono",
+      "id": "actions",
+      "title": "Action items by owner",
       "band": "mint",
       "width": 1800,
-      "badge": "10 itens",
+      "badge": "10 items",
       "body": [
         {
           "type": "actions",
@@ -370,67 +370,67 @@
           "items": [
             {
               "owner": "ana",
-              "text": "Confirmar a data do dia 10 com a rede de clínicas",
+              "text": "Confirm the date of the 10th with the clinic network",
               "due": "01/12",
               "refs": "AG-198"
             },
             {
               "owner": "ana",
-              "text": "Decidir o que sai da v2 se o Pix não passar",
+              "text": "Decide what leaves v2 if Pix does not pass",
               "due": "04/12",
               "deadline": true
             },
             {
               "owner": "ana",
-              "text": "Escrever o anúncio pras clínicas",
-              "due": "semana"
+              "text": "Write the announcement for the clinics",
+              "due": "this week"
             },
             {
               "owner": "bruno",
-              "text": "Rodar o roteiro de homologação com o banco",
+              "text": "Run the certification script with the bank",
               "due": "2026-12-03",
               "refs": "AG-221 #418"
             },
             {
               "owner": "bruno",
-              "text": "Trocar o timeout do webhook do Pix pra 30 s",
+              "text": "Change the Pix webhook timeout to 30 s",
               "due": "02/12",
               "refs": "webhook.rs:88"
             },
             {
               "owner": "bruno",
-              "text": "Liberação gradual por clínica, 20% por dia",
-              "due": "semana",
+              "text": "Gradual rollout per clinic, 20% per day",
+              "due": "this week",
               "refs": "#420"
             },
             {
               "owner": "carla",
-              "text": "Montar as turmas de treino da segunda",
+              "text": "Set up the Monday training groups",
               "due": "03/12"
             },
             {
               "owner": "carla",
-              "text": "Gravar o vídeo de remarcação pelo celular",
-              "due": "semana"
+              "text": "Record the phone rescheduling video",
+              "due": "this week"
             },
             {
               "owner": "none",
-              "text": "Página de status pra quando o Pix cair",
-              "due": "semana",
+              "text": "Status page for when Pix goes down",
+              "due": "this week",
               "refs": "AG-230"
             },
             {
               "owner": "none",
-              "text": "Revisar o texto do lembrete por mensagem",
-              "due": "depois"
+              "text": "Review the message reminder text",
+              "due": "later"
             }
           ]
         }
       ]
     },
     {
-      "id": "numeros",
-      "title": "Números do piloto",
+      "id": "numbers",
+      "title": "Pilot numbers",
       "band": "orange",
       "width": 1100,
       "body": [
@@ -439,53 +439,53 @@
           "items": [
             {
               "value": 12,
-              "label": "clínicas"
+              "label": "clinics"
             },
             {
-              "value": "1.840",
-              "label": "agendamentos"
+              "value": "1,840",
+              "label": "bookings"
             },
             {
               "value": "61%",
-              "label": "menos ligações"
+              "label": "fewer calls"
             },
             {
               "value": 3,
-              "label": "erros de pagamento",
+              "label": "payment errors",
               "hot": true
             }
           ]
         },
         {
           "type": "kicker",
-          "text": "Remarcações por canal, semana de 23/11"
+          "text": "Reschedules by channel, week of 23/11"
         },
         {
           "type": "bars",
           "items": [
             {
-              "label": "Celular",
-              "sub": "app e navegador",
+              "label": "Phone",
+              "sub": "app and browser",
               "value": 412,
               "display": "412",
               "color": "mint"
             },
             {
-              "label": "Recepção",
-              "sub": "telefone",
+              "label": "Front desk",
+              "sub": "phone call",
               "value": 160,
               "display": "160",
               "color": "orange"
             },
             {
-              "label": "Mensagem",
-              "sub": "resposta ao lembrete",
+              "label": "Message",
+              "sub": "reply to the reminder",
               "value": 88,
               "display": "88",
               "color": "blue"
             },
             {
-              "label": "Balcão",
+              "label": "Walk-in",
               "value": 31,
               "display": "31",
               "color": "gray"
@@ -497,27 +497,27 @@
           "items": [
             {
               "until": "2026-12-04",
-              "label": "dias até o fim da homologação",
+              "label": "days until certification ends",
               "hot": true
             },
             {
               "value": "4 min",
-              "label": "tempo médio pra remarcar"
+              "label": "average time to reschedule"
             },
             {
               "value": "0",
-              "label": "reembolsos pedidos"
+              "label": "refunds requested"
             }
           ]
         }
       ]
     },
     {
-      "id": "conferencia",
-      "title": "Tracker × código",
+      "id": "audit",
+      "title": "Tracker × code",
       "band": "blue",
       "width": 1250,
-      "badge": "conferido às 10:40",
+      "badge": "checked at 10:40",
       "body": [
         {
           "type": "table",
@@ -527,70 +527,70 @@
               "width": "190px"
             },
             "Tracker",
-            "Código",
-            "Nota"
+            "Code",
+            "Note"
           ],
           "rows": [
             [
               {
                 "refs": "AG-221",
-                "small": "Pix na reserva"
+                "small": "Pix at booking"
               },
               {
                 "status": {
-                  "label": "Em teste",
+                  "label": "In testing",
                   "tone": "warn"
                 }
               },
               {
-                "text": "#418 aberto",
-                "small": "11/11 checks verdes"
+                "text": "#418 open",
+                "small": "11/11 checks green"
               },
-              "Depende do banco."
+              "Depends on the bank."
             ],
             [
               {
                 "refs": "AG-210",
-                "small": "Remarcar pelo celular"
+                "small": "Reschedule from the phone"
               },
               {
                 "status": {
-                  "label": "Feito",
+                  "label": "Done",
                   "tone": "ok"
                 }
               },
-              "#412 em produção",
+              "#412 in production",
               {
-                "text": "Piloto aprovado.",
+                "text": "Pilot approved.",
                 "owner": "carla"
               }
             ],
             [
               {
                 "refs": "AG-230",
-                "small": "Página de status"
+                "small": "Status page"
               },
               {
                 "status": {
-                  "label": "Sem dono",
+                  "label": "No owner",
                   "tone": "bad"
                 }
               },
-              "Nada ainda",
-              "Entra na fila de sem dono."
+              "Nothing yet",
+              "Goes to the no-owner queue."
             ],
             [
               {
                 "refs": "AG-233",
-                "small": "Liberação gradual"
+                "small": "Gradual rollout"
               },
               {
                 "status": {
-                  "label": "Novo",
+                  "label": "New",
                   "tone": "info"
                 }
               },
-              "#420 em rascunho",
+              "#420 in draft",
               null
             ]
           ]
@@ -598,42 +598,42 @@
       ]
     },
     {
-      "id": "fluxo",
-      "title": "Fluxo da reserva com Pix",
+      "id": "flow",
+      "title": "Booking flow with Pix",
       "band": "purple",
       "width": 1400,
       "body": [
         {
           "type": "svg",
-          "svg": "<svg viewBox=\"0 0 1300 250\" role=\"img\" aria-label=\"Fluxo da reserva: escolher horário, pagar com Pix, confirmar\"><defs><marker id=\"mk-fluxo\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path class=\"mk\" d=\"M0,0 L10,5 L0,10 z\"/></marker><marker id=\"mk-fluxo-acc\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path class=\"mk acc\" d=\"M0,0 L10,5 L0,10 z\"/></marker></defs><text class=\"lane\" x=\"20\" y=\"28\">RESERVA</text><rect rx=\"12\" class=\"n done\" x=\"20\" y=\"60\" width=\"260\" height=\"92\"/><text class=\"t1\" x=\"40\" y=\"98\">Escolher horário</text><text class=\"t2\" x=\"40\" y=\"124\">#412 em produção</text><rect rx=\"12\" class=\"n crit\" x=\"420\" y=\"60\" width=\"280\" height=\"92\"/><text class=\"t1\" x=\"440\" y=\"98\">Pagar com Pix</text><text class=\"t2\" x=\"440\" y=\"124\">AG-221 · homologação</text><rect rx=\"12\" class=\"n\" x=\"840\" y=\"60\" width=\"260\" height=\"92\"/><text class=\"t1\" x=\"860\" y=\"98\">Confirmar reserva</text><text class=\"t2\" x=\"860\" y=\"124\">mensagem + e-mail</text><rect rx=\"12\" class=\"n dash\" x=\"840\" y=\"180\" width=\"260\" height=\"56\"/><text class=\"t3\" x=\"860\" y=\"214\">Página de status (sem dono)</text><path class=\"e\" d=\"M280,106 L414,106\" marker-end=\"url(#mk-fluxo)\"/><path class=\"e acc\" d=\"M700,106 L834,106\" marker-end=\"url(#mk-fluxo-acc)\"/><rect rx=\"6\" class=\"elbg\" x=\"730\" y=\"72\" width=\"80\" height=\"22\"/><text class=\"el\" x=\"742\" y=\"88\">webhook</text><text class=\"lane acc\" x=\"1130\" y=\"112\">sexta!</text></svg>",
-          "caption": "Só a etapa do meio depende de terceiros. Se o banco não aceitar até sexta, a reserva volta a confirmar sem pagamento."
+          "svg": "<svg viewBox=\"0 0 1300 250\" role=\"img\" aria-label=\"Booking flow: pick a time, pay with Pix, confirm\"><defs><marker id=\"mk-fluxo\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path class=\"mk\" d=\"M0,0 L10,5 L0,10 z\"/></marker><marker id=\"mk-fluxo-acc\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path class=\"mk acc\" d=\"M0,0 L10,5 L0,10 z\"/></marker></defs><text class=\"lane\" x=\"20\" y=\"28\">BOOKING</text><rect rx=\"12\" class=\"n done\" x=\"20\" y=\"60\" width=\"260\" height=\"92\"/><text class=\"t1\" x=\"40\" y=\"98\">Pick a time</text><text class=\"t2\" x=\"40\" y=\"124\">#412 in production</text><rect rx=\"12\" class=\"n crit\" x=\"420\" y=\"60\" width=\"280\" height=\"92\"/><text class=\"t1\" x=\"440\" y=\"98\">Pay with Pix</text><text class=\"t2\" x=\"440\" y=\"124\">AG-221 · certification</text><rect rx=\"12\" class=\"n\" x=\"840\" y=\"60\" width=\"260\" height=\"92\"/><text class=\"t1\" x=\"860\" y=\"98\">Confirm booking</text><text class=\"t2\" x=\"860\" y=\"124\">message + email</text><rect rx=\"12\" class=\"n dash\" x=\"840\" y=\"180\" width=\"260\" height=\"56\"/><text class=\"t3\" x=\"860\" y=\"214\">Status page (no owner)</text><path class=\"e\" d=\"M280,106 L414,106\" marker-end=\"url(#mk-fluxo)\"/><path class=\"e acc\" d=\"M700,106 L834,106\" marker-end=\"url(#mk-fluxo-acc)\"/><rect rx=\"6\" class=\"elbg\" x=\"730\" y=\"72\" width=\"80\" height=\"22\"/><text class=\"el\" x=\"742\" y=\"88\">webhook</text><text class=\"lane acc\" x=\"1130\" y=\"112\">Friday!</text></svg>",
+          "caption": "Only the middle step depends on third parties. If the bank does not sign off by Friday, booking goes back to confirming with no payment."
         },
         {
           "type": "sequence",
           "items": [
             {
-              "label": "Dia 10",
-              "text": "20% das clínicas."
+              "label": "Day 10",
+              "text": "20% of the clinics."
             },
             {
-              "label": "Dia 11",
-              "text": "40%, se o erro de pagamento ficar abaixo de 1%."
+              "label": "Day 11",
+              "text": "40%, if the payment error rate stays below 1%."
             },
             {
-              "label": "Dia 14",
+              "label": "Day 14",
               "text": "80%."
             },
             {
-              "label": "Dia 15",
-              "text": "Todas."
+              "label": "Day 15",
+              "text": "All of them."
             }
           ]
         }
       ]
     },
     {
-      "id": "riscos",
-      "title": "Riscos e como desarmar",
+      "id": "risks",
+      "title": "Risks and how to defuse them",
       "band": "red",
       "width": 1400,
       "body": [
@@ -643,32 +643,32 @@
           "items": [
             {
               "level": "high",
-              "title": "O banco não homologa até sexta",
-              "text": "Sem aceite, o Pix não pode ir pra produção.",
-              "defuse": "Plano B: v2 sai sem Pix e ele entra no dia 17.",
+              "title": "The bank does not certify by Friday",
+              "text": "With no sign-off, Pix cannot go to production.",
+              "defuse": "Plan B: v2 ships without Pix and Pix joins on the 17th.",
               "refs": "AG-221",
               "owner": "bruno"
             },
             {
               "level": "medium",
-              "title": "Webhook do Pix com timeout curto",
-              "text": "Em horário de pico, 3 confirmações chegaram depois de 10 s.",
-              "defuse": "Subir o timeout pra 30 s.",
+              "title": "Pix webhook has a short timeout",
+              "text": "At peak hours, 3 confirmations arrived after 10 s.",
+              "defuse": "Raise the timeout to 30 s.",
               "refs": "webhook.rs:88",
               "owner": "bruno"
             },
             {
               "level": "low",
-              "title": "Clínicas sem treino",
-              "text": "Duas clínicas ainda não marcaram turma.",
-              "defuse": "Carla liga na quarta.",
+              "title": "Clinics with no training",
+              "text": "Two clinics have not booked a group yet.",
+              "defuse": "Carla calls them on Wednesday.",
               "owner": "carla"
             },
             {
               "level": "ok",
-              "label": "conferido",
-              "title": "Remarcar pelo celular",
-              "text": "Piloto sem erro em 1.840 agendamentos.",
+              "label": "checked",
+              "title": "Reschedule from the phone",
+              "text": "Pilot with no errors in 1,840 bookings.",
               "refs": "#412"
             }
           ]
@@ -676,54 +676,54 @@
       ]
     },
     {
-      "id": "perguntas",
-      "title": "Perguntas abertas",
+      "id": "questions",
+      "title": "Open questions",
       "band": "yellow",
       "width": 1600,
-      "badge": "5 perguntas",
+      "badge": "5 questions",
       "body": [
         {
           "type": "stickies",
           "numbered": "Q",
           "owner": "ana",
-          "export": "Perguntas abertas",
-          "pick_label": "Minha escolha:",
+          "export": "Open questions",
+          "pick_label": "My pick:",
           "cols": 3,
           "groups": [
             {
-              "label": "Antes de sexta",
+              "label": "Before Friday",
               "items": [
                 {
-                  "title": "O que sai se o Pix atrasar?",
-                  "pick": "A v2 sai sem Pix no dia 10.",
-                  "text": "A remarcação já se paga sozinha.",
-                  "foot": "destrava: o anúncio",
+                  "title": "What ships if Pix is late?",
+                  "pick": "v2 ships without Pix on the 10th.",
+                  "text": "Rescheduling pays for itself already.",
+                  "foot": "unblocks: the announcement",
                   "refs": "AG-221"
                 },
                 {
-                  "title": "Quem pega a página de status?",
-                  "pick": "Bruno, depois do webhook.",
-                  "foot": "destrava: o plano B",
+                  "title": "Who takes the status page?",
+                  "pick": "Bruno, after the webhook.",
+                  "foot": "unblocks: plan B",
                   "refs": "AG-230"
                 },
                 {
-                  "title": "Reembolso entra na v2?",
-                  "pick": "Não. Fica pra v3.",
-                  "text": "Ninguém pediu no piloto."
+                  "title": "Do refunds go into v2?",
+                  "pick": "No. They wait for v3.",
+                  "text": "Nobody asked for them in the pilot."
                 }
               ]
             },
             {
-              "label": "Pode esperar",
+              "label": "Can wait",
               "items": [
                 {
-                  "title": "Cartão salvo vale o custo?",
-                  "text": "Depende do volume de faltas em janeiro.",
+                  "title": "Is a saved card worth the cost?",
+                  "text": "Depends on the no-show volume in January.",
                   "owner": "bruno"
                 },
                 {
-                  "title": "Lembrete por voz?",
-                  "text": "Duas clínicas pediram. Sem prazo.",
+                  "title": "Voice reminder?",
+                  "text": "Two clinics asked for it. No deadline.",
                   "owner": "carla"
                 }
               ]
@@ -733,8 +733,8 @@
       ]
     },
     {
-      "id": "frases",
-      "title": "Mural de frases",
+      "id": "quotes",
+      "title": "Quote board",
       "band": "pink",
       "width": 1500,
       "body": [
@@ -743,27 +743,27 @@
           "cols": 4,
           "items": [
             {
-              "text": "Sem Pix, a v2 ainda resolve a segunda-feira.",
+              "text": "Without Pix, v2 still fixes Mondays.",
               "who": "Ana",
-              "note": "sobre o plano B",
+              "note": "on plan B",
               "owner": "ana"
             },
             {
-              "text": "O banco responde em dois dias úteis.",
+              "text": "The bank replies in two business days.",
               "who": "Bruno",
-              "note": "sobre a homologação",
+              "note": "on the certification",
               "owner": "bruno"
             },
             {
-              "text": "As clínicas querem o vídeo, não o manual.",
+              "text": "The clinics want the video, not the manual.",
               "who": "Carla",
-              "note": "sobre o treino",
+              "note": "on the training",
               "owner": "carla"
             },
             {
-              "text": "Ninguém liga pra remarcar desde a troca.",
-              "who": "Recepção da clínica 7",
-              "note": "no piloto",
+              "text": "Nobody calls to reschedule since the switch.",
+              "who": "Front desk, clinic 7",
+              "note": "in the pilot",
               "color": "gray"
             }
           ]
@@ -771,29 +771,29 @@
       ]
     },
     {
-      "id": "mensagem",
-      "title": "Texto pras clínicas",
+      "id": "message",
+      "title": "Text for the clinics",
       "band": "navy",
       "width": 1000,
       "body": [
         {
           "type": "message",
-          "eyebrow": "Mensagem pras clínicas · pronta pra enviar",
-          "title": "A agenda nova chega no ==dia 10==",
-          "body": "Olá!\n\nA partir do dia 10, seus pacientes remarcam pelo celular, sem ligar pra recepção.\n\nNa segunda, dia 7, a Carla faz um treino de 30 minutos com a sua equipe. Responda esta mensagem com o melhor horário.\n\nAté breve,\nEquipe da Agenda",
-          "copy_label": "Copiar texto",
-          "note": "Revisado pela Ana. Mande depois da sexta, quando o Pix estiver decidido.",
+          "eyebrow": "Message for the clinics · ready to send",
+          "title": "The new booking system arrives on ==the 10th==",
+          "body": "Hello!\n\nFrom the 10th, your patients reschedule from their phones, with no call to the front desk.\n\nOn Monday the 7th, Carla runs a 30-minute training with your team. Reply to this message with the best time.\n\nSee you soon,\nThe Booking team",
+          "copy_label": "Copy text",
+          "note": "Reviewed by Ana. Send it after Friday, when Pix is decided.",
           "owner": "carla"
         },
         {
           "type": "html",
-          "html": "<p class=\"txt subtle\">Bloco <code>html</code> de exemplo: use só quando nenhum bloco do schema servir.</p>"
+          "html": "<p class=\"txt subtle\">Example <code>html</code> block: use it only when no schema block fits.</p>"
         }
       ]
     },
     {
-      "id": "funil",
-      "title": "Funil da reserva",
+      "id": "funnel",
+      "title": "Booking funnel",
       "band": "teal",
       "width": 900,
       "body": [
@@ -801,31 +801,31 @@
           "type": "funnel",
           "steps": [
             {
-              "title": "Abriu a agenda",
-              "text": "Link do lembrete ou do site.",
-              "tag": "3.120"
+              "title": "Opened the booking page",
+              "text": "Link from the reminder or the site.",
+              "tag": "3,120"
             },
             {
-              "title": "Escolheu horário",
-              "tag": "2.410"
+              "title": "Picked a time",
+              "tag": "2,410"
             },
             {
-              "title": "Pagou com Pix",
-              "text": "Só no piloto com o banco de testes.",
-              "tag": "1.990"
+              "title": "Paid with Pix",
+              "text": "Only in the pilot with the test bank.",
+              "tag": "1,990"
             },
             {
-              "title": "Compareceu",
-              "tag": "1.840"
+              "title": "Showed up",
+              "tag": "1,840"
             }
           ]
         }
       ]
     },
     {
-      "id": "graficos",
-      "title": "Checkout no piloto",
-      "nav": "Gráficos",
+      "id": "charts",
+      "title": "Checkout in the pilot",
+      "nav": "Charts",
       "band": "blue",
       "width": 1500,
       "owner": "bruno",
@@ -838,8 +838,8 @@
               {
                 "type": "chart",
                 "chart": "line",
-                "title": "Tempo de resposta do checkout",
-                "subtitle": "p95 e p50, homologação",
+                "title": "Checkout response time",
+                "subtitle": "p95 and p50, certification",
                 "categories": [
                   "24/11",
                   "25/11",
@@ -882,15 +882,15 @@
                 "annotations": [
                   {
                     "y": 800,
-                    "label": "meta",
+                    "label": "target",
                     "color": "mint"
                   },
                   {
                     "x": "26/11",
-                    "label": "deploy sem cache"
+                    "label": "deploy with no cache"
                   }
                 ],
-                "note": "O pico do dia 26 é o deploy sem cache. Depois do cache, o p95 ficou abaixo da meta.",
+                "note": "The spike on the 26th is the deploy with no cache. After the cache, p95 stayed below the target.",
                 "refs": "AG-224",
                 "owner": "bruno"
               }
@@ -899,11 +899,11 @@
               {
                 "type": "chart",
                 "chart": "donut",
-                "title": "Onde o tempo vai",
-                "subtitle": "p95 de 28/11",
+                "title": "Where the time goes",
+                "subtitle": "p95 on 28/11",
                 "categories": [
-                  "Banco",
-                  "Gateway Pix",
+                  "Database",
+                  "Pix gateway",
                   "Render"
                 ],
                 "series": [
@@ -917,7 +917,7 @@
                   }
                 ],
                 "y_format": "{v} ms",
-                "note": "O gateway é o que não controlamos."
+                "note": "The gateway is the part we do not control."
               }
             ]
           ]
@@ -925,9 +925,9 @@
       ]
     },
     {
-      "id": "evidencias",
-      "title": "Evidências da homologação",
-      "nav": "Evidências",
+      "id": "evidence",
+      "title": "Certification evidence",
+      "nav": "Evidence",
       "band": "pink",
       "width": 1500,
       "body": [
@@ -938,9 +938,9 @@
               "src": "https://waifuvault.moe/f/405f6786-0f4a-4b7e-912a-a4029c3978d6/login-quebrado.png",
               "width": 1440,
               "height": 900,
-              "caption": "Login quebra com **senha vazia**: o erro vaza o `TypeError`.",
+              "caption": "Login breaks with an **empty password**: the error leaks the `TypeError`.",
               "points_to": {
-                "frame": "riscos"
+                "frame": "risks"
               },
               "owner": "ana"
             },
@@ -948,7 +948,7 @@
               "src": "https://waifuvault.moe/f/97a77098-1216-4d8b-94ea-71aa1703c99a/checkout-500.png",
               "width": 1280,
               "height": 800,
-              "caption": "500 no `POST /checkout/pix` depois de 3 tentativas.",
+              "caption": "500 on `POST /checkout/pix` after 3 attempts.",
               "points_to": {
                 "anchor": "/frames/9/body/0/items/0"
               },
@@ -959,7 +959,7 @@
               "src": "https://waifuvault.moe/f/a80d72f8-5ad5-4b89-9c3a-b60e486a26c8/dashboard-semana.png",
               "width": 1600,
               "height": 1000,
-              "caption": "Painel da semana: o pico de quarta bate com o deploy.",
+              "caption": "Weekly dashboard: the Wednesday spike matches the deploy.",
               "points_to": {
                 "url": "https://git.example.com/agenda/pull/42",
                 "label": "#42"
@@ -972,83 +972,83 @@
   ],
   "links": [
     {
-      "from": "resumo",
-      "to": "contexto",
-      "label": "por quê"
+      "from": "summary",
+      "to": "context",
+      "label": "why"
     },
     {
-      "from": "opcoes",
-      "to": "pessoas",
-      "label": "quem"
+      "from": "options",
+      "to": "people-map",
+      "label": "who"
     },
     {
-      "from": "linha",
-      "to": "acoes",
-      "label": "vira ação"
+      "from": "timeline",
+      "to": "actions",
+      "label": "becomes action"
     },
     {
-      "from": "riscos",
-      "to": "perguntas",
-      "label": "decide"
+      "from": "risks",
+      "to": "questions",
+      "label": "decides"
     },
     {
-      "from": "conferencia",
-      "to": "fluxo",
-      "label": "detalha"
+      "from": "audit",
+      "to": "flow",
+      "label": "details"
     }
   ],
   "layout": {
     "rows": [
       [
-        "resumo",
-        "contexto",
-        "opcoes"
+        "summary",
+        "context",
+        "options"
       ],
       [
-        "linha",
-        "pessoas"
+        "timeline",
+        "people-map"
       ],
       [
-        "acoes",
-        "numeros",
-        "funil"
+        "actions",
+        "numbers",
+        "funnel"
       ],
       [
-        "conferencia",
-        "fluxo",
-        "mensagem"
+        "audit",
+        "flow",
+        "message"
       ],
       [
-        "riscos",
-        "perguntas",
-        "frases"
+        "risks",
+        "questions",
+        "quotes"
       ],
       [
-        "graficos",
-        "evidencias"
+        "charts",
+        "evidence"
       ]
     ],
     "gap": 150
   },
   "tour": [
-    "resumo",
-    "contexto",
-    "opcoes",
+    "summary",
+    "context",
+    "options",
     {
-      "frame": "linha",
+      "frame": "timeline",
       "from": 0,
       "to": 0.55,
-      "label": "Linha do tempo: até hoje"
+      "label": "Timeline: up to today"
     },
     {
-      "frame": "linha",
+      "frame": "timeline",
       "from": 0.45,
       "to": 1,
-      "label": "Linha do tempo: até o lançamento"
+      "label": "Timeline: up to launch"
     },
-    "acoes",
-    "riscos",
-    "perguntas",
-    "mensagem"
+    "actions",
+    "risks",
+    "questions",
+    "message"
   ]
 }

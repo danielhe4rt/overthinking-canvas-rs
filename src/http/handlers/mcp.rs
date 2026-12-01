@@ -22,7 +22,7 @@ pub async fn unsupported() -> Response {
     (
         StatusCode::METHOD_NOT_ALLOWED,
         [("allow", "POST")],
-        "Use POST com uma mensagem JSON-RPC.",
+        "Use POST with a JSON-RPC message.",
     )
         .into_response()
 }
@@ -33,7 +33,7 @@ pub async fn unsupported() -> Response {
 pub async fn guard(mut request: Request, next: Next) -> laravel::Result<Response> {
     let origin = request.header("origin");
     if origin.is_some_and(|origin| !is_trusted_origin(origin)) {
-        return Ok((StatusCode::FORBIDDEN, "Origin não permitido.").into_response());
+        return Ok((StatusCode::FORBIDDEN, "Origin not allowed.").into_response());
     }
 
     if let Err(error) = request.load_input().await {

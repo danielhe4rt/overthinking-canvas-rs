@@ -7,7 +7,7 @@ use crate::support::canvas::{EngineAssets, EnginePayload, engine_view};
 #[derive(Debug, thiserror::Error)]
 pub enum ExportError {
     /// The engine isn't built, so there is nothing to inline.
-    #[error("Rode `npm run build`.")]
+    #[error("Run `npm run build`.")]
     MissingBuild,
     #[error("{0}")]
     Failed(laravel::Error),

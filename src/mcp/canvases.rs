@@ -125,7 +125,7 @@ pub async fn export(arguments: &Arguments) -> ToolResult {
         Some("waifuvault") => true,
         Some(other) => {
             return Err(ToolFailure::refuse(format!(
-                "destination \"{other}\" não existe. Use local ou waifuvault."
+                "destination \"{other}\" does not exist. Use local or waifuvault."
             )));
         }
     };
@@ -179,7 +179,7 @@ pub async fn find_canvas(arguments: &Arguments) -> Result<Canvas, ToolFailure> {
 
     Canvas::first_where(Canvas::slug.eq(&slug))
         .await?
-        .ok_or_else(|| ToolFailure::refuse(format!("o canvas \"{slug}\" não existe. Veja canvas_list.")))
+        .ok_or_else(|| ToolFailure::refuse(format!("the canvas \"{slug}\" does not exist. See canvas_list.")))
 }
 
 pub fn canvas_url(slug: &str) -> String {
@@ -191,7 +191,7 @@ async fn find_version(canvas: &Canvas, arguments: &Arguments) -> Result<CanvasVe
 
     canvas.find_version(number).await?.ok_or_else(|| {
         ToolFailure::refuse(format!(
-            "a v{} não existe em {} (a última é a v{})",
+            "v{} does not exist in {} (the latest is v{})",
             number.unwrap_or(canvas.current_version),
             canvas.slug,
             canvas.current_version
@@ -205,7 +205,7 @@ async fn draft(arguments: &Arguments) -> Result<Draft, ToolFailure> {
         let path = absolute_path("path", &path)?;
         let exists = tokio::fs::try_exists(&path).await.unwrap_or(false);
         if !exists {
-            return Err(ToolFailure::refuse(format!("arquivo não existe: {}", path.display())));
+            return Err(ToolFailure::refuse(format!("file does not exist: {}", path.display())));
         }
 
         return Draft::from_file(&path).await.map_err(|error| match error {
@@ -216,11 +216,11 @@ async fn draft(arguments: &Arguments) -> Result<Draft, ToolFailure> {
 
     let document = match arguments.get("document") {
         Some(Value::String(text)) => serde_json::from_str(text)
-            .map_err(|error| ToolFailure::refuse(format!("document: JSON inválido: {error}")))?,
+            .map_err(|error| ToolFailure::refuse(format!("document: invalid JSON: {error}")))?,
         Some(document) => document.clone(),
         None => {
             return Err(ToolFailure::refuse(
-                "mande path (caminho absoluto do canvas.json) ou document",
+                "send path (absolute path of the canvas.json) or document",
             ));
         }
     };
@@ -241,7 +241,7 @@ async fn existing_canvas_warning(document: &Value) -> Result<Option<String>, Too
     };
 
     Ok(Some(format!(
-        "o canvas {slug} já existe (v{}, \"{}\"); publicar cria a v{}",
+        "the canvas {slug} already exists (v{}, \"{}\"); publishing creates v{}",
         canvas.current_version,
         canvas.title,
         canvas.current_version + 1
@@ -321,7 +321,7 @@ pub(super) fn absolute_path(field: &str, path: &str) -> Result<PathBuf, ToolFail
     let path = PathBuf::from(path);
     if !path.is_absolute() {
         return Err(ToolFailure::refuse(format!(
-            "{field} precisa ser um caminho absoluto: {}",
+            "{field} must be an absolute path: {}",
             path.display()
         )));
     }

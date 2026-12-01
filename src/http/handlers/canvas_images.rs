@@ -31,17 +31,17 @@ pub struct NewImage {
     pub points_to_label: Option<String>,
 }
 
-/// Hosts the image on WaifuVault and pins it on a mural of a new version, written by me.
+/// Hosts the image on WaifuVault and pins it on an image board of a new version, written by me.
 pub async fn store(canvas: Canvas, Valid(input): Valid<NewImage>) -> laravel::Result<Redirect> {
     let caption = input.caption.trim();
     if caption.is_empty() {
-        return Err(invalid("caption", "A legenda está vazia."));
+        return Err(invalid("caption", "The caption is empty."));
     }
 
     let Some(base_version) = canvas.find_version(Some(input.version)).await? else {
         return Err(invalid(
             "version",
-            format!("A v{} não existe neste canvas.", input.version),
+            format!("v{} does not exist in this canvas.", input.version),
         ));
     };
     let points_to = points_to(&input, &base_version.document, base_version.number)?;
@@ -62,7 +62,7 @@ pub async fn store(canvas: Canvas, Valid(input): Valid<NewImage>) -> laravel::Re
             DocumentError::Failed(error) => error,
         })?;
 
-    Ok(Redirect::to(format!("/c/{}", canvas.slug)).with("status", "imagem adicionada"))
+    Ok(Redirect::to(format!("/c/{}", canvas.slug)).with("status", "image added"))
 }
 
 /// The `points_to` of the new image: a URL or an anchor that resolves on the version I was on,
@@ -72,7 +72,7 @@ fn points_to(input: &NewImage, document: &Value, version: i64) -> laravel::Resul
         (Some(_), Some(_)) => {
             return Err(invalid(
                 "points_to_url",
-                "Escolha uma URL ou um item do canvas, não os dois.",
+                "Choose a URL or an item of the canvas, not both.",
             ));
         }
         (Some(url), None) => json!({ "url": url }),
@@ -81,7 +81,7 @@ fn points_to(input: &NewImage, document: &Value, version: i64) -> laravel::Resul
             if !resolves {
                 return Err(invalid(
                     "points_to_anchor",
-                    format!("A âncora \"{anchor}\" não aponta pra nenhum item da v{version}."),
+                    format!("The anchor \"{anchor}\" does not point to any item of v{version}."),
                 ));
             }
             json!({ "anchor": anchor })

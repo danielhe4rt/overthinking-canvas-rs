@@ -16,7 +16,7 @@ export default function Error({ error }: Props) {
                     <p className="font-mono text-sm font-semibold text-ink-3">{error.status}</p>
                     <h1 className="text-2xl leading-tight font-bold tracking-tight">{error.message}</h1>
                     <Link href="/" className="btn btn-solid mt-2 justify-self-start">
-                        Voltar pros canvases
+                        Back to canvases
                     </Link>
                 </div>
             </main>

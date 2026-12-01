@@ -15,7 +15,7 @@ async fn the_first_publish_creates_the_canvas(app: Application) -> laravel::Resu
     assert_eq!(canvas.id, published.canvas.id);
     assert_eq!(canvas.current_version, 1);
     assert_eq!(canvas.title, "Stand-up 01/12");
-    assert_eq!(canvas.summary, "A fila do cliente destrava na quinta.");
+    assert_eq!(canvas.summary, "The client queue unblocks on Thursday.");
     assert_eq!(canvas.kind.as_deref(), Some("meeting"));
     assert_eq!(canvas.project.as_deref(), Some("acme"));
     assert_eq!(canvas.frame_count, 6);
@@ -38,18 +38,18 @@ async fn the_first_publish_creates_the_canvas(app: Application) -> laravel::Resu
 async fn publishing_the_same_date_and_slug_adds_a_version(app: Application) -> laravel::Result<()> {
     let first = publish(standup()).await;
     let mut document = standup();
-    document["frames"][4]["body"][0]["items"][0]["title"] = json!("Ninguém pegou o passo 2");
-    document["meta"]["title"] = json!("Stand-up 01/12, revisado");
+    document["frames"][4]["body"][0]["items"][0]["title"] = json!("Nobody took step 2");
+    document["meta"]["title"] = json!("Stand-up 01/12, revised");
 
-    let second = canvases::publish(&Draft::new(document), Some("riscos revistos".to_owned()), Author::Me)
+    let second = canvases::publish(&Draft::new(document), Some("risks reviewed".to_owned()), Author::Me)
         .await
         .expect("the second version publishes");
 
     assert_eq!(second.canvas.id, first.canvas.id);
     assert_eq!(second.canvas.current_version, 2);
-    assert_eq!(second.canvas.title, "Stand-up 01/12, revisado");
+    assert_eq!(second.canvas.title, "Stand-up 01/12, revised");
     assert_eq!(second.version.number, 2);
-    assert_eq!(second.version.note.as_deref(), Some("riscos revistos"));
+    assert_eq!(second.version.note.as_deref(), Some("risks reviewed"));
     assert_eq!(second.version.author, Author::Me);
     assert_eq!(second.version.changes.changed, ["riscos"]);
     assert!(second.version.changes.added.is_empty());
@@ -70,10 +70,7 @@ async fn an_invalid_document_writes_nothing(app: Application) {
     let Err(DocumentError::Invalid(errors)) = result else {
         panic!("expected the document to be refused");
     };
-    assert!(
-        errors[0].contains("type \"banana\" desconhecido. Conhecidos:"),
-        "{errors:?}"
-    );
+    assert!(errors[0].contains("type \"banana\" unknown. Known:"), "{errors:?}");
     app.assert_database_empty("canvases").await;
     app.assert_database_empty("canvas_versions").await;
 }
@@ -81,14 +78,14 @@ async fn an_invalid_document_writes_nothing(app: Application) {
 #[laravel::test]
 async fn broken_references_are_refused(app: Application) {
     let mut document = standup();
-    document["links"][0]["to"] = json!("nao-existe");
+    document["links"][0]["to"] = json!("does-not-exist");
 
     let result = canvases::publish(&Draft::new(document), None, Author::Agent).await;
 
     let Err(DocumentError::Invalid(errors)) = result else {
         panic!("expected the document to be refused");
     };
-    assert_eq!(errors, ["links[0].to: quadro \"nao-existe\" não existe"]);
+    assert_eq!(errors, ["links[0].to: frame \"does-not-exist\" does not exist"]);
     app.assert_database_empty("canvases").await;
 }
 
@@ -108,7 +105,7 @@ async fn a_document_from_a_path_stores_its_redacted_transcript(_app: Application
     assert!(published.canvas.has_transcript);
     assert_eq!(
         first_block["lines"][2],
-        json!(["", "[saudações e conversa pessoal omitidas]"])
+        json!(["", "[greetings and personal chat omitted]"])
     );
     assert!(!first_block.to_string().contains("vitamin"));
 
@@ -122,6 +119,9 @@ async fn warnings_are_kept_on_the_version(_app: Application) {
 
     let published = publish(document).await;
 
-    assert_eq!(published.warnings, ["owner \"zeca\" não existe em people"]);
-    assert_eq!(published.version.warnings.0, ["owner \"zeca\" não existe em people"]);
+    assert_eq!(published.warnings, ["owner \"zeca\" does not exist in people"]);
+    assert_eq!(
+        published.version.warnings.0,
+        ["owner \"zeca\" does not exist in people"]
+    );
 }

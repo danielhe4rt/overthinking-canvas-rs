@@ -20,9 +20,9 @@ type Props = {
 };
 
 const groups: { status: QuestionStatus; title: string }[] = [
-    { status: 'open', title: 'Abertas' },
-    { status: 'answered', title: 'Respondidas' },
-    { status: 'resolved', title: 'Resolvidas' },
+    { status: 'open', title: 'Open' },
+    { status: 'answered', title: 'Answered' },
+    { status: 'resolved', title: 'Resolved' },
 ];
 
 export default function QuestionsPanel({
@@ -57,7 +57,7 @@ export default function QuestionsPanel({
 
             {anchorFilter && (
                 <div className="grid grid-cols-1 gap-2 rounded-2xl border border-dashed border-line-2 p-3">
-                    <p className="text-xs text-ink-3">Perguntas deste item</p>
+                    <p className="text-xs text-ink-3">Questions on this item</p>
                     {filteredItem && (
                         <span className="anchor-tag justify-self-start">
                             <TargetIcon width={12} height={12} className="shrink-0" />
@@ -77,11 +77,11 @@ export default function QuestionsPanel({
                                     })
                                 }
                             >
-                                Perguntar de novo aqui
+                                Ask again here
                             </button>
                         )}
                         <button type="button" className="btn ml-auto px-2.5" onClick={onClearFilter}>
-                            Ver todas
+                            Show all
                         </button>
                     </div>
                 </div>
@@ -89,20 +89,20 @@ export default function QuestionsPanel({
 
             {questions.length === 0 && !draft && (
                 <div className="px-1 py-6 text-center">
-                    <p className="font-semibold">Nenhuma pergunta neste canvas.</p>
+                    <p className="font-semibold">No questions on this canvas.</p>
                     <p className="mt-2 font-hand text-2xl leading-tight text-ink-2">
-                        passe o mouse num item e clique em “perguntar”
+                        hover over an item and click “ask”
                     </p>
                     <p className="mt-3 text-xs text-ink-3">
-                        Ou segure <Kbd>Alt</Kbd> e clique no item.
+                        Or hold <Kbd>Alt</Kbd> and click the item.
                     </p>
                 </div>
             )}
 
             {questions.length > 0 && !draft && !anchorFilter && (
                 <p className="text-xs text-ink-3">
-                    Pra perguntar, passe o mouse num item do canvas e clique em “perguntar”, ou use <Kbd>Alt</Kbd>
-                    +clique.
+                    To ask, hover over a canvas item and click “ask”, or use <Kbd>Alt</Kbd>
+                    +click.
                 </p>
             )}
 

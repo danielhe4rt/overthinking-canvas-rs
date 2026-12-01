@@ -13,7 +13,7 @@ type Props = {
 
 export default function VersionsPanel({ slug, versions, opened, latest }: Props) {
     return (
-        <ol className="grid grid-cols-1 gap-2 p-3.5" aria-label="Versões">
+        <ol className="grid grid-cols-1 gap-2 p-3.5" aria-label="Versions">
             {versions.map((version) => {
                 const isOpened = version.number === opened;
 
@@ -34,14 +34,14 @@ export default function VersionsPanel({ slug, versions, opened, latest }: Props)
                                             version.author === 'agent' ? 'text-mint-ink' : 'text-ink-2'
                                         }`}
                                     >
-                                        {version.author === 'agent' ? 'agente' : 'eu'}
+                                        {version.author === 'agent' ? 'agent' : 'me'}
                                     </span>
                                     <TimeAgo value={version.created_at} />
-                                    {version.number === latest && <span className="st st-resolved">última</span>}
-                                    {isOpened && <span className="st bg-ink text-white">aberta</span>}
+                                    {version.number === latest && <span className="st st-resolved">latest</span>}
+                                    {isOpened && <span className="st bg-ink text-white">opened</span>}
                                 </span>
                                 <span className={`text-sm ${version.note ? '' : 'text-ink-3'}`}>
-                                    {version.note ?? 'Sem nota.'}
+                                    {version.note ?? 'No note.'}
                                 </span>
                                 <Changes version={version} />
                             </span>
@@ -60,24 +60,24 @@ function Changes({ version }: { version: Version }) {
     return (
         <span className="flex flex-wrap gap-1.5">
             {added.length > 0 && (
-                <span className="st bg-mint-bg text-mint-ink" title={`Novos: ${added.join(', ')}`}>
-                    +{plural(added.length, 'quadro', 'quadros')}
+                <span className="st bg-mint-bg text-mint-ink" title={`Added: ${added.join(', ')}`}>
+                    +{plural(added.length, 'frame', 'frames')}
                 </span>
             )}
             {removed.length > 0 && (
-                <span className="st bg-red-bg text-red" title={`Removidos: ${removed.join(', ')}`}>
-                    -{plural(removed.length, 'quadro', 'quadros')}
+                <span className="st bg-red-bg text-red" title={`Removed: ${removed.join(', ')}`}>
+                    -{plural(removed.length, 'frame', 'frames')}
                 </span>
             )}
             {changed.length > 0 && (
-                <span className="st bg-blue-bg text-blue" title={`Alterados: ${changed.join(', ')}`}>
-                    {plural(changed.length, 'alterado', 'alterados')}
+                <span className="st bg-blue-bg text-blue" title={`Changed: ${changed.join(', ')}`}>
+                    {plural(changed.length, 'changed', 'changed')}
                 </span>
             )}
-            {nothing && <span className="st bg-line text-ink-2">sem mudança nos quadros</span>}
+            {nothing && <span className="st bg-line text-ink-2">no frame changes</span>}
             {version.warnings.length > 0 && (
                 <span className="st bg-yellow-bg text-yellow-ink" title={version.warnings.join('\n')}>
-                    {plural(version.warnings.length, 'aviso', 'avisos')}
+                    {plural(version.warnings.length, 'warning', 'warnings')}
                 </span>
             )}
         </span>

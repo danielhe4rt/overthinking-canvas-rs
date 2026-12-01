@@ -16,7 +16,7 @@ pub async fn store(canvas: Canvas, Valid(input): Valid<NewExportUpload>) -> lara
     let Some(version) = canvas.find_version(Some(input.version)).await? else {
         return Err(invalid(
             "version",
-            format!("A v{} não existe neste canvas.", input.version),
+            format!("v{} does not exist in this canvas.", input.version),
         ));
     };
 
@@ -27,7 +27,7 @@ pub async fn store(canvas: Canvas, Valid(input): Valid<NewExportUpload>) -> lara
             readable => invalid("export", readable.to_string()),
         })?;
 
-    Ok(Redirect::back().with("status", format!("export no WaifuVault: {}", uploaded.export.url)))
+    Ok(Redirect::back().with("status", format!("export on WaifuVault: {}", uploaded.export.url)))
 }
 
 fn invalid(field: &str, message: impl Into<String>) -> laravel::Error {

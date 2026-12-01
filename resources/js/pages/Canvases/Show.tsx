@@ -47,7 +47,7 @@ function asFile(blob: Blob): File {
 
     const extension = blob.type.split('/')[1] ?? 'png';
 
-    return new File([blob], `colada.${extension === 'jpeg' ? 'jpg' : extension}`, { type: blob.type });
+    return new File([blob], `pasted.${extension === 'jpeg' ? 'jpg' : extension}`, { type: blob.type });
 }
 
 function flashText(flash: unknown): string | null {
@@ -125,16 +125,16 @@ export default function Show({
 
     function openImage(file: File, target: string | null) {
         if (uploading.current) {
-            setNotice('Espere o envio da imagem terminar pra adicionar outra.');
+            setNotice('Wait for the image upload to finish before you add another.');
             showPanel();
 
             return;
         }
 
         if (draft) {
-            setNotice('A pergunta que você escrevia foi descartada.');
+            setNotice('The question you were writing was discarded.');
         } else if (imageDraft) {
-            setNotice('A imagem anterior foi descartada.');
+            setNotice('The previous image was discarded.');
         } else {
             setNotice(null);
         }
@@ -219,13 +219,13 @@ export default function Show({
 
         if (message.type === 'ask') {
             if (uploading.current) {
-                setNotice('Espere o envio da imagem terminar pra perguntar.');
+                setNotice('Wait for the image upload to finish before you ask.');
                 showPanel();
 
                 return;
             }
 
-            setNotice(imageDraft ? 'A imagem que você preparava foi descartada.' : null);
+            setNotice(imageDraft ? 'The image you were preparing was discarded.' : null);
             setImageDraft(null);
             setPick(idlePick);
             setDraft({ anchor: message.anchor, label: message.label, frame_id: message.frame_id });
@@ -313,11 +313,11 @@ export default function Show({
                     </span>
                 </div>
                 <span className="shrink-0 rounded-lg bg-line px-2 py-1 font-mono text-[11px] font-semibold text-ink-2">
-                    v{version.number} de {latest}
+                    v{version.number} of {latest}
                 </span>
                 {version.number !== latest && (
                     <Link href={`/c/${canvas.slug}`} className="btn shrink-0 px-2.5 text-blue">
-                        ver a última
+                        see latest
                     </Link>
                 )}
 
@@ -336,10 +336,10 @@ export default function Show({
                     type="button"
                     className="btn px-2.5"
                     onClick={() => imageInput.current?.click()}
-                    title="Adicionar uma imagem ao mural. Você também pode colar com Ctrl+V ou arrastar pro canvas."
+                    title="Add an image to the image board. You can also paste with Ctrl+V or drag it onto the canvas."
                 >
                     <ImageIcon />
-                    <span className="max-md:sr-only">Adicionar imagem</span>
+                    <span className="max-md:sr-only">Add image</span>
                 </button>
                 <ExportMenu slug={canvas.slug} version={version.number} exportUrl={export_url} exports={exports} />
                 <button
@@ -350,7 +350,7 @@ export default function Show({
                     onClick={togglePanel}
                 >
                     <PanelIcon />
-                    <span className="max-sm:sr-only">Painel</span>
+                    <span className="max-sm:sr-only">Panel</span>
                     {openCount > 0 && <span className="st st-open">{openCount}</span>}
                 </button>
             </header>
@@ -358,10 +358,10 @@ export default function Show({
             {newerArrived && (
                 <p className="flex shrink-0 items-center justify-center gap-3 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-sm text-mint-ink">
                     <span>
-                        A <b>v{latest}</b> chegou.
+                        <b>v{latest}</b> is here.
                     </span>
                     <Link href={`/c/${canvas.slug}?v=${latest}`} className="btn bg-white/70 px-2.5 py-1 text-mint-ink">
-                        Carregar a v{latest}
+                        Load v{latest}
                     </Link>
                 </p>
             )}
@@ -378,10 +378,10 @@ export default function Show({
             {onOldVersion && (
                 <p className="flex shrink-0 items-center justify-center gap-3 border-b border-[#e8c40066] bg-yellow-bg px-3 py-1.5 text-sm text-yellow-ink">
                     <span>
-                        Você está vendo a v{version.number} de {latest}.
+                        You are viewing v{version.number} of {latest}.
                     </span>
                     <Link href={`/c/${canvas.slug}`} className="btn bg-white/70 px-2.5 py-1 text-yellow-ink">
-                        Ver a última
+                        See latest
                     </Link>
                 </p>
             )}
@@ -393,7 +393,7 @@ export default function Show({
                         ref={frame}
                         src={view_url}
                         allow="clipboard-write"
-                        title={`Canvas ${canvas.title}, versão ${version.number}`}
+                        title={`Canvas ${canvas.title}, version ${version.number}`}
                         className="absolute inset-0 size-full border-0 bg-paper"
                     />
                 </main>
@@ -401,30 +401,30 @@ export default function Show({
                 {panelOpen && (
                     <aside
                         id="canvas-panel"
-                        aria-label="Painel do canvas"
+                        aria-label="Canvas panel"
                         className="flex w-[400px] shrink-0 flex-col border-l border-line-2 bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-10 max-lg:w-full max-lg:max-w-[420px] max-lg:shadow-lift"
                     >
                         <div
                             role="tablist"
-                            aria-label="Seções do painel"
+                            aria-label="Panel sections"
                             onKeyDown={switchTabWithArrows}
                             className="flex shrink-0 items-center gap-1 border-b border-line p-2"
                         >
                             <PanelTab id="questions" current={tab} onSelect={setTab}>
-                                Perguntas
+                                Questions
                                 <span className={openCount > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
                                     {openCount > 0 ? openCount : questions.length}
                                 </span>
                             </PanelTab>
                             <PanelTab id="versions" current={tab} onSelect={setTab}>
-                                Versões
+                                Versions
                                 <span className="st bg-line text-ink-2">{versions.length}</span>
                             </PanelTab>
                             <button
                                 type="button"
                                 className="btn ml-auto p-2"
                                 onClick={togglePanel}
-                                aria-label="Fechar painel"
+                                aria-label="Close panel"
                             >
                                 <CloseIcon width={14} height={14} />
                             </button>
@@ -443,7 +443,7 @@ export default function Show({
                                                 type="button"
                                                 className="btn p-1"
                                                 onClick={() => setNotice(null)}
-                                                aria-label="Fechar aviso"
+                                                aria-label="Close notice"
                                             >
                                                 <CloseIcon width={12} height={12} />
                                             </button>

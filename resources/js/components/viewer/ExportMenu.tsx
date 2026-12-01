@@ -90,7 +90,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                     setError(null);
                     setUploading(true);
                 },
-                onError: (errors) => setError(errors.export ?? errors.version ?? 'Não consegui subir o HTML.'),
+                onError: (errors) => setError(errors.export ?? errors.version ?? 'Could not upload the HTML.'),
                 onFinish: () => setUploading(false),
             },
         );
@@ -98,14 +98,14 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
 
     function copy(url: string) {
         if (!navigator.clipboard) {
-            setError('O navegador não deixou copiar. Abra o link e copie da barra de endereço.');
+            setError('The browser blocked the copy. Open the link and copy it from the address bar.');
 
             return;
         }
 
         navigator.clipboard.writeText(url).then(
             () => setCopied(url),
-            () => setError('O navegador não deixou copiar. Abra o link e copie da barra de endereço.'),
+            () => setError('The browser blocked the copy. Open the link and copy it from the address bar.'),
         );
     }
 
@@ -118,10 +118,10 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                 aria-expanded={open}
                 aria-controls="export-menu"
                 onClick={() => setOpen(!open)}
-                title="Baixar esta versão como HTML ou subir pro WaifuVault"
+                title="Download this version as HTML or upload it to WaifuVault"
             >
                 <DownloadIcon />
-                <span className="max-md:sr-only">Exportar</span>
+                <span className="max-md:sr-only">Export</span>
                 <ChevronDownIcon width={14} height={14} />
             </button>
 
@@ -138,17 +138,17 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                             onClick={() => setOpen(false)}
                         >
                             <DownloadIcon />
-                            Baixar HTML (v{version})
+                            Download HTML (v{version})
                         </a>
                         <button type="button" className="btn justify-start" onClick={upload} disabled={uploading}>
                             <UploadIcon />
-                            {uploading ? 'Subindo…' : `Subir pro WaifuVault (v${version})`}
+                            {uploading ? 'Uploading…' : `Upload to WaifuVault (v${version})`}
                         </button>
                     </div>
 
                     {uploading && (
                         <p role="status" className="px-1 text-xs text-mint-ink">
-                            Subindo o HTML da v{version} pro WaifuVault…
+                            Uploading the v{version} HTML to WaifuVault…
                         </p>
                     )}
 
@@ -160,7 +160,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
 
                     {current && (
                         <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#2fae7c55] bg-mint-bg/60 p-2.5">
-                            <span className="kicker">Link da v{version}</span>
+                            <span className="kicker">v{version} link</span>
                             <a
                                 href={current.url}
                                 target="_blank"
@@ -176,16 +176,16 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                                     onClick={() => copy(current.url)}
                                 >
                                     <CopyIcon width={14} height={14} />
-                                    {copied === current.url ? 'Copiado' : 'Copiar'}
+                                    {copied === current.url ? 'Copied' : 'Copy'}
                                 </button>
                                 <a
                                     href={current.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn bg-white/70 px-2.5 py-1"
-                                    aria-label={`Abrir o link da v${version} numa aba nova`}
+                                    aria-label={`Open the v${version} link in a new tab`}
                                 >
-                                    Abrir ↗
+                                    Open ↗
                                 </a>
                             </div>
                         </div>
@@ -193,7 +193,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
 
                     {others.length > 0 && (
                         <div className="grid grid-cols-1 gap-1">
-                            <span className="kicker px-1">Outras versões</span>
+                            <span className="kicker px-1">Other versions</span>
                             <ul className="grid grid-cols-1 gap-0.5">
                                 {others.map((link) => (
                                     <li
@@ -206,8 +206,8 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                                             type="button"
                                             className="btn p-1.5"
                                             onClick={() => copy(link.url)}
-                                            aria-label={`Copiar o link da v${link.version_number}`}
-                                            title={copied === link.url ? 'Copiado' : 'Copiar'}
+                                            aria-label={`Copy the v${link.version_number} link`}
+                                            title={copied === link.url ? 'Copied' : 'Copy'}
                                         >
                                             <CopyIcon width={14} height={14} />
                                         </button>
@@ -216,7 +216,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="btn p-1.5"
-                                            aria-label={`Abrir o link da v${link.version_number} numa aba nova`}
+                                            aria-label={`Open the v${link.version_number} link in a new tab`}
                                         >
                                             <ExternalIcon width={14} height={14} />
                                         </a>
@@ -226,10 +226,10 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                         </div>
                     )}
 
-                    <p className="px-1 text-[11px] text-ink-3">O link é público pra quem tiver a URL.</p>
+                    <p className="px-1 text-[11px] text-ink-3">Anyone with the URL can open the link.</p>
 
                     <span aria-live="polite" className="sr-only">
-                        {copied ? 'Link copiado.' : ''}
+                        {copied ? 'Link copied.' : ''}
                     </span>
                 </div>
             )}

@@ -8,7 +8,7 @@ use laravel::http::client::{self, HttpFake};
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const VAULT: &str = "https://waifuvault.test/rest/bucket-de-teste";
+const VAULT: &str = "https://waifuvault.test/rest/test-bucket";
 const HOSTED_URL: &str = "https://waifuvault.moe/f/abc/2026-12-01-standup-v1.html";
 const VIEWER: &str = "/c/2026-12-01-standup?v=1";
 
@@ -169,7 +169,7 @@ async fn the_viewer_uploads_the_export_and_sees_the_link(app: Application) {
             .form([("version", "1")])
             .await
             .assert_redirect_to(VIEWER)
-            .assert_session_has("status", format!("export no WaifuVault: {HOSTED_URL}"));
+            .assert_session_has("status", format!("export on WaifuVault: {HOSTED_URL}"));
     }
 
     http.assert_sent_count(1);
@@ -232,7 +232,7 @@ async fn the_upload_form_refuses_a_version_that_does_not_exist(app: Application)
     post()
         .form([("version", "9")])
         .await
-        .assert_invalid_messages(&[("version", "A v9 não existe neste canvas.")]);
+        .assert_invalid_messages(&[("version", "v9 does not exist in this canvas.")]);
     post().form([("version", "")]).await.assert_invalid(&["version"]);
     post().form([("version", "abc")]).await.assert_invalid(&["version"]);
 
@@ -244,7 +244,7 @@ async fn the_upload_form_refuses_a_version_that_does_not_exist(app: Application)
 async fn an_unknown_canvas_is_a_404(app: Application) {
     let http = vault();
 
-    app.post("/c/nao-existe/export-uploads")
+    app.post("/c/does-not-exist/export-uploads")
         .form([("version", "1")])
         .await
         .assert_not_found();
@@ -277,7 +277,7 @@ async fn a_vault_failure_shows_on_the_form(app: Application) {
         .header("accept", "application/json")
         .form([("version", "1")])
         .await
-        .assert_invalid_messages(&[("export", "o WaifuVault respondeu 502: bad gateway")]);
+        .assert_invalid_messages(&[("export", "WaifuVault answered 502: bad gateway")]);
 
     app.assert_database_empty("canvas_exports").await;
 }
@@ -286,7 +286,7 @@ async fn a_vault_failure_shows_on_the_form(app: Application) {
 async fn the_agent_uploads_the_export_to_the_vault(app: Application) {
     let http = vault();
     standup_canvas().await;
-    let arguments = json!({ "slug": "2026-12-01-standup", "destination": "waifuvault", "write_to": "/nao/usado" });
+    let arguments = json!({ "slug": "2026-12-01-standup", "destination": "waifuvault", "write_to": "/not/used" });
 
     let (first, is_error) = call(&app, "canvas_export", arguments.clone()).await;
     assert!(!is_error, "{first}");
@@ -341,7 +341,7 @@ async fn the_agent_gets_an_error_for_an_unknown_destination(app: Application) {
     assert!(is_error);
     assert_eq!(
         result["error"],
-        "destination \"s3\" não existe. Use local ou waifuvault."
+        "destination \"s3\" does not exist. Use local or waifuvault."
     );
     http.assert_nothing_sent();
 }
@@ -359,6 +359,6 @@ async fn the_agent_hears_about_a_missing_build(app: Application) {
     .await;
 
     assert!(is_error);
-    assert_eq!(result["error"], "Rode `npm run build`.");
+    assert_eq!(result["error"], "Run `npm run build`.");
     http.assert_nothing_sent();
 }

@@ -14,7 +14,7 @@ function markMissing(img: HTMLImageElement) {
     if (!shot || !box || shot.classList.contains('missing')) return;
     shot.classList.add('missing');
     const ratio = img.width && img.height ? ` style="aspect-ratio:${img.width}/${img.height}"` : '';
-    box.outerHTML = `<div class="shot-miss"${ratio}><b>A imagem não carregou</b><small>${esc(hostOf(img.src))}</small></div>`;
+    box.outerHTML = `<div class="shot-miss"${ratio}><b>The image did not load</b><small>${esc(hostOf(img.src))}</small></div>`;
 }
 
 export function waitImages(
@@ -26,7 +26,7 @@ export function waitImages(
     const settle = (img: HTMLImageElement) =>
         new Promise<void>((resolve) => {
             const fail = () => {
-                warn(`imagem não carregou: ${img.src}`);
+                warn(`image did not load: ${img.src}`);
                 markMissing(img);
                 resolve();
             };
@@ -45,7 +45,7 @@ export function waitImages(
     const timeout = new Promise<void>((resolve) => {
         const id = window.setTimeout(() => {
             const late = imgs.filter((img) => !img.complete);
-            if (late.length) warn(`${late.length} imagem(ns) passou(aram) de ${timeoutMs / 1000} s pra carregar`);
+            if (late.length) warn(`${late.length} image(s) took more than ${timeoutMs / 1000} s to load`);
             resolve();
         }, timeoutMs);
         signal.addEventListener('abort', () => clearTimeout(id));
@@ -62,7 +62,7 @@ export interface Lightbox {
 export function createLightbox(root: HTMLElement, signal: AbortSignal, onTarget: (pointer: string) => void): Lightbox {
     const need = <T extends HTMLElement>(id: string) => {
         const el = root.querySelector<T>(`#${id}`);
-        if (!el) throw new Error(`motor do canvas: falta #${id}`);
+        if (!el) throw new Error(`canvas engine: missing #${id}`);
         return el;
     };
     const box = need('lightbox');

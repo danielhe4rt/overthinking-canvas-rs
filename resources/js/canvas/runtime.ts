@@ -138,7 +138,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     const $$ = <T extends Element = HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)];
     const need = <T extends Element = HTMLElement>(selector: string): T => {
         const el = root.querySelector<T>(selector);
-        if (!el) throw new Error(`motor do canvas: falta ${selector}`);
+        if (!el) throw new Error(`canvas engine: missing ${selector}`);
         return el;
     };
     function on<E extends Event>(
@@ -166,7 +166,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     const barTop = need('.bar-top');
     const nav = need('#nav');
     const frameList = $$('section.frame');
-    if (!frameList.length) throw new Error('motor do canvas: nenhum quadro');
+    if (!frameList.length) throw new Error('canvas engine: no frames');
     const frames = new Map(frameList.map((f) => [f.dataset.id ?? '', f]));
     const order = frameList.map((f) => f.dataset.id ?? '');
     const frameOf = (id: string): HTMLElement => frames.get(id) ?? frameList[0];
@@ -211,7 +211,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     const pill = doc.createElement('button');
     pill.type = 'button';
     pill.className = 'oc-pill';
-    pill.textContent = 'perguntar';
+    pill.textContent = 'ask';
     pill.hidden = true;
     let picking = false;
     layer.append(ring, pill);
@@ -226,8 +226,8 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         const list = next === 'list';
         if (list && tourI >= 0) tourStop();
         root.classList.toggle('list', list);
-        need('#b-mode-l').textContent = list ? 'Modo canvas' : 'Modo leitura';
-        need('#b-mode-s').textContent = list ? 'Canvas' : 'Lista';
+        need('#b-mode-l').textContent = list ? 'Canvas mode' : 'Reading mode';
+        need('#b-mode-s').textContent = list ? 'Canvas' : 'List';
         frameList.forEach((f) => f.classList.remove('focus'));
         if (persist) {
             store.mode = next;
@@ -262,14 +262,14 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             const left = Number(tl.dataset.left);
             tl.insertAdjacentHTML(
                 'beforeend',
-                `<div class="tl-today" style="left:${left + dd * px + px * 0.5}px"><span>hoje</span></div>`,
+                `<div class="tl-today" style="left:${left + dd * px + px * 0.5}px"><span>today</span></div>`,
             );
             const listEl = tl.nextElementSibling;
             if (!listEl) return;
             const next = [...listEl.children].find(
                 (li) => li instanceof HTMLElement && isoDay(li.dataset.date ?? '') > t,
             );
-            const marker = '<li class="today"><span>hoje</span></li>';
+            const marker = '<li class="today"><span>today</span></li>';
             if (next) next.insertAdjacentHTML('beforebegin', marker);
             else listEl.insertAdjacentHTML('beforeend', marker);
         });
@@ -353,7 +353,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             .filter((row) => row.length);
         const missing = order.filter((id) => !seen.has(id));
         if (missing.length) {
-            warnOnce(`layout.rows: quadros fora das linhas: ${missing.join(', ')}`);
+            warnOnce(`layout.rows: frames not in any row: ${missing.join(', ')}`);
             rows.push(missing);
         }
         return rows;
@@ -410,7 +410,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
 
     const links = data.links.filter((link) => {
         const known = frames.has(link.from) && frames.has(link.to);
-        if (!known) warnOnce(`link "${link.label}" aponta pra quadro que não existe`);
+        if (!known) warnOnce(`link "${link.label}" points to a frame that does not exist`);
         return known;
     });
     const linkLabels: LinkLabel[] = [];
@@ -769,7 +769,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         const filters = need('#filters');
         filters.hidden = false;
         filters.innerHTML =
-            '<button class="fchip on" data-f="all" style="color:#1d1b17">Todos</button>' +
+            '<button class="fchip on" data-f="all" style="color:#1d1b17">All</button>' +
             ownerOrder
                 .map(
                     (k) =>
@@ -799,7 +799,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         .map((t) => (typeof t === 'string' ? { frame: t } : t))
         .filter((t) => {
             const known = frames.has(t.frame);
-            if (!known) warnOnce(`tour: quadro "${t.frame}" não existe`);
+            if (!known) warnOnce(`tour: frame "${t.frame}" does not exist`);
             return known;
         });
     const tourBar = need('#tour');
@@ -808,7 +808,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         tourI = (i + tour.length) % tour.length;
         const t = tour[tourI];
         need('#t-title').innerHTML =
-            `${esc(t.label ?? frameOf(t.frame).dataset.title ?? '')}<small>${tourI + 1} de ${tour.length}</small>`;
+            `${esc(t.label ?? frameOf(t.frame).dataset.title ?? '')}<small>${tourI + 1} of ${tour.length}</small>`;
         focusFrame(t.frame, undefined, t.from ?? 0, t.to ?? 1);
     }
     function tourStart() {
@@ -884,7 +884,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             ta.select();
             const copied = doc.execCommand('copy');
             ta.remove();
-            toast(copied ? message : 'Não deu pra copiar. Selecione o texto e use Ctrl+C');
+            toast(copied ? message : 'Could not copy. Select the text and use Ctrl+C');
         }
     }
     on<MouseEvent>(root, 'click', (e) => {
@@ -897,7 +897,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         }
         const copy = t?.closest<HTMLElement>('[data-copy]');
         const source = copy ? $(`#${CSS.escape(copy.dataset.copy ?? '')}`) : null;
-        if (source) void copyText(source.innerText, 'Texto copiado');
+        if (source) void copyText(source.innerText, 'Text copied');
     });
 
     if (data.actions.length || data.exports.length) {
@@ -906,7 +906,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         on(copyButton, 'click', () => {
             let out = `# ${data.title}\n`;
             if (data.actions.length) {
-                out += '\n## Actionables\n';
+                out += '\n## Actions\n';
                 [...new Set(data.actions.map((a) => a.owner))].forEach((k) => {
                     out += `\n### ${PEOPLE[k]?.full ?? PEOPLE[k]?.name ?? k}\n`;
                     data.actions
@@ -919,7 +919,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             data.exports.forEach((x) => {
                 out += `\n## ${x.label}\n${x.items.map((i) => `- ${i}`).join('\n')}\n`;
             });
-            void copyText(out.replace(/\*\*|==|`/g, ''), 'Copiado em Markdown');
+            void copyText(out.replace(/\*\*|==|`/g, ''), 'Copied as Markdown');
         });
     }
 
@@ -935,7 +935,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         placeAll();
         fitAll();
         layoutBadges();
-        toast('Layout original de volta');
+        toast('Original layout restored');
     });
     on(need('#b-mode'), 'click', () => setMode(isList() ? 'canvas' : 'list', true));
 
@@ -1054,9 +1054,9 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         if (picking === active) return;
         picking = active;
         root.classList.toggle('oc-picking', active);
-        pill.textContent = active ? 'apontar aqui' : 'perguntar';
+        pill.textContent = active ? 'point here' : 'ask';
         hideHover();
-        if (active) toast('Clique no item pra apontar · Esc cancela');
+        if (active) toast('Click the item to point to it · Esc cancels');
     }
 
     let badgeMap = sanitizeBadges(options.badges);
@@ -1078,7 +1078,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             badge.type = 'button';
             badge.className = 'oc-badge';
             badge.textContent = n > 99 ? '99+' : String(n);
-            badge.title = n === 1 ? '1 pergunta' : `${n} perguntas`;
+            badge.title = n === 1 ? '1 question' : `${n} questions`;
             badge.dataset.anchorRef = anchor;
             badge.style.left = `${r.x + r.w}px`;
             badge.style.top = `${r.y}px`;
@@ -1105,7 +1105,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
 
     if (embed) {
         const help = $('#help');
-        if (help) help.insertAdjacentHTML('beforeend', ' · <kbd>Alt</kbd>+clique pergunta');
+        if (help) help.insertAdjacentHTML('beforeend', ' · <kbd>Alt</kbd>+click to ask');
         on<PointerEvent>(root, 'pointermove', (e) => {
             if (e.pointerType === 'touch' || thumb) return;
             if (ptrs.size) {

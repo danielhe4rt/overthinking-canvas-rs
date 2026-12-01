@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "canvas.schema.json",
   "title": "Canvas",
-  "description": "Documento de um canvas infinito. O build valida este arquivo e renderiza cada quadro com os renderers de shell/blocks.js. Texto do tipo md aceita **negrito**, `código`, ==destaque vermelho==, ~~riscado~~ e [rótulo](https://url). Asterisco literal vai dentro de `código`.",
+  "description": "Document of an infinite canvas. The build validates this file and renders each frame with the renderers in shell/blocks.js. Text of type md accepts **bold**, `code`, ==red highlight==, ~~strikethrough~~ and [label](https://url). Put a literal asterisk inside `code`.",
   "type": "object",
   "required": [
     "meta",
@@ -18,7 +18,7 @@
     },
     "people": {
       "type": "object",
-      "description": "Pessoas do canvas, por id curto (daniel, ana). Dão cor, iniciais e o filtro por dono. O id 'none' é reservado pra 'Sem dono'.",
+      "description": "People in the canvas, by short id (daniel, ana). They give color, initials and the owner filter. The id 'none' is reserved for 'No owner'.",
       "additionalProperties": {
         "$ref": "#/$defs/person"
       }
@@ -29,7 +29,7 @@
       "properties": {
         "patterns": {
           "type": "array",
-          "description": "Como transformar tokens de refs em links. Tokens HH:MM:SS abrem o transcript, tokens http(s) viram link, o resto sem padrão vira etiqueta tracejada (arquivo, doc).",
+          "description": "How to turn refs tokens into links. HH:MM:SS tokens open the transcript, http(s) tokens become links, other tokens with no pattern become a dashed tag (file, doc).",
           "items": {
             "$ref": "#/$defs/refPattern"
           }
@@ -54,7 +54,7 @@
     },
     "links": {
       "type": "array",
-      "description": "Setas tracejadas entre quadros, com rótulo escrito à mão. Use poucas (até ~6) e só pra relações que mudam a leitura: 'destrava', 'corrige', 'vira ação'. Rótulo curto (até ~14 caracteres) quando os quadros são vizinhos.",
+      "description": "Dashed arrows between frames, with a handwritten label. Use few (up to ~6) and only for relations that change the reading: 'unblocks', 'fixes', 'becomes action'. Short label (up to ~14 characters) when the frames are neighbors.",
       "items": {
         "$ref": "#/$defs/link"
       }
@@ -65,7 +65,7 @@
       "properties": {
         "rows": {
           "type": "array",
-          "description": "Linhas de quadros, centralizadas. Sem rows, o runtime empacota os quadros na ordem de frames mirando proporção ~1.6. Defina rows quando a ordem de leitura pedir vizinhos específicos.",
+          "description": "Rows of frames, centered. Without rows, the runtime packs the frames in the order of frames, aiming at a ratio of ~1.6. Set rows when the reading order needs specific neighbors.",
           "items": {
             "type": "array",
             "minItems": 1,
@@ -78,13 +78,13 @@
           "type": "integer",
           "minimum": 60,
           "maximum": 400,
-          "description": "Espaço entre quadros, em px. Padrão 150."
+          "description": "Space between frames, in px. Default 150."
         }
       }
     },
     "tour": {
       "type": "array",
-      "description": "Ordem do modo Apresentar. Padrão: a ordem de frames. Um item pode mostrar só uma fatia horizontal de um quadro largo (from/to entre 0 e 1).",
+      "description": "Order of the Present mode. Default: the order of frames. An item can show only a horizontal slice of a wide frame (from/to between 0 and 1).",
       "items": {
         "$ref": "#/$defs/tourStop"
       }
@@ -93,10 +93,10 @@
   "$defs": {
     "md": {
       "type": "string",
-      "description": "Texto com mini-markdown: **negrito**, `código`, ==destaque==, ~~riscado~~, [rótulo](url)."
+      "description": "Text with mini-markdown: **bold**, `code`, ==highlight==, ~~strikethrough~~, [label](url)."
     },
     "refs": {
-      "description": "Evidências. String com tokens separados por espaço ('00:06:50 ACM-1289 #1208 role.blade.php:108') ou lista com strings e {label,url}.",
+      "description": "Evidence. A string with tokens separated by spaces ('00:06:50 ACM-1289 #1208 role.blade.php:108') or a list of strings and {label,url}.",
       "anyOf": [
         {
           "type": "string"
@@ -132,11 +132,11 @@
     },
     "owner": {
       "type": "string",
-      "description": "Id em people, ou 'none'. Liga o item ao filtro por dono."
+      "description": "Id in people, or 'none'. Connects the item to the owner filter."
     },
     "color": {
       "type": "string",
-      "description": "Nome da paleta (ink, red, mint, navy, blue, yellow, purple, orange, teal, gray, pink, brown), id de pessoa ou #hex."
+      "description": "Palette name (ink, red, mint, navy, blue, yellow, purple, orange, teal, gray, pink, brown), person id or #hex."
     },
     "date": {
       "type": "string",
@@ -154,19 +154,19 @@
         "slug": {
           "type": "string",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-          "description": "Kebab-case. A pasta é <date>-<slug>."
+          "description": "Kebab-case. The folder is <date>-<slug>."
         },
         "title": {
           "type": "string",
-          "description": "Título da página e do card no servidor."
+          "description": "Title of the page and of the card on the server."
         },
         "brand": {
           "type": "string",
-          "description": "Texto curto da pílula no topo esquerdo. Padrão: title."
+          "description": "Short text of the pill at the top left. Default: title."
         },
         "brand_small": {
           "type": "string",
-          "description": "Texto mono ao lado do brand. Padrão: a data em DD/MM/AAAA."
+          "description": "Mono text next to the brand. Default: the date as DD/MM/YYYY."
         },
         "brand_colors": {
           "type": "array",
@@ -181,11 +181,11 @@
         },
         "kind": {
           "type": "string",
-          "description": "Tipo livre pro servidor agrupar: meeting, kickoff, study, report, plan, retro."
+          "description": "Free-form type that the server uses to group: meeting, kickoff, study, report, plan, retro."
         },
         "summary": {
           "type": "string",
-          "description": "Uma frase pro card do servidor. A tese do canvas, não a pauta."
+          "description": "One sentence for the card on the server. The thesis of the canvas, not the agenda."
         },
         "tags": {
           "type": "array",
@@ -195,7 +195,7 @@
         },
         "project": {
           "type": "string",
-          "description": "Projeto ou cliente, pro servidor agrupar."
+          "description": "Project or client, for the server to group."
         }
       }
     },
@@ -209,7 +209,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "Nome curto (chip de filtro, transcript)."
+          "description": "Short name (filter chip, transcript)."
         },
         "full": {
           "type": "string"
@@ -223,14 +223,14 @@
         },
         "role": {
           "type": "string",
-          "description": "Linha mono embaixo do nome."
+          "description": "Mono line below the name."
         },
         "aliases": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Nomes exatos como aparecem no transcript (ex.: 'Bruno O'Shea')."
+          "description": "Exact names as they appear in the transcript (e.g. 'Bruno O'Shea')."
         }
       }
     },
@@ -244,7 +244,7 @@
       "properties": {
         "match": {
           "type": "string",
-          "description": "Regex que casa o token inteiro. Grupos viram $1, $2 na url; $0 é o token."
+          "description": "Regex that matches the full token. Groups become $1, $2 in the url; $0 is the token."
         },
         "url": {
           "type": "string"
@@ -255,7 +255,7 @@
             "pr",
             "link"
           ],
-          "description": "Cor da etiqueta: issue azul, pr verde, link tinta."
+          "description": "Tag color: issue blue, pr green, link ink."
         }
       },
       "examples": [
@@ -277,22 +277,22 @@
         "file"
       ],
       "additionalProperties": false,
-      "description": "Transcript embutido no canvas. Tokens HH:MM:SS em refs abrem a gaveta lateral no bloco certo.",
+      "description": "Transcript embedded in the canvas. HH:MM:SS tokens in refs open the side drawer at the correct block.",
       "properties": {
         "file": {
           "type": "string",
-          "description": "Caminho relativo à pasta do canvas (ex.: sources/transcript.txt)."
+          "description": "Path relative to the canvas folder (e.g. sources/transcript.txt)."
         },
         "format": {
           "enum": [
             "meet",
             "json"
           ],
-          "description": "meet: linhas HH:MM:SS seguidas de 'Nome: fala' (Google Meet). json: [{t, lines:[[speaker, text]]}]. Padrão: meet."
+          "description": "meet: HH:MM:SS lines followed by 'Name: speech' (Google Meet). json: [{t, lines:[[speaker, text]]}]. Default: meet."
         },
         "redact": {
           "type": "array",
-          "description": "Trechos tirados do transcript embutido (conversa pessoal, dado sensível). Remove da linha que contém 'from' até a que contém 'to', e põe 'note' no lugar.",
+          "description": "Passages removed from the embedded transcript (personal talk, sensitive data). Removes from the line that contains 'from' to the line that contains 'to', and puts 'note' in their place.",
           "items": {
             "type": "object",
             "required": [
@@ -315,7 +315,7 @@
         },
         "note": {
           "type": "string",
-          "description": "Rodapé da gaveta. Padrão: 'Transcript automático, sem correções.'"
+          "description": "Footer of the drawer. Default: 'Automatic transcript, not corrected.'"
         }
       }
     },
@@ -380,26 +380,26 @@
         "body"
       ],
       "additionalProperties": false,
-      "description": "Um quadro do canvas. Um quadro, uma pergunta ou tese. O número (01, 02) vem da ordem em frames.",
+      "description": "A frame of the canvas. One frame, one question or thesis. The number (01, 02) comes from the order in frames.",
       "properties": {
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9-]+$",
-          "description": "Também vira âncora: index.html#<id> abre focado nele."
+          "description": "Also becomes an anchor: index.html#<id> opens focused on it."
         },
         "title": {
           "$ref": "#/$defs/md"
         },
         "nav": {
           "type": "string",
-          "description": "Título curto no índice. Padrão: title."
+          "description": "Short title in the index. Default: title."
         },
         "badge": {
           "$ref": "#/$defs/md",
-          "description": "Pílula mono ao lado do título: contagem, data, status."
+          "description": "Mono pill next to the title: count, date, status."
         },
         "band": {
-          "description": "Faixa colorida no topo. Uma cor, ou lista de cores pra gradiente.",
+          "description": "Colored band at the top. One color, or a list of colors for a gradient.",
           "anyOf": [
             {
               "$ref": "#/$defs/color"
@@ -417,7 +417,7 @@
           "type": "integer",
           "minimum": 480,
           "maximum": 4000,
-          "description": "Largura em px. Texto corrido: 720 a 1100. Grade de 4 colunas: 1600 a 2400. Timeline: 2400 a 3600."
+          "description": "Width in px. Running text: 720 to 1100. Grid of 4 columns: 1600 to 2400. Timeline: 2400 to 3600."
         },
         "owner": {
           "$ref": "#/$defs/owner"
@@ -513,7 +513,7 @@
     },
     "block.kicker": {
       "x-kind": "primitive",
-      "x-use": "Rótulo mono em caixa alta que abre uma seção dentro do quadro.",
+      "x-use": "Uppercase mono label that opens a section in the frame.",
       "type": "object",
       "required": [
         "type",
@@ -531,13 +531,13 @@
       "examples": [
         {
           "type": "kicker",
-          "text": "Funciona hoje"
+          "text": "Works today"
         }
       ]
     },
     "block.text": {
       "x-kind": "primitive",
-      "x-use": "Parágrafo. tone=lead pra abertura, muted pra contexto, subtle pra nota de rodapé.",
+      "x-use": "Paragraph. tone=lead for the opening, muted for context, subtle for a footnote.",
       "type": "object",
       "required": [
         "type",
@@ -570,13 +570,13 @@
         {
           "type": "text",
           "tone": "muted",
-          "text": "Um subagente leu só o transcript, sem ver este canvas."
+          "text": "A subagent read only the transcript, without seeing this canvas."
         }
       ]
     },
     "block.columns": {
       "x-kind": "primitive",
-      "x-use": "Lado a lado: cada coluna é uma pilha de blocos. Use pra comparar (hoje × proposto), ou pra pôr um message ao lado de instruções.",
+      "x-use": "Side by side: each column is a stack of blocks. Use it to compare (today × proposed), or to put a message next to instructions.",
       "type": "object",
       "required": [
         "type",
@@ -589,7 +589,7 @@
         },
         "template": {
           "type": "string",
-          "description": "grid-template-columns. Padrão: colunas iguais. Ex.: '1.5fr 1fr'."
+          "description": "grid-template-columns. Default: equal columns. E.g. '1.5fr 1fr'."
         },
         "columns": {
           "type": "array",
@@ -612,14 +612,14 @@
             [
               {
                 "type": "kicker",
-                "text": "Funciona hoje"
+                "text": "Works today"
               },
               {
                 "type": "list",
                 "style": "checks",
                 "items": [
                   {
-                    "text": "Mensagens viram notas."
+                    "text": "Messages become notes."
                   }
                 ]
               }
@@ -627,7 +627,7 @@
             [
               {
                 "type": "message",
-                "eyebrow": "Texto pro cliente",
+                "eyebrow": "Text for the client",
                 "body": "..."
               }
             ]
@@ -637,7 +637,7 @@
     },
     "block.callout": {
       "x-kind": "primitive",
-      "x-use": "Uma frase que o leitor não pode perder: a conclusão, o alerta, o dado que muda a decisão. tone red pra alerta, mint pra conclusão positiva.",
+      "x-use": "One sentence that the reader must not miss: the conclusion, the alert, the data that changes the decision. tone red for an alert, mint for a positive conclusion.",
       "type": "object",
       "required": [
         "type",
@@ -673,15 +673,15 @@
         {
           "type": "callout",
           "tone": "red",
-          "title": "Ninguém ficou com a resposta.",
-          "text": "A tarefa de responder ao cliente não foi pra ninguém.",
+          "title": "Nobody took the reply.",
+          "text": "Nobody got the task to reply to the client.",
           "refs": "00:05:09"
         }
       ]
     },
     "block.cards": {
       "x-kind": "primitive",
-      "x-use": "Grade de caixas curtas com título e texto: observações, formatos, prós e contras. tone: dashed (padrão, hipótese), solid (fato), hot (recomendação ou alerta), mint (ok). kind põe um rótulo azul em cima.",
+      "x-use": "Grid of short boxes with title and text: observations, formats, pros and cons. tone: dashed (default, hypothesis), solid (fact), hot (recommendation or alert), mint (ok). kind puts a blue label on top.",
       "type": "object",
       "required": [
         "type",
@@ -737,13 +737,13 @@
           "cols": 3,
           "items": [
             {
-              "title": "Três forças",
-              "text": "A ordem põe as seções por último."
+              "title": "Three forces",
+              "text": "The order puts the sections last."
             },
             {
               "tone": "hot",
-              "title": "Recomendação",
-              "text": "Manter a ordem."
+              "title": "Recommendation",
+              "text": "Keep the order."
             }
           ]
         }
@@ -751,7 +751,7 @@
     },
     "block.list": {
       "x-kind": "primitive",
-      "x-use": "Lista. checks: fatos com bolinha (tone ok verde, no vermelho, warn amarelo, neutral cinza). numbered: decisões numeradas em cartões. squares: acordos (quadrado verde). open: propostas sem aceite (círculo tracejado). steps: passos numerados com subtítulo. bullets: lista simples. export inclui os itens no 'Copiar (.md)' sob esse título.",
+      "x-use": "List. checks: facts with a dot (tone ok green, no red, warn yellow, neutral gray). numbered: numbered decisions on cards. squares: agreements (green square). open: proposals not accepted yet (dashed circle). steps: numbered steps with a subtitle. bullets: simple list. export includes the items in 'Copy (.md)' under this title.",
       "type": "object",
       "required": [
         "type",
@@ -810,11 +810,11 @@
         {
           "type": "list",
           "style": "numbered",
-          "export": "Decisões",
+          "export": "Decisions",
           "items": [
             {
-              "title": "A reconciliação vira uma tabela",
-              "text": "Vale pra todo tipo de reference data.",
+              "title": "The reconciliation becomes a table",
+              "text": "Applies to all types of reference data.",
               "refs": "00:25:49"
             }
           ]
@@ -823,7 +823,7 @@
     },
     "block.chips": {
       "x-kind": "primitive",
-      "x-use": "Pílulas: glossário, temas adiados, correções (from riscado, text certo).",
+      "x-use": "Pills: glossary, postponed topics, corrections (from struck through, text correct).",
       "type": "object",
       "required": [
         "type",
@@ -869,14 +869,14 @@
               "from": "PR66",
               "text": "#1266"
             },
-            "Weather e Delays"
+            "Weather and Delays"
           ]
         }
       ]
     },
     "block.table": {
       "x-kind": "primitive",
-      "x-use": "Tabela de conferência: estado por item, fonte × realidade, comparação de opções. Célula pode ser md ou {text, status:{label,tone}, refs, small, owner}.",
+      "x-use": "Check table: status per item, source × reality, comparison of options. A cell can be md or {text, status:{label,tone}, refs, small, owner}.",
       "type": "object",
       "required": [
         "type",
@@ -986,7 +986,7 @@
             [
               {
                 "refs": "ACM-1318",
-                "small": "Agente não diz antes"
+                "small": "Agent does not say it first"
               },
               {
                 "status": {
@@ -1002,7 +1002,7 @@
     },
     "block.svg": {
       "x-kind": "primitive",
-      "x-use": "Diagrama desenhado à mão em SVG inline: grafo de dependências, arquitetura hoje × proposto, fluxo. Use viewBox e as classes do shell: rect .n (nó), .n.dash (sem dono ou sem código), .n.crit (bloqueio, vermelho), .n.done (pronto, verde), .n.info (azul), .tog e .tog.new (pílulas); text .t1 (título), .t2 (mono pequeno), .t3 (corpo), .lane (rótulo de faixa), .lane.acc (rótulo à mão em vermelho), .el sobre rect .elbg (rótulo de aresta); path .e e .e.acc (arestas), marker path .mk e .mk.acc; line .rule e .thu (linha de prazo vermelha tracejada). rx=12 nos nós. Ids de marker únicos por canvas. Sem script.",
+      "x-use": "Hand-drawn diagram in inline SVG: dependency graph, architecture today × proposed, flow. Use viewBox and the shell classes: rect .n (node), .n.dash (no owner or no code), .n.crit (blocker, red), .n.done (done, green), .n.info (blue), .tog and .tog.new (pills); text .t1 (title), .t2 (small mono), .t3 (body), .lane (band label), .lane.acc (handwritten label in red), .el over rect .elbg (edge label); path .e and .e.acc (edges), marker path .mk and .mk.acc; line .rule and .thu (dashed red deadline line). rx=12 on nodes. Marker ids unique per canvas. No script.",
       "type": "object",
       "required": [
         "type",
@@ -1024,14 +1024,14 @@
       "examples": [
         {
           "type": "svg",
-          "svg": "<svg viewBox=\"0 0 600 120\" role=\"img\" aria-label=\"A depende de B\"><rect rx=\"12\" class=\"n\" x=\"20\" y=\"30\" width=\"180\" height=\"60\"/><text class=\"t1\" x=\"34\" y=\"66\">A</text></svg>",
-          "caption": "A depende de B."
+          "svg": "<svg viewBox=\"0 0 600 120\" role=\"img\" aria-label=\"A depends on B\"><rect rx=\"12\" class=\"n\" x=\"20\" y=\"30\" width=\"180\" height=\"60\"/><text class=\"t1\" x=\"34\" y=\"66\">A</text></svg>",
+          "caption": "A depends on B."
         }
       ]
     },
     "block.html": {
       "x-kind": "primitive",
-      "x-use": "Saída de emergência: HTML cru. O build avisa a cada uso. Se o mesmo padrão aparecer duas vezes, vira um bloco do schema (references/adding-blocks.md).",
+      "x-use": "Emergency exit: raw HTML. The build warns at each use. If the same pattern appears two times, make it a schema block (references/adding-blocks.md).",
       "type": "object",
       "required": [
         "type",
@@ -1049,7 +1049,7 @@
     },
     "block.hero": {
       "x-kind": "component",
-      "x-use": "Primeiro quadro: a tese numa frase (title com ==destaque==), chips de contexto, 3 a 5 pontos numerados e contadores de prazo. howto=false esconde a dica de navegação.",
+      "x-use": "First frame: the thesis in one sentence (title with ==highlight==), context chips, 3 to 5 numbered points and deadline counters. howto=false hides the navigation hint.",
       "type": "object",
       "required": [
         "type",
@@ -1099,17 +1099,17 @@
         {
           "type": "hero",
           "kicker": "Daily stand-up · 43 min",
-          "title": "Quinta chega ==antes== das seções novas.",
+          "title": "Thursday comes ==before== the new sections.",
           "chips": [
-            "Ter, 01/12/2026"
+            "Tue, 01/12/2026"
           ],
           "points": [
-            "A Ana vai ao cliente na **quinta, 03/12**."
+            "Ana visits the client on **Thursday, 03/12**."
           ],
           "counters": [
             {
               "until": "2026-12-03",
-              "label": "dias até a visita",
+              "label": "days until the visit",
               "hot": true
             }
           ]
@@ -1131,7 +1131,7 @@
         },
         "until": {
           "$ref": "#/$defs/date",
-          "description": "Conta os dias até esta data, recalculado ao abrir."
+          "description": "Counts the days until this date, recalculated on open."
         },
         "label": {
           "$ref": "#/$defs/md"
@@ -1143,7 +1143,7 @@
     },
     "block.counters": {
       "x-kind": "component",
-      "x-use": "Números grandes lado a lado: dias até um prazo (until) ou um valor fixo.",
+      "x-use": "Large numbers side by side: days until a deadline (until) or a fixed value.",
       "type": "object",
       "required": [
         "type",
@@ -1166,7 +1166,7 @@
     },
     "block.people": {
       "x-kind": "component",
-      "x-use": "Quem é quem. person puxa nome, cor e iniciais de people; quem não está em people (cliente, terceiro) leva name e minor=true.",
+      "x-use": "Who is who. person takes name, color and initials from people; a person who is not in people (client, third party) gets name and minor=true.",
       "type": "object",
       "required": [
         "type",
@@ -1224,13 +1224,13 @@
             {
               "person": "daniel",
               "org": "Acme · dev",
-              "text": "Dono das issues em andamento."
+              "text": "Owner of the issues in progress."
             },
             {
-              "name": "Norte",
-              "initials": "S",
-              "org": "cliente em trial",
-              "text": "Pediu busca de fotos.",
+              "name": "Northwind",
+              "initials": "NW",
+              "org": "client on trial",
+              "text": "Asked for photo search.",
               "minor": true
             }
           ]
@@ -1239,7 +1239,7 @@
     },
     "block.bars": {
       "x-kind": "component",
-      "x-use": "Comparar grandezas de poucos itens (até ~8): linhas por PR, custo por opção. display é o rótulo do valor.",
+      "x-use": "Compare sizes of a few items (up to ~8): lines per PR, cost per option. display is the value label.",
       "type": "object",
       "required": [
         "type",
@@ -1300,7 +1300,7 @@
     },
     "block.stats": {
       "x-kind": "component",
-      "x-use": "Faixa de números curtos que contam uma história (0 CI, 0 reviews, 46 commits atrás). hot pinta o último de vermelho.",
+      "x-use": "Band of short numbers that tell a story (0 CI, 0 reviews, 46 commits behind). hot paints the last one red.",
       "type": "object",
       "required": [
         "type",
@@ -1345,11 +1345,11 @@
           "items": [
             {
               "value": 0,
-              "label": "runs de CI"
+              "label": "CI runs"
             },
             {
               "value": 46,
-              "label": "commits atrás",
+              "label": "commits behind",
               "hot": true
             }
           ]
@@ -1358,7 +1358,7 @@
     },
     "block.quotes": {
       "x-kind": "component",
-      "x-use": "Falas literais que definem o assunto, em letra cursiva. Só citação real, com refs pro trecho. owner colore pela pessoa.",
+      "x-use": "Literal quotes that define the topic, in cursive. Only real quotes, with refs to the passage. owner sets the color of the person.",
       "type": "object",
       "required": [
         "type",
@@ -1414,7 +1414,7 @@
             {
               "text": "We'll probably know more tomorrow.",
               "who": "Bruno",
-              "note": "sobre o que chega até quinta",
+              "note": "about what arrives by Thursday",
               "owner": "bruno",
               "refs": "00:06:50"
             }
@@ -1424,7 +1424,7 @@
     },
     "block.message": {
       "x-kind": "component",
-      "x-use": "Texto pronto pra enviar (e-mail, Slack, mensagem pro cliente), em cartão escuro com botão de copiar. body é texto puro com quebras de linha.",
+      "x-use": "Text ready to send (email, Slack, message to the client), on a dark card with a copy button. body is plain text with line breaks.",
       "type": "object",
       "required": [
         "type",
@@ -1457,16 +1457,16 @@
       "examples": [
         {
           "type": "message",
-          "eyebrow": "Texto pra Ana · em inglês",
+          "eyebrow": "Text for Ana · in English",
           "title": "Where to use ==Acme==",
           "body": "Your ERP stays your system of record.\n\nOn site, use Acme on WhatsApp.",
-          "copy_label": "Copiar texto"
+          "copy_label": "Copy text"
         }
       ]
     },
     "block.funnel": {
       "x-kind": "component",
-      "x-use": "Funil de etapas que estreita: aquisição, ativação, conversão. tag é a métrica de cada etapa.",
+      "x-use": "Funnel of stages that gets narrower: acquisition, activation, conversion. tag is the metric of each stage.",
       "type": "object",
       "required": [
         "type",
@@ -1508,12 +1508,12 @@
           "type": "funnel",
           "steps": [
             {
-              "title": "Visita na LP",
-              "tag": "link com ref"
+              "title": "Landing page visit",
+              "tag": "link with ref"
             },
             {
-              "title": "Conta criada",
-              "tag": "contas/semana"
+              "title": "Account created",
+              "tag": "accounts/week"
             }
           ]
         }
@@ -1521,7 +1521,7 @@
     },
     "block.sequence": {
       "x-kind": "component",
-      "x-use": "Sequência horizontal curta (3 a 6 passos) com rótulo por passo: cronograma de posts, etapas de rollout.",
+      "x-use": "Short horizontal sequence (3 to 6 steps) with a label per step: post schedule, rollout stages.",
       "type": "object",
       "required": [
         "type",
@@ -1559,12 +1559,12 @@
           "type": "sequence",
           "items": [
             {
-              "label": "Dia 1",
-              "text": "Post de abertura."
+              "label": "Day 1",
+              "text": "Opening post."
             },
             {
-              "label": "Dia 2",
-              "text": "Resposta com o link."
+              "label": "Day 2",
+              "text": "Reply with the link."
             }
           ]
         }
@@ -1572,7 +1572,7 @@
     },
     "block.risks": {
       "x-kind": "component",
-      "x-use": "Riscos ou achados com nível. level high/medium/low/ok/info; label troca o texto da etiqueta (ex.: 'Δ', 'corrigi', 'confere'). defuse é a ação que desarma. cols=2 pra listas longas.",
+      "x-use": "Risks or findings with a level. level high/medium/low/ok/info; label changes the tag text (e.g. 'Δ', 'fixed', 'checks out'). defuse is the action that defuses the risk. cols=2 for long lists.",
       "type": "object",
       "required": [
         "type",
@@ -1640,9 +1640,9 @@
           "items": [
             {
               "level": "high",
-              "title": "O CI nunca rodou nos 4 PRs",
-              "text": "Todo job pula PR em draft.",
-              "defuse": "Tirar o #1208 de draft.",
+              "title": "CI never ran on the 4 PRs",
+              "text": "Each job skips PRs in draft.",
+              "defuse": "Take #1208 out of draft.",
               "refs": "ACM-1261"
             }
           ]
@@ -1651,7 +1651,7 @@
     },
     "block.stickies": {
       "x-kind": "component",
-      "x-use": "Post-its: perguntas abertas, decisões pendentes, ideias. title em letra cursiva; pick é a escolha recomendada (rótulo pick_label); foot é a linha mono de baixo ('destrava: ...'). numbered='Q' numera Q1, Q2. Grupos separam por urgência.",
+      "x-use": "Sticky notes: open questions, pending decisions, ideas. title in cursive; pick is the recommended choice (label pick_label); foot is the mono line at the bottom ('unblocks: ...'). numbered='Q' numbers Q1, Q2. Groups split by urgency.",
       "type": "object",
       "required": [
         "type",
@@ -1740,16 +1740,16 @@
           "type": "stickies",
           "numbered": "Q",
           "owner": "bruno",
-          "export": "Fila do Bruno",
+          "export": "Bruno's queue",
           "groups": [
             {
-              "label": "Esta semana",
+              "label": "This week",
               "items": [
                 {
-                  "title": "Quem pega o ACM-1312?",
-                  "pick": "O Daniel, no ciclo 22.",
-                  "text": "É o passo 2, sem dono.",
-                  "foot": "destrava: o passo 2",
+                  "title": "Who takes ACM-1312?",
+                  "pick": "Daniel, in cycle 22.",
+                  "text": "It is step 2, with no owner.",
+                  "foot": "unblocks: step 2",
                   "refs": "ACM-1312"
                 }
               ]
@@ -1760,7 +1760,7 @@
     },
     "block.timeline": {
       "x-kind": "component",
-      "x-use": "Linha do tempo por data, com marcador 'hoje' recalculado ao abrir. Cards se distribuem sozinhos em 4 faixas; big destaca marcos. ranges desenham períodos (ciclo, projeto). Quadro largo: ~170 px por dia, mínimo 2400.",
+      "x-use": "Timeline by date, with a 'today' marker recalculated on open. Cards spread across 4 bands automatically; big highlights milestones. ranges draw periods (cycle, project). Wide frame: ~170 px per day, minimum 2400.",
       "type": "object",
       "required": [
         "type",
@@ -1823,7 +1823,7 @@
               },
               "label": {
                 "type": "string",
-                "description": "Padrão: 'Ter 01/12'."
+                "description": "Default: 'Tue 01/12'."
               },
               "title": {
                 "$ref": "#/$defs/md"
@@ -1861,14 +1861,14 @@
             {
               "from": "2026-11-23",
               "to": "2026-12-07",
-              "label": "Ciclo 22",
+              "label": "Cycle 22",
               "color": "mint"
             }
           ],
           "events": [
             {
               "date": "2026-12-03",
-              "title": "Ana no cliente",
+              "title": "Ana at the client",
               "owner": "ana",
               "big": true
             }
@@ -1878,7 +1878,7 @@
     },
     "block.actions": {
       "x-kind": "component",
-      "x-use": "Actionables por dono, com checkbox salvo no navegador, prazo e progresso. Um por canvas (alimenta 'Copiar (.md)'). owner 'none' vira a coluna 'Sem dono'. due aceita DD/MM, AAAA-MM-DD ou texto livre ('semana'); deadline=true marca prazo externo.",
+      "x-use": "Actionables by owner, with a checkbox saved in the browser, deadline and progress. One per canvas (feeds 'Copy (.md)'). owner 'none' becomes the 'No owner' column. due accepts DD/MM, YYYY-MM-DD or free text ('week'); deadline=true marks an external deadline.",
       "type": "object",
       "required": [
         "type",
@@ -1894,7 +1894,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Ordem das colunas. Padrão: ordem de aparição."
+          "description": "Order of the columns. Default: order of appearance."
         },
         "note": {
           "$ref": "#/$defs/md"
@@ -1938,14 +1938,14 @@
           "items": [
             {
               "owner": "daniel",
-              "text": "Mandar a fila pro Bruno",
+              "text": "Send the queue to Bruno",
               "due": "01/12",
               "refs": "00:41:18"
             },
             {
               "owner": "none",
-              "text": "Merge plan da story branch",
-              "due": "semana"
+              "text": "Merge plan for the story branch",
+              "due": "week"
             }
           ]
         }
@@ -1953,7 +1953,7 @@
     },
     "block.chart": {
       "x-kind": "component",
-      "x-use": "Gráfico de verdade (ApexCharts, SVG nítido no zoom): tendência no tempo (line/area), comparação com muitos itens ou séries (bar, horizontal, stacked), parte do todo (pie/donut, até 6 fatias), perfil (radar), densidade (heatmap), correlação (scatter), meta atingida (radialBar). Pra 2 a 8 números soltos, bars e stats são mais leves. categories é o eixo x (ou os rótulos da pizza); cada série tem name e data na ordem de categories. y_format usa {v} (ex.: \"{v} ms\", \"R$ {v}\"). annotations marcam metas e eventos. apex é escape pra opções do ApexCharts que o schema não cobre.",
+      "x-use": "Real chart (ApexCharts, sharp SVG on zoom): trend over time (line/area), comparison of many items or series (bar, horizontal, stacked), part of the whole (pie/donut, up to 6 slices), profile (radar), density (heatmap), correlation (scatter), goal reached (radialBar). For 2 to 8 single numbers, bars and stats are lighter. categories is the x axis (or the pie labels); each series has name and data in the order of categories. y_format uses {v} (e.g. \"{v} ms\", \"$ {v}\"). annotations mark goals and events. apex is an escape hatch for ApexCharts options that the schema does not cover.",
       "type": "object",
       "required": [
         "type",
@@ -1988,7 +1988,7 @@
           "type": "integer",
           "minimum": 160,
           "maximum": 900,
-          "description": "Altura em px. Padrão 300."
+          "description": "Height in px. Default 300."
         },
         "categories": {
           "type": "array",
@@ -2075,7 +2075,7 @@
                   "area",
                   "bar"
                 ],
-                "description": "Pra misturar linha e barra no mesmo gráfico."
+                "description": "To mix line and bar in the same chart."
               }
             }
           }
@@ -2088,7 +2088,7 @@
         },
         "y_format": {
           "type": "string",
-          "description": "Formato do valor com {v}. Ex.: \"{v}%\"."
+          "description": "Value format with {v}. E.g. \"{v}%\"."
         },
         "y_min": {
           "type": "number"
@@ -2134,14 +2134,14 @@
         },
         "apex": {
           "type": "object",
-          "description": "Opções do ApexCharts mescladas por cima das geradas. Use pouco."
+          "description": "ApexCharts options merged over the generated ones. Use sparingly."
         }
       },
       "examples": [
         {
           "type": "chart",
           "chart": "line",
-          "title": "Tempo de resposta do checkout",
+          "title": "Checkout response time",
           "categories": [
             "24/11",
             "25/11",
@@ -2177,24 +2177,24 @@
           "annotations": [
             {
               "y": 800,
-              "label": "meta",
+              "label": "goal",
               "color": "mint"
             },
             {
               "x": "26/11",
-              "label": "deploy do cache"
+              "label": "cache deploy"
             }
           ],
-          "note": "O pico do dia 26 é o deploy sem cache.",
+          "note": "The peak on day 26 is the deploy without cache.",
           "refs": "ACM-1290"
         },
         {
           "type": "chart",
           "chart": "donut",
-          "title": "Onde o tempo vai",
+          "title": "Where the time goes",
           "categories": [
-            "Banco",
-            "Rede",
+            "Database",
+            "Network",
             "Render"
           ],
           "series": [
@@ -2213,7 +2213,7 @@
     },
     "block.imageboard": {
       "x-kind": "component",
-      "x-use": "Mural de screenshots e imagens: evidência visual (bug, tela, gráfico de outra ferramenta). Cada imagem tem caption e pode apontar pra um quadro ou item do canvas (points_to.frame ou points_to.anchor, o clique voa até lá) ou pra uma URL (PR, issue, Figma). Clique abre em tela cheia com ← → entre todas as imagens do canvas. No modo leitura vira grade. src vem do canvas_upload_image (URL do WaifuVault); width e height evitam o layout pular.",
+      "x-use": "Image board of screenshots and images: visual evidence (bug, screen, chart from another tool). Each image has a caption and can point to a frame or item of the canvas (points_to.frame or points_to.anchor, a click flies there) or to a URL (PR, issue, Figma). A click opens it full screen with ← → across all the images of the canvas. In reading mode it becomes a grid. src comes from canvas_upload_image (WaifuVault URL); width and height prevent layout shift.",
       "type": "object",
       "required": [
         "type",
@@ -2229,7 +2229,7 @@
             "mural",
             "grid"
           ],
-          "description": "mural: polaroids levemente giradas. grid: grade reta. Padrão mural."
+          "description": "mural: polaroids with a slight rotation. grid: straight grid. Default mural."
         },
         "cols": {
           "type": "integer",
@@ -2259,7 +2259,7 @@
               },
               "alt": {
                 "type": "string",
-                "description": "Texto alternativo. Padrão: caption sem markdown."
+                "description": "Alternative text. Default: caption without markdown."
               },
               "width": {
                 "type": "integer",
@@ -2272,16 +2272,16 @@
               "points_to": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "Um entre frame, anchor e url.",
+                "description": "One of frame, anchor and url.",
                 "properties": {
                   "frame": {
                     "type": "string",
-                    "description": "Id de um quadro deste canvas."
+                    "description": "Id of a frame in this canvas."
                   },
                   "anchor": {
                     "type": "string",
                     "pattern": "^/frames/",
-                    "description": "JSON Pointer de um item deste canvas."
+                    "description": "JSON Pointer of an item in this canvas."
                   },
                   "url": {
                     "type": "string",
@@ -2289,7 +2289,7 @@
                   },
                   "label": {
                     "type": "string",
-                    "description": "Texto do chip. Padrão: título do quadro ou o domínio da URL."
+                    "description": "Chip text. Default: frame title or the URL domain."
                   }
                 }
               },
@@ -2308,19 +2308,19 @@
           "type": "imageboard",
           "items": [
             {
-              "src": "https://waifuvault.moe/f/exemplo/login-quebrado.png",
+              "src": "https://waifuvault.moe/f/example/login-broken.png",
               "width": 1440,
               "height": 900,
-              "caption": "Login quebra com **senha vazia**",
+              "caption": "Login breaks with an **empty password**",
               "points_to": {
                 "frame": "riscos"
               }
             },
             {
-              "src": "https://waifuvault.moe/f/exemplo/checkout.png",
+              "src": "https://waifuvault.moe/f/example/checkout.png",
               "width": 1280,
               "height": 800,
-              "caption": "Erro no checkout com Pix",
+              "caption": "Checkout error with Pix",
               "points_to": {
                 "url": "https://github.com/acme/app/pull/42",
                 "label": "#42"

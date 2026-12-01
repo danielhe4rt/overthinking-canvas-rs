@@ -188,7 +188,7 @@ async fn publishing_from_a_path_creates_the_first_version(app: Application) -> l
     let (result, is_error) = call(
         &app,
         "canvas_publish",
-        json!({ "path": path.to_string_lossy(), "note": "primeira" }),
+        json!({ "path": path.to_string_lossy(), "note": "first" }),
     )
     .await;
 
@@ -199,7 +199,7 @@ async fn publishing_from_a_path_creates_the_first_version(app: Application) -> l
     assert_eq!(result["changes"]["added"][0], "abertura");
     app.assert_database_has(
         "canvas_versions",
-        json!({ "number": 1, "note": "primeira", "author": "agent" }),
+        json!({ "number": 1, "note": "first", "author": "agent" }),
     )
     .await;
 
@@ -219,7 +219,7 @@ async fn an_invalid_document_comes_back_as_a_tool_error(app: Application) {
         result["errors"][0]
             .as_str()
             .unwrap()
-            .contains("type \"banana\" desconhecido. Conhecidos:"),
+            .contains("type \"banana\" unknown. Known:"),
         "{result}"
     );
     app.assert_database_empty("canvases").await;
@@ -230,12 +230,12 @@ async fn a_missing_file_says_so(app: Application) {
     let (result, is_error) = call(
         &app,
         "canvas_validate",
-        json!({ "path": "/tmp/nao/existe/canvas.json" }),
+        json!({ "path": "/tmp/does/not/exist/canvas.json" }),
     )
     .await;
 
     assert!(is_error);
-    assert_eq!(result["error"], "arquivo não existe: /tmp/nao/existe/canvas.json");
+    assert_eq!(result["error"], "file does not exist: /tmp/does/not/exist/canvas.json");
 }
 
 #[laravel::test]
@@ -244,14 +244,14 @@ async fn a_tool_without_its_arguments_explains_what_is_missing(app: Application)
     assert!(is_error);
     assert_eq!(
         result["error"],
-        "mande path (caminho absoluto do canvas.json) ou document"
+        "send path (absolute path of the canvas.json) or document"
     );
 
-    let (result, is_error) = call(&app, "canvas_get", json!({ "slug": "2026-12-01-nada" })).await;
+    let (result, is_error) = call(&app, "canvas_get", json!({ "slug": "2026-12-01-nothing" })).await;
     assert!(is_error);
     assert_eq!(
         result["error"],
-        "o canvas \"2026-12-01-nada\" não existe. Veja canvas_list."
+        "the canvas \"2026-12-01-nothing\" does not exist. See canvas_list."
     );
 }
 
@@ -270,7 +270,7 @@ async fn validating_writes_nothing(app: Application) {
 #[laravel::test]
 async fn a_slug_that_exists_warns_that_publishing_adds_a_version(app: Application) {
     publish(standup()).await;
-    let warning = "o canvas 2026-12-01-standup já existe (v1, \"Stand-up 01/12\"); publicar cria a v2";
+    let warning = "the canvas 2026-12-01-standup already exists (v1, \"Stand-up 01/12\"); publishing creates v2";
 
     let (validated, _) = call(&app, "canvas_validate", json!({ "document": standup() })).await;
     assert_eq!(validated["warnings"], json!([warning]));
@@ -286,7 +286,7 @@ async fn listing_filters_by_text_kind_and_project(app: Application) {
     publish(standup()).await;
     let mut other = standup();
     other["meta"]["slug"] = json!("kickoff");
-    other["meta"]["title"] = json!("Kickoff openi");
+    other["meta"]["title"] = json!("Kickoff Acme");
     other["meta"]["kind"] = json!("kickoff");
     publish(other).await;
 
@@ -335,7 +335,7 @@ async fn getting_a_version_writes_a_draft_with_the_redacted_transcript(app: Appl
         json!({ "file": "sources/transcript.json", "format": "json" })
     );
     let transcript = std::fs::read_to_string(&transcript_file).unwrap();
-    assert!(transcript.contains("[saudações e conversa pessoal omitidas]"));
+    assert!(transcript.contains("[greetings and personal chat omitted]"));
     assert!(!transcript.contains("vitamin"));
 
     let (validated, _) = call(
@@ -370,14 +370,14 @@ async fn getting_without_write_to_returns_the_document(app: Application) {
     assert!(is_error);
     assert_eq!(
         missing["error"],
-        "a v4 não existe em 2026-12-01-standup (a última é a v1)"
+        "v4 does not exist in 2026-12-01-standup (the latest is v1)"
     );
 }
 
 #[laravel::test]
 async fn answering_a_question_marks_it_answered(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    let question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "por que ficou sem dono?", None).await?;
+    let question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "why does it have no owner?", None).await?;
 
     let (open, _) = call(&app, "canvas_questions", json!({})).await;
     assert_eq!(open.as_array().unwrap().len(), 1);
@@ -386,7 +386,7 @@ async fn answering_a_question_marks_it_answered(app: Application) -> laravel::Re
     assert_eq!(open[0]["canvas_title"], "Stand-up 01/12");
     assert_eq!(open[0]["anchor"], ACTION_ANCHOR);
     assert_eq!(open[0]["frame_id"], "acoes");
-    assert_eq!(open[0]["label"], "Merge plan da story branch");
+    assert_eq!(open[0]["label"], "Merge plan of the story branch");
     assert_eq!(open[0]["item"], standup()["frames"][5]["body"][0]["items"][2]);
     assert_eq!(open[0]["located_in_latest"], true);
     assert_eq!(open[0]["latest_version"], 1);
@@ -399,7 +399,7 @@ async fn answering_a_question_marks_it_answered(app: Application) -> laravel::Re
     let (answered, is_error) = call(
         &app,
         "canvas_answer",
-        json!({ "question_id": question.id, "body": "Ninguém assumiu no stand-up.", "version": 1 }),
+        json!({ "question_id": question.id, "body": "Nobody took it in the stand-up.", "version": 1 }),
     )
     .await;
     assert!(!is_error, "{answered}");
@@ -411,13 +411,16 @@ async fn answering_a_question_marks_it_answered(app: Application) -> laravel::Re
     let reply = Reply::first_where(Reply::question_id.eq(question.id))
         .await?
         .expect("the reply is stored");
-    assert_eq!(reply.body, "Ninguém assumiu no stand-up.");
+    assert_eq!(reply.body, "Nobody took it in the stand-up.");
     assert_eq!(reply.version_number, Some(1));
 
     let (still_open, _) = call(&app, "canvas_questions", json!({ "slug": "2026-12-01-standup" })).await;
     assert_eq!(still_open, json!([]));
     let (answered_list, _) = call(&app, "canvas_questions", json!({ "status": "answered" })).await;
-    assert_eq!(answered_list[0]["replies"][0]["body"], "Ninguém assumiu no stand-up.");
+    assert_eq!(
+        answered_list[0]["replies"][0]["body"],
+        "Nobody took it in the stand-up."
+    );
 
     Ok(())
 }
@@ -429,11 +432,11 @@ async fn an_answer_to_a_missing_question_or_with_an_empty_body_is_refused(app: A
     let (missing, is_error) = call(
         &app,
         "canvas_answer",
-        json!({ "question_id": question.id + 1000, "body": "oi" }),
+        json!({ "question_id": question.id + 1000, "body": "hi" }),
     )
     .await;
     assert!(is_error);
-    assert!(missing["error"].as_str().unwrap().contains("não existe"));
+    assert!(missing["error"].as_str().unwrap().contains("does not exist"));
 
     let (empty, is_error) = call(
         &app,
@@ -442,16 +445,16 @@ async fn an_answer_to_a_missing_question_or_with_an_empty_body_is_refused(app: A
     )
     .await;
     assert!(is_error);
-    assert_eq!(empty["error"], "falta o campo body");
+    assert_eq!(empty["error"], "missing field body");
 
     let (wrong_version, is_error) = call(
         &app,
         "canvas_answer",
-        json!({ "question_id": question.id, "body": "oi", "version": 9 }),
+        json!({ "question_id": question.id, "body": "hi", "version": 9 }),
     )
     .await;
     assert!(is_error);
-    assert_eq!(wrong_version["error"], "A v9 não existe neste canvas.");
+    assert_eq!(wrong_version["error"], "v9 does not exist in this canvas.");
     app.assert_database_empty("replies").await;
 
     Ok(())
@@ -505,7 +508,7 @@ async fn the_catalog_details_the_blocks_asked_for(app: Application) {
         unknown["error"]
             .as_str()
             .unwrap()
-            .starts_with("bloco \"banana\" não existe. Conhecidos: kicker")
+            .starts_with("block \"banana\" does not exist. Known: kicker")
     );
 }
 
@@ -543,7 +546,7 @@ async fn exporting_without_a_build_explains_itself(app: Application) {
     let (result, is_error) = call(&app, "canvas_export", json!({ "slug": "2026-12-01-standup" })).await;
 
     assert!(is_error);
-    assert_eq!(result["error"], "Rode `npm run build`.");
+    assert_eq!(result["error"], "Run `npm run build`.");
 }
 
 #[laravel::test(app = app_with_build)]

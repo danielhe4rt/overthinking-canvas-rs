@@ -11,14 +11,14 @@ use crate::models::Author;
 pub async fn upload(arguments: &Arguments) -> ToolResult {
     let path = absolute_path("path", &arguments.required_string("path")?)?;
     let Ok(metadata) = tokio::fs::metadata(&path).await else {
-        return Err(ToolFailure::refuse(format!("arquivo não existe: {}", path.display())));
+        return Err(ToolFailure::refuse(format!("file does not exist: {}", path.display())));
     };
     if !metadata.is_file() {
-        return Err(ToolFailure::refuse(format!("não é um arquivo: {}", path.display())));
+        return Err(ToolFailure::refuse(format!("not a file: {}", path.display())));
     }
     if metadata.len() > MAX_IMAGE_BYTES as u64 {
         return Err(ToolFailure::refuse(format!(
-            "a imagem passa de 20 MB: {}",
+            "the image is larger than 20 MB: {}",
             path.display()
         )));
     }

@@ -13,7 +13,7 @@ declare global {
 
 function readPayload(): CanvasPayload {
     const source = document.getElementById('canvas-payload');
-    if (!source?.textContent) throw new Error('falta o <script id="canvas-payload">');
+    if (!source?.textContent) throw new Error('missing <script id="canvas-payload">');
     return JSON.parse(source.textContent) as CanvasPayload;
 }
 
@@ -31,7 +31,7 @@ function showError(error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     const box = document.createElement('pre');
     box.className = 'oc-error';
-    box.textContent = `O canvas não abriu.\n\n${message}`;
+    box.textContent = `The canvas did not open.\n\n${message}`;
     document.body.prepend(box);
     document.documentElement.dataset.error = message;
 }

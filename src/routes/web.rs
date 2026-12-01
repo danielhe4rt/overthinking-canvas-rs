@@ -17,7 +17,7 @@ pub fn routes(route: &mut Router) {
         .post("/c/{canvas}/images", canvas_images::store)
         .middleware(canvas_images::UPLOAD_LIMIT);
 
-    route.get("/perguntas", questions::index);
+    route.get("/questions", questions::index);
     route.post("/questions/{question}/replies", question_replies::store);
     route.post("/questions/{question}/resolution", question_resolutions::store);
     route.delete("/questions/{question}/resolution", question_resolutions::destroy);

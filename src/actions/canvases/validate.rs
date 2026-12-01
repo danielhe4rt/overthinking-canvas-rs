@@ -41,9 +41,9 @@ impl Draft {
         let path = path.as_ref();
         let raw = tokio::fs::read_to_string(path)
             .await
-            .map_err(|error| DocumentError::invalid(format!("não consegui ler {}: {error}", path.display())))?;
+            .map_err(|error| DocumentError::invalid(format!("could not read {}: {error}", path.display())))?;
         let document = serde_json::from_str(&raw)
-            .map_err(|error| DocumentError::invalid(format!("{}: JSON inválido: {error}", path.display())))?;
+            .map_err(|error| DocumentError::invalid(format!("{}: invalid JSON: {error}", path.display())))?;
 
         Ok(Self {
             document,
@@ -56,8 +56,8 @@ impl Draft {
 /// Why a draft didn't become a version.
 #[derive(Debug, thiserror::Error)]
 pub enum DocumentError {
-    /// The document was refused. Each entry is a readable reason, in pt-BR, that names the field.
-    #[error("documento recusado: {}", .0.join("; "))]
+    /// The document was refused. Each entry is a readable reason that names the field.
+    #[error("document refused: {}", .0.join("; "))]
     Invalid(Vec<String>),
     /// Something outside the document failed, such as the database.
     #[error("{0}")]

@@ -68,7 +68,7 @@ pub async fn answer(arguments: &Arguments) -> ToolResult {
 
     let mut question = Question::first_where(Question::id.eq(id))
         .await?
-        .ok_or_else(|| ToolFailure::refuse(format!("a pergunta {id} não existe. Veja canvas_questions.")))?;
+        .ok_or_else(|| ToolFailure::refuse(format!("question {id} does not exist. See canvas_questions.")))?;
 
     let reply = canvases::reply(&mut question, Author::Agent, &body, version)
         .await
@@ -88,7 +88,7 @@ fn status_filter(arguments: &Arguments) -> Result<Option<QuestionStatus>, ToolFa
         "resolved" => Ok(Some(QuestionStatus::Resolved)),
         "all" => Ok(None),
         other => Err(ToolFailure::refuse(format!(
-            "status \"{other}\" não existe. Use open, answered, resolved ou all."
+            "status \"{other}\" does not exist. Use open, answered, resolved or all."
         ))),
     }
 }

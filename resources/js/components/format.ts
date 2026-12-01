@@ -1,6 +1,6 @@
-const relative = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+const relative = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
 
-const absolute = new Intl.DateTimeFormat('pt-BR', {
+const absolute = new Intl.DateTimeFormat('en-US', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -21,7 +21,7 @@ const steps: [Intl.RelativeTimeFormatUnit, number][] = [
 export function formatDay(date: string): string {
     const [year, month, day] = date.slice(0, 10).split('-');
 
-    return day && month && year ? `${day}/${month}/${year}` : date;
+    return day && month && year ? `${month}/${day}/${year}` : date;
 }
 
 export function parseTimestamp(value: string): Date {
@@ -47,7 +47,7 @@ export function timeAgo(value: string, now: number = Date.now()): string {
     let amount = (date.getTime() - now) / 1000;
 
     if (Math.abs(amount) < 45) {
-        return 'agora';
+        return 'now';
     }
 
     for (const [unit, size] of steps) {

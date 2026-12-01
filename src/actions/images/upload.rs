@@ -20,10 +20,10 @@ pub struct Uploaded {
 /// Why an image didn't get a URL.
 #[derive(Debug, thiserror::Error)]
 pub enum UploadError {
-    /// The file isn't an image the canvas takes. The reason is readable, in pt-BR.
+    /// The file isn't an image the canvas takes. The reason is readable.
     #[error("{0}")]
     Refused(String),
-    /// WaifuVault didn't take the file. The reason is readable, in pt-BR.
+    /// WaifuVault didn't take the file. The reason is readable.
     #[error("{0}")]
     Vault(String),
     /// Something outside the file failed, such as the database.
@@ -48,7 +48,7 @@ impl From<laravel::Error> for UploadError {
 pub async fn upload(bytes: Vec<u8>, filename: &str, author: Author) -> Result<Uploaded, UploadError> {
     let format = Format::sniff(&bytes)?;
     let dimensions = imagesize::blob_size(&bytes)
-        .map_err(|_| UploadError::Refused("não consegui ler a largura e a altura da imagem".to_owned()))?;
+        .map_err(|_| UploadError::Refused("could not read the width and height of the image".to_owned()))?;
     let sha256 = hex::encode(Sha256::digest(&bytes));
 
     if let Some(image) = Image::first_where(Image::sha256.eq(&sha256)).await? {
@@ -84,10 +84,10 @@ struct Format {
 impl Format {
     fn sniff(bytes: &[u8]) -> Result<Self, UploadError> {
         if bytes.is_empty() {
-            return Err(UploadError::Refused("o arquivo está vazio".to_owned()));
+            return Err(UploadError::Refused("the file is empty".to_owned()));
         }
         if bytes.len() > MAX_IMAGE_BYTES {
-            return Err(UploadError::Refused("a imagem passa de 20 MB".to_owned()));
+            return Err(UploadError::Refused("the image is larger than 20 MB".to_owned()));
         }
 
         let (mime, extension) = match imagesize::image_type(bytes) {
@@ -97,7 +97,7 @@ impl Format {
             Ok(ImageType::Webp) => ("image/webp", "webp"),
             _ => {
                 return Err(UploadError::Refused(
-                    "o arquivo não é uma imagem png, jpeg, gif ou webp".to_owned(),
+                    "the file is not a png, jpeg, gif or webp image".to_owned(),
                 ));
             }
         };
@@ -106,7 +106,7 @@ impl Format {
     }
 }
 
-/// The last segment of the name the client gave, without control characters, or `imagem.<ext>`.
+/// The last segment of the name the client gave, without control characters, or `image.<ext>`.
 fn clean_filename(filename: &str, format: Format) -> String {
     let last_segment = filename.rsplit(['/', '\\']).next().unwrap_or_default();
     let cleaned: String = last_segment
@@ -117,7 +117,7 @@ fn clean_filename(filename: &str, format: Format) -> String {
     let cleaned = cleaned.trim();
 
     match cleaned.is_empty() {
-        true => format!("imagem.{}", format.extension),
+        true => format!("image.{}", format.extension),
         false => cleaned.to_owned(),
     }
 }

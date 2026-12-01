@@ -42,7 +42,7 @@ function compilePatterns(document: CanvasDocument, warn: (message: string) => vo
         try {
             return [{ ...pattern, regex: new RegExp(`^(?:${pattern.match})$`) }];
         } catch {
-            warn(`refs.patterns: regex inválida "${pattern.match}"`);
+            warn(`refs.patterns: invalid regex "${pattern.match}"`);
             return [];
         }
     });
@@ -80,21 +80,21 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
     const framesHtml = document.frames.map((frame, i) => renderFrame(frame, i, ctx)).join('\n');
     [...ctx.owners]
         .filter((owner) => owner !== 'none' && !people[owner])
-        .forEach((owner) => warn(`owner "${owner}" não existe em people`));
-    const dashes = (JSON.stringify(document).match(/—/g) ?? []).length;
-    if (dashes) warn(`${dashes} travessão(ões) "—" no texto: reescreva sem (WRITING.md)`);
+        .forEach((owner) => warn(`owner "${owner}" does not exist in people`));
+    const dashes = (JSON.stringify(document).match(/\u2014/g) ?? []).length;
+    if (dashes) warn(`${dashes} em dash(es) "\u2014" in the text: rewrite without them`);
     if ((framesJson.match(/"type":"actions"/g) ?? []).length > 1) {
-        warn('mais de um bloco actions: o progresso e o Copiar (.md) assumem um só');
+        warn('more than one actions block: the progress bar and Copy (.md) expect only one');
     }
 
     const meta = document.meta;
-    const dateBr = `${meta.date.slice(8, 10)}/${meta.date.slice(5, 7)}/${meta.date.slice(0, 4)}`;
+    const displayDate = `${meta.date.slice(5, 7)}/${meta.date.slice(8, 10)}/${meta.date.slice(0, 4)}`;
     const ui = uiHtml({
         brand: meta.brand ?? meta.title,
-        brandSmall: meta.brand_small ?? dateBr,
+        brandSmall: meta.brand_small ?? displayDate,
         brandColors: (meta.brand_colors ?? []).map((c) => color(c, people)),
         hasTranscript: Boolean(transcript),
-        transcriptNote: document.sources?.transcript?.note ?? 'Transcript automático, sem correções.',
+        transcriptNote: document.sources?.transcript?.note ?? 'Automatic transcript, not corrected.',
     });
 
     const data: CanvasData = {

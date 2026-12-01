@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Compila o overthinking-canvas e instala o serviço systemd do usuário.
-# Rode de novo depois de mudar o código: recompila e reinicia o serviço.
+# Builds overthinking-canvas and installs the systemd user service.
+# Run it again after you change the code: it rebuilds and restarts the service.
 #
-# Uso: scripts/install.sh [--dry-run]
-#   --dry-run  mostra o que faria (comandos e a unit) sem executar nada.
+# Usage: scripts/install.sh [--dry-run]
+#   --dry-run  shows what it would do (commands and the unit) and runs nothing.
 set -euo pipefail
 
 SERVICE="overthinking-canvas"
@@ -19,11 +19,11 @@ DRY_RUN=false
 case "${1:-}" in
   --dry-run) DRY_RUN=true ;;
   "") ;;
-  *) echo "uso: $0 [--dry-run]" >&2; exit 2 ;;
+  *) echo "usage: $0 [--dry-run]" >&2; exit 2 ;;
 esac
 
 say() { printf '==> %s\n' "$*"; }
-fail() { printf 'erro: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 run() {
   if $DRY_RUN; then
@@ -36,7 +36,7 @@ run() {
 unit() {
   cat <<UNIT
 [Unit]
-Description=overthinking-canvas: canvases infinitos e MCP local
+Description=overthinking-canvas: infinite canvases and local MCP
 After=network.target
 
 [Service]
@@ -55,37 +55,37 @@ UNIT
 }
 
 check_requirements() {
-  command -v cargo >/dev/null || fail "cargo não encontrado. Instale o Rust (rustup)."
-  command -v npm >/dev/null || fail "npm não encontrado. Instale o Node."
-  command -v systemctl >/dev/null || fail "systemctl não encontrado: o serviço precisa do systemd."
-  command -v curl >/dev/null || fail "curl não encontrado."
-  [[ -x "$CHROMIUM" ]] || fail "Chromium não encontrado em $CHROMIUM. Instale ou defina CHROMIUM_PATH."
+  command -v cargo >/dev/null || fail "cargo not found. Install Rust (rustup)."
+  command -v npm >/dev/null || fail "npm not found. Install Node."
+  command -v systemctl >/dev/null || fail "systemctl not found: the service needs systemd."
+  command -v curl >/dev/null || fail "curl not found."
+  [[ -x "$CHROMIUM" ]] || fail "Chromium not found at $CHROMIUM. Install it or set CHROMIUM_PATH."
 }
 
 build() {
-  say "Compilando o front (npm run build)"
+  say "Building the frontend (npm run build)"
   if [[ ! -d "$PROJECT_DIR/node_modules" ]]; then
     run npm --prefix "$PROJECT_DIR" ci
   fi
   run npm --prefix "$PROJECT_DIR" run build
 
-  say "Compilando o binário (cargo build --release)"
+  say "Building the binary (cargo build --release)"
   if $DRY_RUN; then
     printf '+ cargo build --release --manifest-path %s/Cargo.toml\n' "$PROJECT_DIR"
-    printf '+ install -Dm755 <binário de release> %s\n' "$BIN"
+    printf '+ install -Dm755 <release binary> %s\n' "$BIN"
     return
   fi
 
   local built
   built="$(cargo build --release --manifest-path "$PROJECT_DIR/Cargo.toml" --message-format=json-render-diagnostics \
     | grep -o "\"executable\":\"[^\"]*/$SERVICE\"" | tail -n1 | cut -d'"' -f4)"
-  [[ -n "$built" && -x "$built" ]] || fail "não achei o binário de release depois do cargo build."
+  [[ -n "$built" && -x "$built" ]] || fail "release binary not found after cargo build."
   install -Dm755 "$built" "$BIN"
-  say "Binário em $BIN"
+  say "Binary at $BIN"
 }
 
 prepare_storage() {
-  say "Preparando .env e o banco SQLite"
+  say "Preparing .env and the SQLite database"
   run mkdir -p "$PROJECT_DIR/storage/app"
   run touch "$PROJECT_DIR/storage/app/database.sqlite"
 
@@ -101,7 +101,7 @@ install_unit() {
   local existed=false
   [[ -f "$UNIT_FILE" ]] && existed=true
 
-  say "Escrevendo $UNIT_FILE"
+  say "Writing $UNIT_FILE"
   if $DRY_RUN; then
     unit
   else
@@ -111,31 +111,31 @@ install_unit() {
 
   run systemctl --user daemon-reload
   if $existed; then
-    say "Reiniciando o serviço"
+    say "Restarting the service"
     run systemctl --user enable "$SERVICE.service"
     run systemctl --user restart "$SERVICE.service"
   else
-    say "Habilitando e subindo o serviço"
+    say "Enabling and starting the service"
     run systemctl --user enable --now "$SERVICE.service"
   fi
 }
 
 wait_until_up() {
-  say "Esperando $URL/up responder"
+  say "Waiting for $URL/up to respond"
   if $DRY_RUN; then
-    printf '+ curl %s/up (até 30 s)\n' "$URL"
+    printf '+ curl %s/up (up to 30 s)\n' "$URL"
     return
   fi
 
   for _ in $(seq 1 30); do
     if [[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/up")" == "200" ]]; then
-      say "No ar em $URL"
+      say "Up at $URL"
       return
     fi
     sleep 1
   done
 
-  fail "o serviço não respondeu em 30 s. Veja: journalctl --user -u $SERVICE -n 50"
+  fail "the service did not respond in 30 s. See: journalctl --user -u $SERVICE -n 50"
 }
 
 check_requirements
@@ -146,7 +146,7 @@ wait_until_up
 
 cat <<DONE
 
-Pronto. Pra registrar o MCP no Claude Code, rode uma vez:
+Done. To register the MCP in Claude Code, run once:
 
   claude mcp add --transport http --scope user $SERVICE $URL/api/mcp
 

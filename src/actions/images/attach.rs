@@ -6,8 +6,8 @@ use crate::models::{Author, Canvas, CanvasVersion, Image};
 use crate::support::canvas::{Anchor, TranscriptBlock, frame_ids, imageboards, is_block, plain_text, truncate};
 
 const NOTE_LIMIT: usize = 60;
-const BOARD_FRAME_ID: &str = "imagens";
-const BOARD_FRAME_TITLE: &str = "Imagens";
+const BOARD_FRAME_ID: &str = "images";
+const BOARD_FRAME_TITLE: &str = "Images";
 
 /// The item an image becomes in an `imageboard`: `src`, `width`, `height`, `caption`, and
 /// `points_to` when it has one.
@@ -25,9 +25,9 @@ pub fn board_item(image: &Image, caption: &str, points_to: Option<Value>) -> Val
     item
 }
 
-/// Publishes a new version, from the latest one, with the item at the end of a mural. The mural
-/// is the `imageboard` at `target` when that anchor, taken on `base_version`, is located on the
-/// latest version; else the first `imageboard` of the canvas; else a new frame `imagens` with one.
+/// Publishes a new version, from the latest one, with the item at the end of an image board. The
+/// board is the `imageboard` at `target` when that anchor, taken on `base_version`, is located on the
+/// latest version; else the first `imageboard` of the canvas; else a new frame `images` with one.
 pub async fn attach(
     canvas: &Canvas,
     base_version: &CanvasVersion,
@@ -41,7 +41,7 @@ pub async fn attach(
         .await?
         .or_abort(404)?;
     let caption = item.get("caption").and_then(Value::as_str).unwrap_or_default();
-    let note = format!("imagem: {}", truncate(&plain_text(caption), NOTE_LIMIT));
+    let note = format!("image: {}", truncate(&plain_text(caption), NOTE_LIMIT));
 
     let mut document = latest.document.clone();
     let board = targeted_board(&document, &base_version.document, target)
@@ -78,7 +78,7 @@ fn push_item(document: &mut Value, board: &str, item: Value) {
     }
 }
 
-/// Adds the frame `imagens` (or `imagens-2`, ...) with a mural holding the item, on a new layout
+/// Adds the frame `images` (or `images-2`, ...) with an image board holding the item, on a new layout
 /// row when the canvas has rows.
 fn add_board_frame(document: &mut Value, item: Value) {
     let taken = frame_ids(document);

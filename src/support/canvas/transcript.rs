@@ -10,7 +10,7 @@ use serde_json::Value;
 static TIMESTAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d\d:\d\d:\d\d$").expect("valid regex"));
 static SPEAKER_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([^:]{2,60}):\s(.*)$").expect("valid regex"));
 
-const DEFAULT_REDACT_NOTE: &str = "[trecho omitido]";
+const DEFAULT_REDACT_NOTE: &str = "[passage omitted]";
 
 /// One timestamped stretch of a transcript. Each line is `[speaker, text]`, where the speaker is
 /// a person id when an alias matched, and empty for a redaction note.
@@ -40,7 +40,7 @@ impl Transcript {
             None if Path::new(file).is_absolute() => file.into(),
             None => {
                 return Err(format!(
-                    "sources.transcript.file: \"{file}\" é relativo e o documento veio sem base_dir"
+                    "sources.transcript.file: \"{file}\" is relative and the document came without base_dir"
                 ));
             }
         };
@@ -48,8 +48,8 @@ impl Transcript {
         let raw = tokio::fs::read_to_string(&path)
             .await
             .map_err(|error| match error.kind() {
-                ErrorKind::NotFound => format!("sources.transcript.file não existe: {}", path.display()),
-                _ => format!("sources.transcript.file: não consegui ler {}: {error}", path.display()),
+                ErrorKind::NotFound => format!("sources.transcript.file does not exist: {}", path.display()),
+                _ => format!("sources.transcript.file: could not read {}: {error}", path.display()),
             })?;
 
         let is_json = source.get("format").and_then(Value::as_str) == Some("json");
@@ -102,7 +102,7 @@ pub fn parse_meet(raw: &str, aliases: &HashMap<String, String>) -> Vec<Transcrip
 
 fn parse_json(raw: &str, aliases: &HashMap<String, String>) -> Result<Vec<TranscriptBlock>, String> {
     let mut blocks: Vec<TranscriptBlock> = serde_json::from_str(raw).map_err(|error| {
-        format!("sources.transcript.file: JSON fora do formato [{{t, lines: [[quem, fala]]}}]: {error}")
+        format!("sources.transcript.file: JSON not in the format [{{t, lines: [[speaker, text]]}}]: {error}")
     })?;
 
     for (speaker, _) in blocks.iter_mut().flat_map(|block| block.lines.iter_mut()) {
@@ -140,7 +140,7 @@ fn redact(blocks: &mut [TranscriptBlock], rules: Option<&Value>) -> Vec<String> 
         });
 
         if !redacted {
-            warnings.push(format!("redact: não achei \"{from}\" … \"{to}\" num mesmo bloco"));
+            warnings.push(format!("redact: did not find \"{from}\" … \"{to}\" in the same block"));
         }
     }
 

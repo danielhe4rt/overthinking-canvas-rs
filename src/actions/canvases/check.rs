@@ -96,11 +96,11 @@ pub async fn check(canvas: &mut Canvas, version: &CanvasVersion, frames: bool) -
         if let Some(failure) = &capture.failure {
             problems.push(format!("{}: {failure}", shot.name));
         } else if is_missing {
-            problems.push(format!("{}: o Chromium não gerou o screenshot", shot.name));
+            problems.push(format!("{}: Chromium did not produce the screenshot", shot.name));
         }
     }
     dedup(&mut js_errors);
-    problems.extend(js_errors.into_iter().map(|error| format!("erro de JS: {error}")));
+    problems.extend(js_errors.into_iter().map(|error| format!("JS error: {error}")));
 
     let mut warnings = Vec::new();
     if let Some((_, report)) = &report {
@@ -157,7 +157,7 @@ pub async fn refresh_thumbnail(slug: &str) -> laravel::Result<()> {
     let target = with_hash(&view_url(&canvas, &version), Some("thumb"));
     let capture = chromium(&target, THUMB, Output::Screenshot(&file)).await;
     if let Some(failure) = capture.failure {
-        return Err(laravel::Error::msg(format!("thumbnail de {slug}: {failure}")));
+        return Err(laravel::Error::msg(format!("thumbnail of {slug}: {failure}")));
     }
 
     store_thumbnail(&mut canvas, &file).await
@@ -263,7 +263,7 @@ async fn chromium(url: &str, viewport: Viewport, output: Output<'_>) -> Capture 
         Ok(result) => result,
         Err(error) => {
             return Capture {
-                failure: Some(format!("não consegui rodar o Chromium ({chromium}): {error}")),
+                failure: Some(format!("could not run Chromium ({chromium}): {error}")),
                 ..Capture::default()
             };
         }
@@ -277,7 +277,7 @@ async fn chromium(url: &str, viewport: Viewport, output: Output<'_>) -> Capture 
             .find(|line| !line.trim().is_empty())
             .unwrap_or_default();
         format!(
-            "o Chromium saiu com código {}: {last_line}",
+            "Chromium exited with code {}: {last_line}",
             result
                 .exit_code()
                 .map_or_else(|| "?".to_owned(), |code| code.to_string())
@@ -295,23 +295,24 @@ async fn chromium(url: &str, viewport: Viewport, output: Output<'_>) -> Capture 
 /// it isn't there or the engine says it failed to open.
 fn read_report(measurement: &Capture, problems: &mut Vec<String>) -> Option<(Value, Report)> {
     if let Some(failure) = &measurement.failure {
-        problems.push(format!("medição: {failure}"));
+        problems.push(format!("measurement: {failure}"));
     }
     if let Some(error) = html_attribute(&measurement.output, "data-error") {
-        problems.push(format!("o canvas não abriu: {error}"));
+        problems.push(format!("the canvas did not open: {error}"));
     }
 
     let Some(raw) = html_attribute(&measurement.output, "data-report") else {
-        problems.push("o motor não gravou o relatório (data-report): o canvas não terminou de abrir".to_owned());
+        problems
+            .push("the engine did not write the report (data-report): the canvas did not finish opening".to_owned());
         return None;
     };
     let Ok(value) = serde_json::from_str::<Value>(&raw) else {
-        problems.push("o relatório do motor (data-report) não é JSON".to_owned());
+        problems.push("the engine report (data-report) is not JSON".to_owned());
         return None;
     };
     let report: Report = serde_json::from_value(value.clone()).unwrap_or_default();
     if !report.booted {
-        problems.push("o motor não terminou de abrir (booted = false)".to_owned());
+        problems.push("the engine did not finish opening (booted = false)".to_owned());
     }
 
     Some((value, report))
@@ -324,7 +325,7 @@ fn layout_problems(report: &Report) -> Vec<String> {
         && zoom < MIN_OVERVIEW_ZOOM
     {
         problems.push(format!(
-            "zoom da visão geral {zoom} abaixo de {MIN_OVERVIEW_ZOOM}: os quadros ficam pequenos demais; use linhas mais largas e de altura parecida (layout.rows)"
+            "overview zoom {zoom} below {MIN_OVERVIEW_ZOOM}: the frames are too small; use wider rows of similar height (layout.rows)"
         ));
     }
 
@@ -332,24 +333,24 @@ fn layout_problems(report: &Report) -> Vec<String> {
         && !(MIN_ASPECT..=MAX_ASPECT).contains(&aspect)
     {
         problems.push(format!(
-            "proporção do conjunto {aspect} fora de {MIN_ASPECT} a {MAX_ASPECT}: redistribua os quadros entre as linhas"
+            "overall aspect ratio {aspect} outside {MIN_ASPECT} to {MAX_ASPECT}: move frames between the rows"
         ));
     }
 
     for (first, second) in &report.overlaps {
-        problems.push(format!("quadros sobrepostos: {first} e {second}"));
+        problems.push(format!("overlapping frames: {first} and {second}"));
     }
 
     for overflow in &report.overflow {
         problems.push(format!(
-            "conteúdo vaza no quadro {} ({}): largura {} cabe em {}",
+            "content overflows in frame {} ({}): width {} fits in {}",
             overflow.frame, overflow.anchor, overflow.scroll, overflow.client
         ));
     }
 
     for cut in &report.cut_labels {
         problems.push(format!(
-            "rótulo de link \"{}\" ({} → {}) fica embaixo do quadro {}: encurte o rótulo ou aproxime os quadros",
+            "link label \"{}\" ({} → {}) sits under frame {}: shorten the label or move the frames closer",
             cut.label, cut.from, cut.to, cut.frame
         ));
     }

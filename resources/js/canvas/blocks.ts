@@ -55,18 +55,18 @@ export const PALETTE: Record<string, string> = {
     brown: '#8a5a2b',
 };
 export const NONE_OWNER: ResolvedPerson = {
-    name: 'Sem dono',
-    full: 'Sem dono',
+    name: 'No owner',
+    full: 'No owner',
     color: '#8b847a',
     initials: '?',
-    role: 'precisa de alguém',
+    role: 'needs someone',
 };
 const STICKY_BG: Record<string, string> = { yellow: '#fff1a8', pink: '#ffd6e0', blue: '#d5e6ff', green: '#d6f5e3' };
 const STICKY_CYCLE = ['yellow', 'pink', 'blue', 'green'];
 const ROTATIONS = [-1.6, 1.2, -0.8, 1.6, 0.6, -1.3, 1, -0.5, 1.4, -1, 0.8, -1.5, 1.1];
 const FUNNEL_COLORS = ['#2a3f78', '#3567d6', '#1f8f9a', '#2fae7c', '#127150', '#0d5a40'];
-const LEVELS: Record<string, string> = { high: 'alto', medium: 'médio', low: 'baixo', ok: 'ok', info: 'novo' };
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const LEVELS: Record<string, string> = { high: 'high', medium: 'medium', low: 'low', ok: 'ok', info: 'new' };
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ISSUE_LIKE = /^(?:[A-Z][A-Z0-9]*-\d+|#\d+)$/;
 
 export interface RenderContext {
@@ -131,9 +131,9 @@ function refAnchor(ref: string | RefLink, ctx: RenderContext): string {
     }
     if (/^\d\d:\d\d:\d\d$/.test(ref)) {
         if (!ctx.transcript) return `<span class="anc doc">${esc(ref)}</span>`;
-        if (!ctx.transcriptTimes.has(ref)) ctx.warn(`timestamp ${ref} não existe no transcript`);
+        if (!ctx.transcriptTimes.has(ref)) ctx.warn(`timestamp ${ref} does not exist in the transcript`);
         const shown = ref.startsWith('00:') ? ref.slice(3) : ref;
-        return `<button class="anc ts" data-ts="${ref}" title="Abrir o transcript">${shown}</button>`;
+        return `<button class="anc ts" data-ts="${ref}" title="Open the transcript">${shown}</button>`;
     }
     if (/^https?:\/\//.test(ref)) {
         const shown = ref.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -147,7 +147,8 @@ function refAnchor(ref: string | RefLink, ctx: RenderContext): string {
             return `<a class="anc ${pattern.kind ?? 'link'}" href="${esc(url)}" target="_blank" rel="noopener">${esc(ref)}</a>`;
         }
     }
-    if (ISSUE_LIKE.test(ref)) ctx.warn(`ref "${ref}" sem padrão em refs.patterns: vira etiqueta sem link`);
+    if (ISSUE_LIKE.test(ref))
+        ctx.warn(`ref "${ref}" has no pattern in refs.patterns: it becomes a label without a link`);
     return `<span class="anc doc">${esc(ref)}</span>`;
 }
 
@@ -268,12 +269,12 @@ const table: Renderer<TableBlock> = (b, ctx, p) => {
 
 const svg: Renderer<SvgBlock> = (b, ctx, p) => {
     if (/<script|<foreignObject|\son\w+=/i.test(b.svg))
-        ctx.warn('svg com script, foreignObject ou handler on*: remova');
+        ctx.warn('svg with script, foreignObject, or on* handler: remove it');
     return `<figure class="dg"${root(p, 'svg')}>${b.svg}${b.caption ? `<figcaption>${md(b.caption)}</figcaption>` : ''}</figure>`;
 };
 
 const html: Renderer<HtmlBlock> = (b, ctx, p) => {
-    ctx.warn(`bloco html cru em "${ctx.frame.id}": vire um bloco do schema se o padrão se repetir`);
+    ctx.warn(`raw html block in "${ctx.frame.id}": make it a schema block if the pattern repeats`);
     return `<div class="raw"${root(p, 'html')}>${b.html}</div>`;
 };
 
@@ -293,12 +294,12 @@ const KBD = /\b(Ctrl|T|F|\d\d:\d\d)\b(?= )/g;
 
 const hero: Renderer<HeroBlock> = (b, ctx, p) => {
     const tips = [
-        'Arraste o fundo pra navegar',
-        'Ctrl + roda ou pinça pra zoom',
-        'T apresenta',
-        'F visão geral',
-        ctx.transcript ? 'clique num horário pra ler o trecho do transcript' : '',
-        ctx.hasActions ? 'os checkboxes ficam salvos neste navegador' : '',
+        'Drag the background to pan',
+        'Ctrl + wheel or pinch to zoom',
+        'T to present',
+        'F for overview',
+        ctx.transcript ? 'click a timestamp to read that part of the transcript' : '',
+        ctx.hasActions ? 'checkboxes are saved in this browser' : '',
     ].filter((t) => Boolean(t));
     const howto =
         b.howto === false
@@ -320,7 +321,7 @@ const people: Renderer<PeopleBlock> = (b, ctx, p) =>
     `<div class="people"${root(p, 'people')} style="--cols:${b.cols ?? 1}">${b.items
         .map((i, n) => {
             const person = i.person ? ctx.people[i.person] : undefined;
-            if (i.person && !person) ctx.warn(`pessoa "${i.person}" não existe em people`);
+            if (i.person && !person) ctx.warn(`person "${i.person}" does not exist in people`);
             const name = i.name ?? person?.full ?? person?.name ?? '';
             const initials = i.initials ?? person?.initials ?? name.slice(0, 2).toUpperCase();
             const bg = i.color ? color(i.color, ctx.people) : (person?.color ?? '#b7afa3');
@@ -352,7 +353,7 @@ const quotes: Renderer<QuotesBlock> = (b, ctx, p) =>
 
 const message: Renderer<MessageBlock> = (b, ctx, p) => {
     const id = `msg-${++ctx.counter}`;
-    return `<div class="message"${root(p, 'message')}${own(b.owner, ctx)}>${b.eyebrow ? `<span class="ey">${md(b.eyebrow)}</span>` : ''}${b.title ? `<h3>${md(b.title)}</h3>` : ''}<pre id="${id}">${esc(b.body)}</pre><button class="cbtn" data-copy="${id}">${esc(b.copy_label ?? 'Copiar texto')}</button>${b.note ? `<p class="src">${md(b.note)}</p>` : ''}</div>`;
+    return `<div class="message"${root(p, 'message')}${own(b.owner, ctx)}>${b.eyebrow ? `<span class="ey">${md(b.eyebrow)}</span>` : ''}${b.title ? `<h3>${md(b.title)}</h3>` : ''}<pre id="${id}">${esc(b.body)}</pre><button class="cbtn" data-copy="${id}">${esc(b.copy_label ?? 'Copy text')}</button>${b.note ? `<p class="src">${md(b.note)}</p>` : ''}</div>`;
 };
 
 const funnel: Renderer<FunnelBlock> = (b, _ctx, p) => {
@@ -373,7 +374,7 @@ const risks: Renderer<RisksBlock> = (b, ctx, p) =>
         .map(
             (r, n) =>
                 `<li class="risk"${at(`${p}/items/${n}`)}${own(r.owner, ctx)}><span class="lvl ${r.level}">${esc(r.label ?? LEVELS[r.level])}</span><div><h4>${md(r.title)}</h4><p>${md(r.text ?? '')}${
-                    r.defuse ? ` <em>${esc(b.defuse_label ?? 'Desarme:')}</em> ${md(r.defuse)}` : ''
+                    r.defuse ? ` <em>${esc(b.defuse_label ?? 'Defuse:')}</em> ${md(r.defuse)}` : ''
                 }</p>${refsDiv(r.refs, ctx)}</div></li>`,
         )
         .join('')}</ul>`;
@@ -381,7 +382,7 @@ const risks: Renderer<RisksBlock> = (b, ctx, p) =>
 const stickies: Renderer<StickiesBlock> = (b, ctx, p) => {
     const exported: ExportList | null = b.export ? { label: b.export, items: [] } : null;
     if (exported) ctx.exports.push(exported);
-    const pickLabel = b.pick_label ?? 'Minha escolha:';
+    const pickLabel = b.pick_label ?? 'My pick:';
     let n = 0;
     const card = (s: Sticky, pointer: string) => {
         const i = n++;
@@ -413,7 +414,7 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
     const x = (d: number) => left + d * px;
     const label = (iso: string) => {
         const dt = new Date(`${iso}T12:00:00`);
-        return `${WEEKDAYS[dt.getDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+        return `${WEEKDAYS[dt.getDay()]} ${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
     };
     let h = '';
     const tickEvery = Math.max(1, Math.ceil(36 / px));
@@ -422,7 +423,7 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
         const iso = dt.toISOString().slice(0, 10);
         h += `<div class="tl-day" style="left:${x(d)}px"></div>`;
         if (d % tickEvery === 0) {
-            h += `<div class="tl-tick${dt.getUTCDay() === 1 ? ' wk' : ''}" style="left:${x(d)}px">${iso.slice(8, 10)}/${iso.slice(5, 7)}</div>`;
+            h += `<div class="tl-tick${dt.getUTCDay() === 1 ? ' wk' : ''}" style="left:${x(d)}px">${iso.slice(5, 7)}/${iso.slice(8, 10)}</div>`;
         }
     }
     h += '<div class="tl-axis"></div>';
@@ -440,10 +441,7 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
         if (!lane) {
             const free = LANE_ORDER.find((l) => occupied[l] + 16 < cardLeft);
             lane = free ?? LANE_ORDER.reduce((best, l) => (occupied[l] < occupied[best] ? l : best), LANE_ORDER[0]);
-            if (!free)
-                ctx.warn(
-                    `timeline: evento "${e.title}" sobrepõe outro card; aumente a largura do quadro ou defina lane`,
-                );
+            if (!free) ctx.warn(`timeline: event "${e.title}" overlaps another card; make the frame wider or set lane`);
         }
         occupied[lane] = Math.max(occupied[lane], cardLeft + width);
         const c = color(e.color ?? e.owner, ctx.people, PALETTE.gray);
@@ -471,7 +469,7 @@ const actions: Renderer<ActionsBlock> = (b, ctx, p) => {
     const declared = new Set(b.owners ?? []);
     const columnsHtml = owners.map((key, k) => {
         const person = key === 'none' ? NONE_OWNER : ctx.people[key];
-        if (!person) ctx.warn(`actions: dono "${key}" não existe em people`);
+        if (!person) ctx.warn(`actions: owner "${key}" does not exist in people`);
         const mine = indexed.filter(({ item }) => (item.owner || 'none') === key);
         const lis = mine
             .map(({ item: a, index }) => {
@@ -482,7 +480,7 @@ const actions: Renderer<ActionsBlock> = (b, ctx, p) => {
                 ctx.actions.push({ id, owner: key, text: a.text, due: a.due ?? '' });
                 const date = dueDate(a.due, ctx);
                 const due = a.due
-                    ? `<span class="due${a.deadline ? ' dl' : ''}"${date ? ` data-due="${date}"` : ''}>${a.deadline ? 'prazo · ' : ''}${esc(a.due)}</span>`
+                    ? `<span class="due${a.deadline ? ' dl' : ''}"${date ? ` data-due="${date}"` : ''}>${a.deadline ? 'deadline · ' : ''}${esc(a.due)}</span>`
                     : '';
                 return `<li class="item"${at(`${p}/items/${index}`)} data-owner="${esc(key)}" data-id="${esc(id)}"><input type="checkbox" aria-label="${esc(a.text)}"><div><div class="t">${md(a.text)}</div><div class="meta">${due}${refsHtml(a.refs, ctx)}</div></div></li>`;
             })
@@ -494,8 +492,8 @@ const actions: Renderer<ActionsBlock> = (b, ctx, p) => {
     });
     const note =
         b.note ??
-        'Marque o que for saindo. O estado fica salvo neste navegador, e os filtros lá em cima mostram um dono só.';
-    return `<div class="acts"${root(p, 'actions')}><div class="act-head"><div class="ring" data-ring><b data-ring-t>0%</b></div><div><p class="kicker" style="margin:0">${esc(b.progress_label ?? 'Progresso geral')}</p><p class="txt muted">${md(note)}</p></div></div><div class="acols" style="--n:${owners.length}">${columnsHtml.join('')}</div></div>`;
+        'Check items off as they get done. The state is saved in this browser, and the filters at the top show one owner at a time.';
+    return `<div class="acts"${root(p, 'actions')}><div class="act-head"><div class="ring" data-ring><b data-ring-t>0%</b></div><div><p class="kicker" style="margin:0">${esc(b.progress_label ?? 'Overall progress')}</p><p class="txt muted">${md(note)}</p></div></div><div class="acols" style="--n:${owners.length}">${columnsHtml.join('')}</div></div>`;
 };
 
 const chart: Renderer<ChartBlock> = (b, ctx, p) => {
@@ -505,7 +503,7 @@ const chart: Renderer<ChartBlock> = (b, ctx, p) => {
         b.series
             .filter((s) => s.data.length !== expected && s.data.every((d) => typeof d !== 'object' || d === null))
             .forEach((s) =>
-                ctx.warn(`chart: série "${s.name}" tem ${s.data.length} valores e categories tem ${expected}`),
+                ctx.warn(`chart: series "${s.name}" has ${s.data.length} values and categories has ${expected}`),
             );
     }
     const head =
@@ -533,10 +531,10 @@ function imageTarget(item: ImageItem, ctx: RenderContext, where: string): string
     let pointer = '';
     if (to.frame) {
         const index = ctx.frames.findIndex((f) => f.id === to.frame);
-        if (index < 0) ctx.warn(`${where}: points_to.frame "${to.frame}" não existe`);
+        if (index < 0) ctx.warn(`${where}: points_to.frame "${to.frame}" does not exist`);
         else pointer = `/frames/${index}`;
     } else if (to.anchor) {
-        if (ctx.labelOf(to.anchor) === null) ctx.warn(`${where}: points_to.anchor "${to.anchor}" não resolve`);
+        if (ctx.labelOf(to.anchor) === null) ctx.warn(`${where}: points_to.anchor "${to.anchor}" does not resolve`);
         else pointer = to.anchor;
     }
     if (!pointer) return '';
@@ -549,12 +547,12 @@ const imageboard: Renderer<ImageboardBlock> = (b, ctx, p) => {
     const cols = b.cols ?? Math.min(b.items.length, 3);
     const shots = b.items
         .map((item, n) => {
-            const where = `imageboard em "${ctx.frame.id}", item ${n}`;
+            const where = `imageboard in "${ctx.frame.id}", item ${n}`;
             const alt = item.alt ?? plain(item.caption);
             const size = item.width && item.height ? ` width="${item.width}" height="${item.height}"` : '';
             const tilt =
                 mode === 'mural' ? ` style="--r:${(ROTATIONS[n % ROTATIONS.length] * 0.7).toFixed(2)}deg"` : '';
-            return `<figure class="shot"${at(`${p}/items/${n}`)}${own(item.owner ?? b.owner, ctx)}${tilt}><div class="shot-img" role="button" tabindex="0" aria-label="Abrir em tela cheia: ${esc(alt)}"><img src="${esc(item.src)}"${size} alt="${esc(alt)}" loading="eager" decoding="async" draggable="false"></div><figcaption><span class="cap">${md(item.caption)}</span>${imageTarget(item, ctx, where)}${refsDiv(item.refs, ctx)}</figcaption></figure>`;
+            return `<figure class="shot"${at(`${p}/items/${n}`)}${own(item.owner ?? b.owner, ctx)}${tilt}><div class="shot-img" role="button" tabindex="0" aria-label="Open full screen: ${esc(alt)}"><img src="${esc(item.src)}"${size} alt="${esc(alt)}" loading="eager" decoding="async" draggable="false"></div><figcaption><span class="cap">${md(item.caption)}</span>${imageTarget(item, ctx, where)}${refsDiv(item.refs, ctx)}</figcaption></figure>`;
         })
         .join('');
     return `<div class="imgb ${mode}"${root(p, 'imageboard')}${own(b.owner, ctx)} style="--cols:${cols}">${shots}</div>`;
@@ -592,7 +590,7 @@ export const BLOCKS: Renderers = {
 
 export function renderBlock(block: Block, ctx: RenderContext, pointer: string): string {
     const render = BLOCKS[block.type] as Renderer<Block> | undefined;
-    if (!render) throw new Error(`bloco desconhecido "${String(block.type)}" no quadro "${ctx.frame.id}"`);
+    if (!render) throw new Error(`unknown block "${String(block.type)}" in frame "${ctx.frame.id}"`);
     return render(block, ctx, pointer);
 }
 
@@ -612,5 +610,5 @@ export function renderFrame(frame: Frame, index: number, ctx: RenderContext): st
         ? `<div class="band" style="background:${esc(bandCss(frame.band, ctx.people))}"></div>`
         : '';
     const badge = frame.badge ? `<span class="badge">${md(frame.badge)}</span>` : '';
-    return `<section class="frame"${at(pointer)} data-id="${esc(frame.id)}" data-title="${esc(frame.nav ?? plain(frame.title))}" style="width:${frame.width ?? 1200}px"${own(frame.owner, ctx)}>${band}<div class="fh"><span class="num">${pad2(index + 1)}</span><h2>${md(frame.title)}</h2>${badge}<span class="hint">arraste pra mover</span></div><div class="fb">${renderBlocks(frame.body, ctx, `${pointer}/body`)}</div></section>`;
+    return `<section class="frame"${at(pointer)} data-id="${esc(frame.id)}" data-title="${esc(frame.nav ?? plain(frame.title))}" style="width:${frame.width ?? 1200}px"${own(frame.owner, ctx)}>${band}<div class="fh"><span class="num">${pad2(index + 1)}</span><h2>${md(frame.title)}</h2>${badge}<span class="hint">drag to move</span></div><div class="fb">${renderBlocks(frame.body, ctx, `${pointer}/body`)}</div></section>`;
 }

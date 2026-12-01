@@ -5,7 +5,7 @@
     "date": "2026-12-01",
     "kind": "meeting",
     "project": "acme",
-    "summary": "A fila do cliente destrava na quinta.",
+    "summary": "The client queue unblocks on Thursday.",
     "tags": ["daily", "daily-report"]
   },
   "people": {
@@ -13,18 +13,18 @@
     "ana": { "name": "Ana", "full": "Ana Souza", "color": "#e0569b" }
   },
   "frames": [
-    { "id": "abertura", "title": "**Stand-up** de 01/12", "body": [{ "type": "kicker", "text": "Resumo" }, { "type": "text", "text": "A fila destrava na quinta." }] },
-    { "id": "quinta", "title": "O que chega na quinta", "body": [{ "type": "list", "items": [{ "text": "Fotos no diário" }, { "text": "Busca por data" }] }] },
-    { "id": "fila", "title": "A fila do cliente", "owner": "ana", "body": [{ "type": "chips", "items": ["ACM-1289", "ACM-1312"] }] },
-    { "id": "mensagem", "title": "Texto pro cliente", "body": [{ "type": "message", "body": "Oi! Chega na quinta.", "owner": "daniel" }] },
-    { "id": "riscos", "title": "Riscos", "body": [{ "type": "risks", "items": [{ "level": "high", "title": "Sem dono no passo 2" }] }] },
-    { "id": "acoes", "title": "Ações", "body": [{ "type": "actions", "items": [
-      { "owner": "daniel", "text": "Mandar a fila pro cliente", "due": "01/12" },
-      { "owner": "ana", "text": "Validar a busca", "due": "02/12" },
-      { "owner": "none", "text": "**Merge plan** da [story](https://example.com/story) branch", "due": "semana" }
+    { "id": "abertura", "title": "**Stand-up** of 01/12", "body": [{ "type": "kicker", "text": "Summary" }, { "type": "text", "text": "The queue unblocks on Thursday." }] },
+    { "id": "quinta", "title": "What lands on Thursday", "body": [{ "type": "list", "items": [{ "text": "Photos in the journal" }, { "text": "Search by date" }] }] },
+    { "id": "fila", "title": "The client queue", "owner": "ana", "body": [{ "type": "chips", "items": ["ACM-1289", "ACM-1312"] }] },
+    { "id": "mensagem", "title": "Message to the client", "body": [{ "type": "message", "body": "Hi! It lands on Thursday.", "owner": "daniel" }] },
+    { "id": "riscos", "title": "Risks", "body": [{ "type": "risks", "items": [{ "level": "high", "title": "No owner on step 2" }] }] },
+    { "id": "acoes", "title": "Actions", "body": [{ "type": "actions", "items": [
+      { "owner": "daniel", "text": "Send the queue to the client", "due": "01/12" },
+      { "owner": "ana", "text": "Validate the search", "due": "02/12" },
+      { "owner": "none", "text": "**Merge plan** of the [story](https://example.com/story) branch", "due": "this week" }
     ] }] }
   ],
-  "links": [{ "from": "fila", "to": "acoes", "label": "vira ação" }],
+  "links": [{ "from": "fila", "to": "acoes", "label": "becomes an action" }],
   "layout": { "rows": [["abertura", "quinta", "fila"], ["mensagem", "riscos", "acoes"]], "gap": 150 },
   "tour": ["abertura", { "frame": "acoes", "from": 0, "to": 0.5 }]
 }

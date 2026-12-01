@@ -50,13 +50,13 @@ impl Arguments {
             None => Ok(None),
             Some(Value::String(text)) if text.trim().is_empty() => Ok(None),
             Some(Value::String(text)) => Ok(Some(text.trim().to_owned())),
-            Some(_) => Err(ToolFailure::refuse(format!("{key} precisa ser texto"))),
+            Some(_) => Err(ToolFailure::refuse(format!("{key} must be text"))),
         }
     }
 
     pub fn required_string(&self, key: &str) -> Result<String, ToolFailure> {
         self.string(key)?
-            .ok_or_else(|| ToolFailure::refuse(format!("falta o campo {key}")))
+            .ok_or_else(|| ToolFailure::refuse(format!("missing field {key}")))
     }
 
     pub fn integer(&self, key: &str) -> Result<Option<i64>, ToolFailure> {
@@ -66,25 +66,25 @@ impl Arguments {
                 .as_i64()
                 .or_else(|| value.as_str()?.trim().parse().ok())
                 .map(Some)
-                .ok_or_else(|| ToolFailure::refuse(format!("{key} precisa ser um número inteiro"))),
+                .ok_or_else(|| ToolFailure::refuse(format!("{key} must be an integer"))),
         }
     }
 
     pub fn required_integer(&self, key: &str) -> Result<i64, ToolFailure> {
         self.integer(key)?
-            .ok_or_else(|| ToolFailure::refuse(format!("falta o campo {key}")))
+            .ok_or_else(|| ToolFailure::refuse(format!("missing field {key}")))
     }
 
     pub fn boolean(&self, key: &str) -> Result<Option<bool>, ToolFailure> {
         match self.get(key) {
             None => Ok(None),
             Some(Value::Bool(flag)) => Ok(Some(*flag)),
-            Some(_) => Err(ToolFailure::refuse(format!("{key} precisa ser true ou false"))),
+            Some(_) => Err(ToolFailure::refuse(format!("{key} must be true or false"))),
         }
     }
 
     pub fn strings(&self, key: &str) -> Result<Option<Vec<String>>, ToolFailure> {
-        let refused = || ToolFailure::refuse(format!("{key} precisa ser uma lista de textos"));
+        let refused = || ToolFailure::refuse(format!("{key} must be a list of texts"));
 
         match self.get(key) {
             None => Ok(None),
@@ -102,7 +102,7 @@ impl Arguments {
 /// Runs a tool and wraps its outcome as MCP content. `None` when no tool has that name.
 pub async fn call(name: &str, arguments: Value) -> Option<Value> {
     let Value::Object(arguments) = arguments else {
-        return Some(content(&json!({ "error": "arguments precisa ser um objeto" }), true));
+        return Some(content(&json!({ "error": "arguments must be an object" }), true));
     };
     let arguments = Arguments(arguments);
 
@@ -125,7 +125,7 @@ pub async fn call(name: &str, arguments: Value) -> Option<Value> {
         Err(ToolFailure::Refused(reason)) => content(&reason, true),
         Err(ToolFailure::Failed(error)) => {
             tracing::error!(tool = name, %error, "MCP tool failed");
-            content(&json!({ "error": format!("erro interno: {error}") }), true)
+            content(&json!({ "error": format!("internal error: {error}") }), true)
         }
     })
 }
@@ -154,38 +154,38 @@ fn content(value: &Value, is_error: bool) -> Value {
 /// The tools and their input schemas, as `tools/list` returns them.
 pub fn definitions() -> Value {
     let document_input = json!({
-        "path": { "type": "string", "description": "Caminho absoluto do canvas.json. A pasta dele é a base de sources.transcript.file." },
-        "document": { "type": "object", "description": "O documento inline, no lugar de path." },
-        "base_dir": { "type": "string", "description": "Pasta absoluta pra resolver sources.transcript.file quando o documento vem inline." },
+        "path": { "type": "string", "description": "Absolute path of the canvas.json. Its folder is the base for sources.transcript.file." },
+        "document": { "type": "object", "description": "The document inline, instead of path." },
+        "base_dir": { "type": "string", "description": "Absolute folder to resolve sources.transcript.file when the document comes inline." },
     });
     let mut publish_input = document_input.clone();
-    publish_input["note"] = json!({ "type": "string", "description": "O que mudou nesta versão." });
-    let version = json!({ "type": "integer", "minimum": 1, "description": "Número da versão. Padrão: a última." });
+    publish_input["note"] = json!({ "type": "string", "description": "What changed in this version." });
+    let version = json!({ "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." });
 
     json!([
         tool(
             "canvas_catalog",
-            "Catálogo dos blocos do canvas (quando usar cada um e os campos, * nos obrigatórios), a forma da raiz do documento e as definições comuns. Com blocks, devolve a definição completa de cada bloco, com exemplos.",
-            json!({ "blocks": { "type": "array", "items": { "type": "string" }, "description": "Nomes dos blocos, como actions ou timeline." } }),
+            "Catalog of the canvas blocks (when to use each one and its fields, * on the required ones), the shape of the document root and the shared definitions. With blocks, returns the full definition of each block, with examples.",
+            json!({ "blocks": { "type": "array", "items": { "type": "string" }, "description": "Block names, such as actions or timeline." } }),
             &[],
         ),
         tool(
             "canvas_validate",
-            "Valida um canvas.json sem gravar nada: schema, referências entre quadros e transcript. Devolve ok, errors e warnings.",
+            "Validates a canvas.json without saving anything: schema, references between frames and transcript. Returns ok, errors and warnings.",
             document_input,
             &[],
         ),
         tool(
             "canvas_publish",
-            "Publica o documento como uma versão nova do canvas <meta.date>-<meta.slug>. Devolve slug, version, url, warnings e changes. Documento inválido volta com isError e errors.",
+            "Publishes the document as a new version of the canvas <meta.date>-<meta.slug>. Returns slug, version, url, warnings and changes. An invalid document comes back with isError and errors.",
             publish_input,
             &[],
         ),
         tool(
             "canvas_list",
-            "Lista os canvases publicados, do mais novo pro mais velho.",
+            "Lists the published canvases, newest first.",
             json!({
-                "query": { "type": "string", "description": "Texto pra buscar no título, resumo, tags e projeto." },
+                "query": { "type": "string", "description": "Text to search in the title, summary, tags and project." },
                 "kind": { "type": "string" },
                 "project": { "type": "string" },
             }),
@@ -193,58 +193,58 @@ pub fn definitions() -> Value {
         ),
         tool(
             "canvas_get",
-            "Lê o documento de uma versão e a lista de versões. Com write_to, grava canvas.json (e sources/transcript.json, se houver) numa pasta pra editar e publicar de novo.",
+            "Reads the document of a version and the list of versions. With write_to, writes canvas.json (and sources/transcript.json, if there is one) to a folder to edit and publish again.",
             json!({
                 "slug": { "type": "string" },
                 "version": version,
-                "write_to": { "type": "string", "description": "Pasta absoluta, ou caminho absoluto de um arquivo .json." },
+                "write_to": { "type": "string", "description": "Absolute folder, or absolute path of a .json file." },
             }),
             &["slug"],
         ),
         tool(
             "canvas_questions",
-            "Perguntas que o Daniel prendeu nos itens dos canvases, com o item, o quadro, as respostas e a URL.",
+            "Questions Daniel pinned to items of the canvases, with the item, the frame, the replies and the URL.",
             json!({
-                "slug": { "type": "string", "description": "Só as perguntas deste canvas." },
-                "status": { "type": "string", "enum": ["open", "answered", "resolved", "all"], "description": "Padrão: open." },
+                "slug": { "type": "string", "description": "Only the questions of this canvas." },
+                "status": { "type": "string", "enum": ["open", "answered", "resolved", "all"], "description": "Default: open." },
             }),
             &[],
         ),
         tool(
             "canvas_answer",
-            "Responde uma pergunta como agente. A pergunta fica answered.",
+            "Answers a question as the agent. The question becomes answered.",
             json!({
                 "question_id": { "type": "integer" },
                 "body": { "type": "string" },
-                "version": { "type": "integer", "minimum": 1, "description": "Versão do canvas de que a resposta fala, como a que você acabou de publicar." },
+                "version": { "type": "integer", "minimum": 1, "description": "Version of the canvas the answer refers to, such as the one you just published." },
             }),
             &["question_id", "body"],
         ),
         tool(
             "canvas_check",
-            "Abre a versão no Chromium headless e mede o layout: zoom da visão geral, proporção, quadros sobrepostos, conteúdo vazando, rótulos de link cortados e erros de JS. Gera screenshots (overview, thumb, mobile e, com frames, um por quadro) e devolve os caminhos absolutos.",
+            "Opens the version in headless Chromium and measures the layout: overview zoom, aspect ratio, overlapping frames, overflowing content, clipped link labels and JS errors. Takes screenshots (overview, thumb, mobile and, with frames, one per frame) and returns their absolute paths.",
             json!({
                 "slug": { "type": "string" },
                 "version": version,
-                "frames": { "type": "boolean", "description": "Um screenshot por quadro. Padrão: false." },
+                "frames": { "type": "boolean", "description": "One screenshot per frame. Default: false." },
             }),
             &["slug"],
         ),
         tool(
             "canvas_export",
-            "Gera o HTML autocontido de uma versão (motor embutido, sem perguntas). Com destination local (padrão), grava no disco e devolve path e bytes. Com destination waifuvault, sobe pro bucket do Daniel e devolve url, reused e bytes; o mesmo HTML da mesma versão volta com reused true, sem subir outra vez. A URL é pública pra quem tiver o link.",
+            "Generates the self-contained HTML of a version (engine embedded, no questions). With destination local (default), writes it to disk and returns path and bytes. With destination waifuvault, uploads it to Daniel's bucket and returns url, reused and bytes; the same HTML of the same version comes back with reused true, without a new upload. The URL is public to anyone with the link.",
             json!({
                 "slug": { "type": "string" },
                 "version": version,
-                "destination": { "type": "string", "enum": ["local", "waifuvault"], "description": "Padrão: local." },
-                "write_to": { "type": "string", "description": "Só com destination local. Pasta absoluta ou arquivo .html. Padrão: storage/app/exports/." },
+                "destination": { "type": "string", "enum": ["local", "waifuvault"], "description": "Default: local." },
+                "write_to": { "type": "string", "description": "Only with destination local. Absolute folder or .html file. Default: storage/app/exports/." },
             }),
             &["slug"],
         ),
         tool(
             "canvas_upload_image",
-            "Sobe uma imagem local (png, jpeg, gif ou webp, até 20 MB) pro WaifuVault e devolve url, width, height, sha256 e reused. Não mexe em canvas nenhum: ponha { src: url, width, height, caption, points_to } num item de imageboard e publique. A mesma imagem de novo volta com reused true, sem subir outra vez. A URL é pública pra quem tiver o link.",
-            json!({ "path": { "type": "string", "description": "Caminho absoluto da imagem." } }),
+            "Uploads a local image (png, jpeg, gif or webp, up to 20 MB) to WaifuVault and returns url, width, height, sha256 and reused. It does not change any canvas: put { src: url, width, height, caption, points_to } in an imageboard item and publish. The same image again comes back with reused true, without a new upload. The URL is public to anyone with the link.",
+            json!({ "path": { "type": "string", "description": "Absolute path of the image." } }),
             &["path"],
         ),
     ])

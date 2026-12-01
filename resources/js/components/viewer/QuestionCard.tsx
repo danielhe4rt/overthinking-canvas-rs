@@ -47,15 +47,15 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                         <span className="truncate">{label}</span>
                     </span>
                     <StatusPill status={status} />
-                    <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-3" title="Versão da pergunta">
+                    <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-3" title="Question version">
                         v{askedIn}
                     </span>
                 </span>
                 <span className={`text-sm whitespace-pre-wrap ${expanded ? '' : 'line-clamp-3'}`}>{body}</span>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
                     <TimeAgo value={question.created_at} />
-                    {replies.length > 0 && <span>{plural(replies.length, 'resposta', 'respostas')}</span>}
-                    {!located && <span className="text-yellow-ink">fora desta versão</span>}
+                    {replies.length > 0 && <span>{plural(replies.length, 'reply', 'replies')}</span>}
+                    {!located && <span className="text-yellow-ink">not in this version</span>}
                 </span>
             </button>
 
@@ -63,18 +63,18 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                 <div id={threadId} className="grid grid-cols-1 gap-3 border-t border-line p-3.5">
                     {!located && (
                         <p className="rounded-xl bg-yellow-bg px-3 py-2.5 text-sm text-yellow-ink">
-                            Este item não existe nesta versão.{' '}
+                            This item does not exist in this version.{' '}
                             <Link
                                 href={`/c/${slug}?v=${askedIn}&q=${id}`}
                                 className="font-semibold underline underline-offset-2"
                             >
-                                Abrir a v{askedIn}
+                                Open v{askedIn}
                             </Link>
                         </p>
                     )}
 
                     {replies.length > 0 && (
-                        <ol className="grid grid-cols-1 gap-2" aria-label="Respostas">
+                        <ol className="grid grid-cols-1 gap-2" aria-label="Replies">
                             {replies.map((reply) => (
                                 <li key={reply.id}>
                                     <ReplyBubble reply={reply} />
@@ -89,7 +89,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                         {located && (
                             <button type="button" className="btn px-2.5" onClick={onFocus}>
                                 <TargetIcon width={14} height={14} />
-                                Mostrar no canvas
+                                Show on canvas
                             </button>
                         )}
                         {status === 'resolved' ? (
@@ -100,7 +100,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                                 preserveScroll
                                 className="btn ml-auto px-2.5"
                             >
-                                Reabrir
+                                Reopen
                             </Link>
                         ) : (
                             <Link
@@ -110,7 +110,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                                 preserveScroll
                                 className="btn ml-auto px-2.5 text-mint-ink"
                             >
-                                Resolver
+                                Resolve
                             </Link>
                         )}
                     </div>
@@ -133,10 +133,10 @@ function ReplyBubble({ reply }: { reply: Reply }) {
         >
             <p className="flex items-center gap-2 text-xs text-ink-3">
                 <span className={`font-mono text-[11px] font-semibold ${fromAgent ? 'text-mint-ink' : 'text-ink-2'}`}>
-                    {fromAgent ? 'agente' : 'eu'}
+                    {fromAgent ? 'agent' : 'me'}
                 </span>
                 <TimeAgo value={reply.created_at} />
-                {reply.version_number !== null && <span className="font-mono">na v{reply.version_number}</span>}
+                {reply.version_number !== null && <span className="font-mono">in v{reply.version_number}</span>}
             </p>
             <p className="mt-1 text-sm whitespace-pre-wrap select-text">{reply.body}</p>
         </div>
@@ -157,7 +157,7 @@ function ReplyForm({ questionId }: { questionId: number }) {
             {({ errors, processing }) => (
                 <>
                     <label htmlFor={fieldId} className="sr-only">
-                        Sua resposta
+                        Your reply
                     </label>
                     <textarea
                         id={fieldId}
@@ -168,7 +168,7 @@ function ReplyForm({ questionId }: { questionId: number }) {
                         onKeyDown={submitOnModEnter}
                         aria-invalid={errors.body ? true : undefined}
                         aria-describedby={errors.body ? `${fieldId}-error` : undefined}
-                        placeholder="Responder"
+                        placeholder="Reply"
                         className="field"
                     />
                     {errors.body && (
@@ -177,7 +177,7 @@ function ReplyForm({ questionId }: { questionId: number }) {
                         </p>
                     )}
                     <button type="submit" className="btn btn-solid justify-self-end" disabled={processing}>
-                        {processing ? 'Enviando…' : 'Responder'}
+                        {processing ? 'Sending…' : 'Reply'}
                     </button>
                 </>
             )}

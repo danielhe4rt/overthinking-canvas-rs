@@ -10,7 +10,7 @@ use laravel::http::client::{self, Attachment, HttpFake};
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const VAULT: &str = "https://waifuvault.test/rest/bucket-de-teste";
+const VAULT: &str = "https://waifuvault.test/rest/test-bucket";
 const HOSTED_URL: &str = "https://waifuvault.moe/f/abc/login.png";
 const FIRST_BOARD: &str = "/frames/1/body/1";
 const SECOND_BOARD: &str = "/frames/3/body/1";
@@ -25,13 +25,13 @@ fn vault() -> HttpFake {
 }
 
 fn board_image(caption: &str) -> Value {
-    json!({ "src": "https://waifuvault.moe/f/x/antiga.png", "width": 10, "height": 10, "caption": caption })
+    json!({ "src": "https://waifuvault.moe/f/x/old.png", "width": 10, "height": 10, "caption": caption })
 }
 
-/// The stand-up with a mural in "quinta" and another in "mensagem".
+/// The stand-up with an image board in "quinta" and another in "mensagem".
 fn with_two_boards() -> Value {
     let mut document = standup();
-    for (frame, caption) in [(1, "primeira"), (3, "segunda")] {
+    for (frame, caption) in [(1, "first"), (3, "second")] {
         document["frames"][frame]["body"]
             .as_array_mut()
             .unwrap()
@@ -66,7 +66,7 @@ async fn an_upload_puts_the_file_once_and_reuses_it_after(app: Application) -> l
     let first = images::upload(png(3, 2, 200), "login.png", Author::Agent)
         .await
         .unwrap();
-    let again = images::upload(png(3, 2, 200), "outro-nome.png", Author::Me)
+    let again = images::upload(png(3, 2, 200), "other-name.png", Author::Me)
         .await
         .unwrap();
 
@@ -111,8 +111,8 @@ async fn files_that_are_not_png_jpeg_gif_or_webp_are_refused(app: Application) {
     let http = vault();
     let bitmap = [b"BM".as_slice(), &[0; 60]].concat();
 
-    for bytes in [b"isto nao e imagem".to_vec(), bitmap, Vec::new()] {
-        let error = images::upload(bytes, "falsa.png", Author::Me).await.unwrap_err();
+    for bytes in [b"this is not an image".to_vec(), bitmap, Vec::new()] {
+        let error = images::upload(bytes, "fake.png", Author::Me).await.unwrap_err();
         assert!(matches!(error, UploadError::Refused(_)), "{error:?}");
     }
 
@@ -128,7 +128,7 @@ async fn the_type_and_size_come_from_the_bytes(_app: Application) {
     gif.extend(480u16.to_le_bytes());
     gif.extend([0; 16]);
 
-    let image = images::upload(gif, "captura.png", Author::Me).await.unwrap().image;
+    let image = images::upload(gif, "capture.png", Author::Me).await.unwrap().image;
 
     assert_eq!(image.mime, "image/gif");
     assert_eq!((image.width, image.height), (640, 480));
@@ -139,14 +139,14 @@ async fn a_vault_error_becomes_a_readable_reason(app: Application) {
     let _http = client::fake()
         .with(
             "waifuvault.test/*",
-            client::response().status(503).body("em manutenção"),
+            client::response().status(503).body("under maintenance"),
         )
         .prevent_stray_requests();
 
     let error = images::upload(png(2, 2, 10), "a.png", Author::Me).await.unwrap_err();
 
     assert!(matches!(error, UploadError::Vault(_)), "{error:?}");
-    assert_eq!(error.to_string(), "o WaifuVault respondeu 503: em manutenção");
+    assert_eq!(error.to_string(), "WaifuVault answered 503: under maintenance");
     app.assert_database_empty("images").await;
 }
 
@@ -158,15 +158,15 @@ async fn an_unreachable_vault_says_so(_app: Application) {
 
     let error = images::upload(png(2, 2, 10), "a.png", Author::Me).await.unwrap_err();
 
-    assert_eq!(error.to_string(), "não consegui falar com o WaifuVault");
+    assert_eq!(error.to_string(), "could not reach WaifuVault");
 }
 
 #[laravel::test]
-async fn attaching_to_a_targeted_mural_appends_the_item(_app: Application) -> laravel::Result<()> {
+async fn attaching_to_a_targeted_image_board_appends_the_item(_app: Application) -> laravel::Result<()> {
     let _http = vault();
     let published = publish(with_two_boards()).await;
     let image = uploaded_image().await;
-    let item = images::board_item(&image, "  Login **quebrado** com senha vazia ", None);
+    let item = images::board_item(&image, "  Login **breaks** with an empty password ", None);
 
     let attached = images::attach(&published.canvas, &published.version, item, Some(SECOND_BOARD))
         .await
@@ -175,12 +175,15 @@ async fn attaching_to_a_targeted_mural_appends_the_item(_app: Application) -> la
     let version = attached.version;
     assert_eq!(version.number, 2);
     assert_eq!(version.author, Author::Me);
-    assert_eq!(version.note.as_deref(), Some("imagem: Login quebrado com senha vazia"));
+    assert_eq!(
+        version.note.as_deref(),
+        Some("image: Login breaks with an empty password")
+    );
     assert_eq!(version.changes.changed, vec!["mensagem".to_owned()]);
     let items = version.document.pointer(&format!("{SECOND_BOARD}/items")).unwrap();
     assert_eq!(
         items[1],
-        json!({ "src": HOSTED_URL, "width": 3, "height": 2, "caption": "Login **quebrado** com senha vazia" })
+        json!({ "src": HOSTED_URL, "width": 3, "height": 2, "caption": "Login **breaks** with an empty password" })
     );
     assert_eq!(attached.canvas.current_version, 2);
 
@@ -188,13 +191,13 @@ async fn attaching_to_a_targeted_mural_appends_the_item(_app: Application) -> la
 }
 
 #[laravel::test]
-async fn a_target_that_moved_away_falls_back_to_the_first_mural(_app: Application) -> laravel::Result<()> {
+async fn a_target_that_moved_away_falls_back_to_the_first_image_board(_app: Application) -> laravel::Result<()> {
     let _http = vault();
     let published = publish(with_two_boards()).await;
     let mut reordered = with_two_boards();
     reordered["frames"].as_array_mut().unwrap().swap(3, 4);
     publish(reordered).await;
-    let item = images::board_item(&uploaded_image().await, "tela", None);
+    let item = images::board_item(&uploaded_image().await, "screen", None);
 
     let attached = images::attach(&published.canvas, &published.version, item, Some(SECOND_BOARD))
         .await
@@ -225,10 +228,10 @@ async fn a_target_that_moved_away_falls_back_to_the_first_mural(_app: Applicatio
 }
 
 #[laravel::test]
-async fn without_a_target_the_first_mural_gets_the_image(_app: Application) -> laravel::Result<()> {
+async fn without_a_target_the_first_image_board_gets_the_image(_app: Application) -> laravel::Result<()> {
     let _http = vault();
     let published = publish(with_two_boards()).await;
-    let item = images::board_item(&uploaded_image().await, "tela", None);
+    let item = images::board_item(&uploaded_image().await, "screen", None);
 
     let attached = images::attach(&published.canvas, &published.version, item, None)
         .await
@@ -240,20 +243,20 @@ async fn without_a_target_the_first_mural_gets_the_image(_app: Application) -> l
         .pointer(&format!("{FIRST_BOARD}/items"))
         .unwrap();
     assert_eq!(items.as_array().unwrap().len(), 2);
-    assert_eq!(items[1]["caption"], "tela");
+    assert_eq!(items[1]["caption"], "screen");
 
     Ok(())
 }
 
 #[laravel::test]
-async fn without_a_mural_a_new_frame_holds_the_image(_app: Application) -> laravel::Result<()> {
+async fn without_an_image_board_a_new_frame_holds_the_image(_app: Application) -> laravel::Result<()> {
     let _http = vault();
     let mut document = standup();
-    document["frames"][2]["id"] = json!("imagens");
-    document["layout"]["rows"][0][2] = json!("imagens");
-    document["links"][0]["from"] = json!("imagens");
+    document["frames"][2]["id"] = json!("images");
+    document["layout"]["rows"][0][2] = json!("images");
+    document["links"][0]["from"] = json!("images");
     let published = publish(document).await;
-    let item = images::board_item(&uploaded_image().await, "tela", None);
+    let item = images::board_item(&uploaded_image().await, "screen", None);
 
     let attached = images::attach(&published.canvas, &published.version, item.clone(), None)
         .await
@@ -262,10 +265,10 @@ async fn without_a_mural_a_new_frame_holds_the_image(_app: Application) -> larav
     let document = &attached.version.document;
     assert_eq!(
         document["frames"][6],
-        json!({ "id": "imagens-2", "title": "Imagens", "body": [{ "type": "imageboard", "items": [item] }] })
+        json!({ "id": "images-2", "title": "Images", "body": [{ "type": "imageboard", "items": [item] }] })
     );
-    assert_eq!(document["layout"]["rows"][2], json!(["imagens-2"]));
-    assert_eq!(attached.version.changes.added, vec!["imagens-2".to_owned()]);
+    assert_eq!(document["layout"]["rows"][2], json!(["images-2"]));
+    assert_eq!(attached.version.changes.added, vec!["images-2".to_owned()]);
 
     Ok(())
 }
@@ -276,14 +279,14 @@ async fn a_canvas_without_rows_gets_the_frame_without_touching_the_layout(_app: 
     let mut document = standup();
     document["layout"].as_object_mut().unwrap().remove("rows");
     let published = publish(document).await;
-    let item = images::board_item(&uploaded_image().await, "tela", None);
+    let item = images::board_item(&uploaded_image().await, "screen", None);
 
     let attached = images::attach(&published.canvas, &published.version, item, None)
         .await
         .unwrap();
 
     let document = &attached.version.document;
-    assert_eq!(document["frames"][6]["id"], "imagens");
+    assert_eq!(document["frames"][6]["id"], "images");
     assert!(document["layout"].get("rows").is_none());
 
     Ok(())
@@ -300,7 +303,7 @@ async fn attaching_keeps_the_stored_transcript(_app: Application) -> laravel::Re
     );
     let draft = Draft::from_file(folder.join("canvas.json")).await.unwrap();
     let published = canvases::publish(&draft, None, Author::Agent).await.unwrap();
-    let item = images::board_item(&uploaded_image().await, "tela", None);
+    let item = images::board_item(&uploaded_image().await, "screen", None);
 
     let attached = images::attach(&published.canvas, &published.version, item, None)
         .await
@@ -322,7 +325,7 @@ async fn the_viewer_uploads_an_image_pointing_at_a_frame(app: Application) -> la
         .from("/c/2026-12-01-standup")
         .attach("file", Attachment::from_data(png(4, 3, 90), "login.png"))
         .form([
-            ("caption", "Login quebrado"),
+            ("caption", "Broken login"),
             ("version", "1"),
             ("target", SECOND_BOARD),
             ("points_to_anchor", "/frames/4"),
@@ -330,7 +333,7 @@ async fn the_viewer_uploads_an_image_pointing_at_a_frame(app: Application) -> la
         ])
         .await
         .assert_redirect_to("/c/2026-12-01-standup")
-        .assert_session_has("status", "imagem adicionada");
+        .assert_session_has("status", "image added");
 
     let canvas = Canvas::first_where(Canvas::slug.eq("2026-12-01-standup"))
         .await?
@@ -344,7 +347,7 @@ async fn the_viewer_uploads_an_image_pointing_at_a_frame(app: Application) -> la
             "src": HOSTED_URL,
             "width": 4,
             "height": 3,
-            "caption": "Login quebrado",
+            "caption": "Broken login",
             "points_to": { "anchor": "/frames/4", "label": "riscos" },
         })
     );
@@ -362,9 +365,9 @@ async fn the_viewer_may_point_at_a_url(app: Application) -> laravel::Result<()> 
 
     app.post("/c/2026-12-01-standup/images")
         .from("/c/2026-12-01-standup")
-        .attach("file", Attachment::fake_image("tela.png", 8, 6))
+        .attach("file", Attachment::fake_image("screen.png", 8, 6))
         .form([
-            ("caption", "Checkout com Pix"),
+            ("caption", "Checkout with Pix"),
             ("version", "1"),
             ("points_to_url", "https://github.com/acme/app/pull/42"),
         ])
@@ -375,7 +378,7 @@ async fn the_viewer_may_point_at_a_url(app: Application) -> laravel::Result<()> 
         .await?
         .unwrap();
     let document = latest(&canvas).await.document;
-    assert_eq!(document["frames"][6]["id"], "imagens");
+    assert_eq!(document["frames"][6]["id"], "images");
     assert_eq!(
         document["frames"][6]["body"][0]["items"][0]["points_to"],
         json!({ "url": "https://github.com/acme/app/pull/42" })
@@ -395,7 +398,7 @@ async fn the_upload_form_refuses_bad_input_without_calling_the_vault(app: Applic
     };
 
     post()
-        .attach("file", Attachment::from_data(b"texto".to_vec(), "nota.png"))
+        .attach("file", Attachment::from_data(b"text".to_vec(), "note.png"))
         .form([("caption", "x"), ("version", "1")])
         .await
         .assert_invalid(&["file"]);
@@ -427,7 +430,7 @@ async fn the_upload_form_refuses_bad_input_without_calling_the_vault(app: Applic
         .attach("file", Attachment::from_data(png(2, 2, 1), "a.png"))
         .form([("caption", "x"), ("version", "1"), ("points_to_anchor", "/frames/40")])
         .await
-        .assert_invalid_messages(&[("points_to_anchor", "não aponta pra nenhum item da v1")]);
+        .assert_invalid_messages(&[("points_to_anchor", "does not point to any item of v1")]);
 
     post()
         .attach("file", Attachment::from_data(png(2, 2, 1), "a.png"))
@@ -456,7 +459,7 @@ async fn a_vault_failure_shows_on_the_file_field(app: Application) {
         .attach("file", Attachment::from_data(png(2, 2, 1), "a.png"))
         .form([("caption", "x"), ("version", "1")])
         .await
-        .assert_invalid_messages(&[("file", "o WaifuVault respondeu 502: bad gateway")]);
+        .assert_invalid_messages(&[("file", "WaifuVault answered 502: bad gateway")]);
 
     app.assert_database_count("canvas_versions", 1).await;
 }
@@ -510,18 +513,23 @@ async fn the_agent_uploads_through_the_mcp_and_reuses_the_same_file(app: Applica
 async fn the_mcp_upload_refuses_a_missing_file(app: Application) {
     let http = vault();
 
-    let (missing, is_error) = call(&app, "canvas_upload_image", json!({ "path": "/tmp/nao/existe.png" })).await;
+    let (missing, is_error) = call(
+        &app,
+        "canvas_upload_image",
+        json!({ "path": "/tmp/does/not/exist.png" }),
+    )
+    .await;
     assert!(is_error);
-    assert_eq!(missing["error"], "arquivo não existe: /tmp/nao/existe.png");
+    assert_eq!(missing["error"], "file does not exist: /tmp/does/not/exist.png");
 
     let (relative, is_error) = call(&app, "canvas_upload_image", json!({ "path": "x.png" })).await;
     assert!(is_error);
-    assert_eq!(relative["error"], "path precisa ser um caminho absoluto: x.png");
+    assert_eq!(relative["error"], "path must be an absolute path: x.png");
 
-    let text = temporary_base_path("mcp-upload-text", &[("nota.png", b"nada")]).join("nota.png");
+    let text = temporary_base_path("mcp-upload-text", &[("note.png", b"nothing")]).join("note.png");
     let (refused, is_error) = call(&app, "canvas_upload_image", json!({ "path": text })).await;
     assert!(is_error);
-    assert_eq!(refused["error"], "o arquivo não é uma imagem png, jpeg, gif ou webp");
+    assert_eq!(refused["error"], "the file is not a png, jpeg, gif or webp image");
 
     http.assert_nothing_sent();
 }
@@ -551,10 +559,10 @@ async fn points_to_needs_one_target_that_exists() {
         .unwrap()
         .as_array_mut()
         .unwrap();
-    items[0]["points_to"] = json!({ "frame": "nao-existe" });
+    items[0]["points_to"] = json!({ "frame": "does-not-exist" });
     items.push(json!({ "src": "https://x.test/a.png", "caption": "a", "points_to": { "frame": "riscos", "url": "https://x.test" } }));
     items.push(json!({ "src": "https://x.test/b.png", "caption": "b", "points_to": { "anchor": "/frames/4/body/9" } }));
-    items.push(json!({ "src": "https://x.test/c.png", "caption": "c", "points_to": { "label": "só rótulo" } }));
+    items.push(json!({ "src": "https://x.test/c.png", "caption": "c", "points_to": { "label": "label only" } }));
     items.push(
         json!({ "src": "https://x.test/d.png", "caption": "d", "points_to": { "anchor": "/frames/4/body/0/items/0" } }),
     );
@@ -564,10 +572,10 @@ async fn points_to_needs_one_target_that_exists() {
     assert_eq!(
         errors,
         vec![
-            "$.frames[1].body[1].items[0].points_to.frame: quadro \"nao-existe\" não existe",
-            "$.frames[1].body[1].items[1].points_to: use exatamente um entre frame, anchor e url",
-            "$.frames[1].body[1].items[2].points_to.anchor: \"/frames/4/body/9\" não aponta pra nenhum item",
-            "$.frames[1].body[1].items[3].points_to: use exatamente um entre frame, anchor e url",
+            "$.frames[1].body[1].items[0].points_to.frame: frame \"does-not-exist\" does not exist",
+            "$.frames[1].body[1].items[1].points_to: use exactly one of frame, anchor and url",
+            "$.frames[1].body[1].items[2].points_to.anchor: \"/frames/4/body/9\" does not point to any item",
+            "$.frames[1].body[1].items[3].points_to: use exactly one of frame, anchor and url",
         ]
     );
     let refused = canvases::publish(&Draft::new(document), None, Author::Agent).await;
@@ -588,7 +596,7 @@ async fn an_image_without_size_is_a_warning() {
     assert_eq!(validation.errors, Vec::<String>::new());
     assert_eq!(
         validation.warnings,
-        vec!["$.frames[3].body[1].items[0]: imagem sem width/height: o layout pode pular"]
+        vec!["$.frames[3].body[1].items[0]: image without width/height: the layout can shift"]
     );
 }
 
@@ -626,10 +634,10 @@ async fn chart_series_accept_nulls_and_points_but_not_text() {
         Vec::<String>::new()
     );
 
-    document["frames"][4]["body"][0]["series"][0]["data"][1] = json!("muito");
+    document["frames"][4]["body"][0]["series"][0]["data"][1] = json!("a lot");
     let errors = validate(&Draft::new(document)).await.errors;
     assert_eq!(
         errors,
-        vec!["$.frames[4].body[0].series[0].data[1]: não casa nenhuma das formas aceitas"]
+        vec!["$.frames[4].body[0].series[0].data[1]: does not match any of the accepted shapes"]
     );
 }

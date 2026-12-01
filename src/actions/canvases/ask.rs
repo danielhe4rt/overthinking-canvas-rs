@@ -16,12 +16,12 @@ pub async fn ask(
 ) -> laravel::Result<Question> {
     let body = body.trim();
     if body.is_empty() {
-        return Err(InvalidInput::new().with("body", "A pergunta está vazia.").into());
+        return Err(InvalidInput::new().with("body", "The question is empty.").into());
     }
 
     let Some(asked_on) = canvas.find_version(Some(version)).await? else {
         return Err(InvalidInput::new()
-            .with("version", format!("A v{version} não existe neste canvas."))
+            .with("version", format!("v{version} does not exist in this canvas."))
             .into());
     };
 
@@ -29,7 +29,7 @@ pub async fn ask(
         return Err(InvalidInput::new()
             .with(
                 "anchor",
-                format!("A âncora \"{anchor}\" não aponta pra nenhum item da v{version}."),
+                format!("The anchor \"{anchor}\" does not point to any item of v{version}."),
             )
             .into());
     };

@@ -10,7 +10,7 @@ export default function PersonDots({ people, max = 6 }: { people: Person[]; max?
     const names = people.map((person) => person.name).join(', ');
 
     return (
-        <span className="flex items-center" role="img" aria-label={`Pessoas: ${names}`}>
+        <span className="flex items-center" role="img" aria-label={`People: ${names}`}>
             {shown.map((person) => (
                 <span
                     key={person.id}

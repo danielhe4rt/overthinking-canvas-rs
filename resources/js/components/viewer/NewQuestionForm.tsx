@@ -28,7 +28,7 @@ export default function NewQuestionForm({ slug, version, draft, onDone }: Props)
             transform={(data) => ({ ...data, version: Number(data.version) })}
             onSuccess={onDone}
             className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#e8c40066] bg-highlight p-3.5"
-            aria-label="Nova pergunta"
+            aria-label="New question"
         >
             {({ errors, processing }) => {
                 const anchorError = errors.anchor ?? errors.version ?? errors.label;
@@ -36,12 +36,12 @@ export default function NewQuestionForm({ slug, version, draft, onDone }: Props)
                 return (
                     <>
                         <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-semibold">Nova pergunta</h3>
+                            <h3 className="text-sm font-semibold">New question</h3>
                             <button
                                 type="button"
                                 className="btn ml-auto p-1.5"
                                 onClick={onDone}
-                                aria-label="Cancelar pergunta"
+                                aria-label="Cancel question"
                             >
                                 <CloseIcon width={14} height={14} />
                             </button>
@@ -57,7 +57,7 @@ export default function NewQuestionForm({ slug, version, draft, onDone }: Props)
                         <input type="hidden" name="label" value={draft.label} />
 
                         <label htmlFor="new-question-body" className="sr-only">
-                            Sua pergunta
+                            Your question
                         </label>
                         <textarea
                             id="new-question-body"
@@ -69,7 +69,7 @@ export default function NewQuestionForm({ slug, version, draft, onDone }: Props)
                             onKeyDown={submitOnModEnter}
                             aria-invalid={errors.body ? true : undefined}
                             aria-describedby={errors.body ? 'new-question-error' : undefined}
-                            placeholder="O que você quer saber sobre este item?"
+                            placeholder="What do you want to know about this item?"
                             className="field"
                         />
 
@@ -79,18 +79,16 @@ export default function NewQuestionForm({ slug, version, draft, onDone }: Props)
                             </p>
                         )}
                         {anchorError && (
-                            <p className="text-xs text-red">
-                                {anchorError} Clique no item de novo pra recarregar a âncora.
-                            </p>
+                            <p className="text-xs text-red">{anchorError} Click the item again to reload the anchor.</p>
                         )}
 
                         <div className="flex items-center gap-2">
-                            <span className="font-mono text-[11px] text-ink-3 max-sm:hidden">Ctrl+Enter envia</span>
+                            <span className="font-mono text-[11px] text-ink-3 max-sm:hidden">Ctrl+Enter sends</span>
                             <button type="button" className="btn ml-auto" onClick={onDone}>
-                                Cancelar
+                                Cancel
                             </button>
                             <button type="submit" className="btn btn-solid" disabled={processing}>
-                                {processing ? 'Enviando…' : 'Perguntar'}
+                                {processing ? 'Sending…' : 'Ask'}
                             </button>
                         </div>
                     </>

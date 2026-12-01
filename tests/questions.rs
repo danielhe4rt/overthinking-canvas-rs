@@ -17,7 +17,7 @@ async fn asking_pins_the_question_on_the_item(app: Application) -> laravel::Resu
         .form([
             ("version", "1"),
             ("anchor", ACTION_ANCHOR),
-            ("body", "por que ficou sem dono?"),
+            ("body", "why does it have no owner?"),
         ])
         .await
         .assert_redirect_back_without_errors();
@@ -29,8 +29,8 @@ async fn asking_pins_the_question_on_the_item(app: Application) -> laravel::Resu
     assert_eq!(question.anchor, ACTION_ANCHOR);
     assert_eq!(question.frame_id, "acoes");
     assert_eq!(question.status, QuestionStatus::Open);
-    assert_eq!(question.label, "Merge plan da story branch");
-    assert_eq!(question.body, "por que ficou sem dono?");
+    assert_eq!(question.label, "Merge plan of the story branch");
+    assert_eq!(question.body, "why does it have no owner?");
     assert_eq!(question.item, standup()["frames"][5]["body"][0]["items"][2]);
 
     Ok(())
@@ -40,7 +40,7 @@ async fn asking_pins_the_question_on_the_item(app: Application) -> laravel::Resu
 async fn the_label_sent_by_the_viewer_wins(_app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
 
-    let question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "e isso?", Some("ACM-112")).await?;
+    let question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "and this?", Some("ACM-112")).await?;
 
     assert_eq!(question.label, "ACM-112");
 
@@ -53,12 +53,12 @@ async fn an_anchor_that_does_not_resolve_is_invalid(app: Application) {
 
     app.post("/c/2026-12-01-standup/questions")
         .from("/c/2026-12-01-standup")
-        .form([("version", "1"), ("anchor", "/frames/99"), ("body", "cadê?")])
+        .form([("version", "1"), ("anchor", "/frames/99"), ("body", "where is it?")])
         .await
         .assert_redirect_back_with_errors(&["anchor"]);
 
     app.post("/c/2026-12-01-standup/questions")
-        .json(json!({ "version": 1, "anchor": "/meta/title", "body": "cadê?" }))
+        .json(json!({ "version": 1, "anchor": "/meta/title", "body": "where is it?" }))
         .await
         .assert_unprocessable()
         .assert_invalid(&["anchor"]);
@@ -71,7 +71,7 @@ async fn a_question_needs_a_version_of_this_canvas_and_a_body(app: Application) 
     publish(standup()).await;
 
     app.post("/c/2026-12-01-standup/questions")
-        .json(json!({ "version": 4, "anchor": "/frames/0", "body": "oi" }))
+        .json(json!({ "version": 4, "anchor": "/frames/0", "body": "hi" }))
         .await
         .assert_invalid(&["version"]);
 
@@ -85,8 +85,8 @@ async fn a_question_needs_a_version_of_this_canvas_and_a_body(app: Application) 
         .await
         .assert_invalid(&["body"]);
 
-    app.post("/c/nao-existe/questions")
-        .json(json!({ "version": 1, "anchor": "/frames/0", "body": "oi" }))
+    app.post("/c/does-not-exist/questions")
+        .json(json!({ "version": 1, "anchor": "/frames/0", "body": "hi" }))
         .await
         .assert_not_found();
 
@@ -96,9 +96,9 @@ async fn a_question_needs_a_version_of_this_canvas_and_a_body(app: Application) 
 #[laravel::test]
 async fn a_question_shows_up_on_a_newer_version_that_keeps_the_item(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    let question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "por que ficou sem dono?", None).await?;
+    let question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "why does it have no owner?", None).await?;
     let mut second = standup();
-    second["frames"][4]["title"] = json!("Riscos de novo");
+    second["frames"][4]["title"] = json!("Risks again");
     publish(second).await;
 
     app.get("/c/2026-12-01-standup?v=2")
@@ -121,7 +121,7 @@ async fn a_question_shows_up_on_a_newer_version_that_keeps_the_item(app: Applica
 #[laravel::test]
 async fn a_question_stays_off_a_version_where_its_frame_moved(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "por que ficou sem dono?", None).await?;
+    canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "why does it have no owner?", None).await?;
     let mut moved = standup();
     moved["frames"].as_array_mut().unwrap().swap(4, 5);
     publish(moved).await;
@@ -147,8 +147,8 @@ async fn my_reply_on_an_answered_question_opens_it_again(app: Application) -> la
     let question = Question::factory().answered().create().await?;
 
     app.post(format!("/questions/{}/replies", question.id))
-        .from("/perguntas")
-        .form([("body", "não entendi a resposta")])
+        .from("/questions")
+        .form([("body", "I did not get the reply")])
         .await
         .assert_redirect_back_without_errors();
 
@@ -158,7 +158,7 @@ async fn my_reply_on_an_answered_question_opens_it_again(app: Application) -> la
         .expect("the reply is stored");
     assert_eq!(question.status, QuestionStatus::Open);
     assert_eq!(reply.author, Author::Me);
-    assert_eq!(reply.body, "não entendi a resposta");
+    assert_eq!(reply.body, "I did not get the reply");
 
     Ok(())
 }
@@ -168,8 +168,8 @@ async fn my_reply_keeps_an_open_or_resolved_question_as_it_is(_app: Application)
     let mut open = Question::factory().create().await?;
     let mut resolved = Question::factory().resolved().create().await?;
 
-    canvases::reply(&mut open, Author::Me, "mais um detalhe", None).await?;
-    canvases::reply(&mut resolved, Author::Me, "obrigado", None).await?;
+    canvases::reply(&mut open, Author::Me, "one more detail", None).await?;
+    canvases::reply(&mut resolved, Author::Me, "thanks", None).await?;
 
     assert_eq!(Question::find_or_fail(open.id).await?.status, QuestionStatus::Open);
     assert_eq!(
@@ -183,10 +183,10 @@ async fn my_reply_keeps_an_open_or_resolved_question_as_it_is(_app: Application)
 #[laravel::test]
 async fn the_agent_answer_marks_the_question_answered(_app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
-    let mut question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "quem pega?", None).await?;
+    let mut question = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "who takes it?", None).await?;
     publish(standup()).await;
 
-    let reply = canvases::reply(&mut question, Author::Agent, "No minuto 14 a Ana pegou.", Some(2)).await?;
+    let reply = canvases::reply(&mut question, Author::Agent, "Ana took it at minute 14.", Some(2)).await?;
 
     assert_eq!(question.status, QuestionStatus::Answered);
     assert_eq!(
@@ -222,7 +222,7 @@ async fn a_reply_about_a_version_that_does_not_exist_is_invalid(app: Application
     let question = Question::factory().create().await?;
 
     app.post(format!("/questions/{}/replies", question.id))
-        .json(json!({ "body": "veja a v7", "version": 7 }))
+        .json(json!({ "body": "see v7", "version": 7 }))
         .await
         .assert_invalid(&["version"]);
 
@@ -241,13 +241,13 @@ async fn i_resolve_and_reopen_a_question(app: Application) -> laravel::Result<()
     let question = Question::factory().answered().create().await?;
     let resolution = format!("/questions/{}/resolution", question.id);
 
-    app.post(&resolution).from("/perguntas").await.assert_redirect_back();
+    app.post(&resolution).from("/questions").await.assert_redirect_back();
     assert_eq!(
         Question::find_or_fail(question.id).await?.status,
         QuestionStatus::Resolved
     );
 
-    app.delete(&resolution).from("/perguntas").await.assert_redirect_back();
+    app.delete(&resolution).from("/questions").await.assert_redirect_back();
     assert_eq!(Question::find_or_fail(question.id).await?.status, QuestionStatus::Open);
 
     app.post("/questions/999999/resolution").await.assert_not_found();
@@ -259,9 +259,9 @@ async fn i_resolve_and_reopen_a_question(app: Application) -> laravel::Result<()
 async fn the_questions_page_lists_every_question_open_first(app: Application) -> laravel::Result<()> {
     let published = publish(standup()).await;
     let resolved = Question::factory().resolved().create().await?;
-    let open = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "quem pega?", None).await?;
+    let open = canvases::ask(&published.canvas, 1, ACTION_ANCHOR, "who takes it?", None).await?;
 
-    app.get("/perguntas")
+    app.get("/questions")
         .await
         .assert_ok()
         .assert_inertia()

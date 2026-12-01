@@ -1,0 +1,25 @@
+import type { Person } from '@/types/canvas';
+
+export const palette = ['#2fae7c', '#3567d6', '#d6453d', '#e8c400', '#142447', '#7c5cff', '#e57a1f'];
+
+const calm = palette.filter((color) => color !== '#d6453d');
+
+export function colorFor(text: string): string {
+    let hash = 0;
+
+    for (const char of text) {
+        hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    }
+
+    return calm[hash % calm.length];
+}
+
+export function bandFor(people: Person[], fallback: string): string {
+    const colors = people.map((person) => person.color);
+
+    if (colors.length === 0) {
+        return colorFor(fallback);
+    }
+
+    return colors.length === 1 ? colors[0] : `linear-gradient(90deg, ${colors.join(', ')})`;
+}

@@ -1,5 +1,7 @@
 # overthinking-canvas
 
+![overthinking-canvas](.github/social-preview.png)
+
 A local daemon that stores the infinite canvases the agent generates. The agent sends a `canvas.json` over MCP, the server validates it, saves it as a new version and serves it in the browser. I open it, move around and ask my question right on the item that raised it.
 
 One Rust binary (Laravel for Rust + Inertia + React), SQLite, port 8090. The why lives in `PRODUCT.md` and the contracts in `PLAN.md`.

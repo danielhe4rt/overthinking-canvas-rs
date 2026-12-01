@@ -1,0 +1,616 @@
+import type {
+    ActionRecord,
+    ActionsBlock,
+    BarsBlock,
+    Block,
+    CalloutBlock,
+    CardsBlock,
+    CellValue,
+    ChartBlock,
+    ChipsBlock,
+    ColumnsBlock,
+    Counter,
+    CountersBlock,
+    ExportList,
+    Frame,
+    FunnelBlock,
+    HeroBlock,
+    HtmlBlock,
+    ImageboardBlock,
+    ImageItem,
+    KickerBlock,
+    Lane,
+    ListBlock,
+    ListItem,
+    MessageBlock,
+    PeopleBlock,
+    QuotesBlock,
+    RefLink,
+    Refs,
+    ResolvedPerson,
+    RisksBlock,
+    SequenceBlock,
+    StatsBlock,
+    StickiesBlock,
+    Sticky,
+    SvgBlock,
+    TableBlock,
+    TextBlock,
+    TimelineBlock,
+    TranscriptBlock,
+} from './types';
+
+export const PALETTE: Record<string, string> = {
+    ink: '#1d1b17',
+    red: '#d6453d',
+    mint: '#2fae7c',
+    navy: '#142447',
+    blue: '#3567d6',
+    yellow: '#e8c400',
+    purple: '#7c5cff',
+    orange: '#e57a1f',
+    teal: '#109a8a',
+    gray: '#8b847a',
+    pink: '#e0569b',
+    brown: '#8a5a2b',
+};
+export const NONE_OWNER: ResolvedPerson = {
+    name: 'Sem dono',
+    full: 'Sem dono',
+    color: '#8b847a',
+    initials: '?',
+    role: 'precisa de alguém',
+};
+const STICKY_BG: Record<string, string> = { yellow: '#fff1a8', pink: '#ffd6e0', blue: '#d5e6ff', green: '#d6f5e3' };
+const STICKY_CYCLE = ['yellow', 'pink', 'blue', 'green'];
+const ROTATIONS = [-1.6, 1.2, -0.8, 1.6, 0.6, -1.3, 1, -0.5, 1.4, -1, 0.8, -1.5, 1.1];
+const FUNNEL_COLORS = ['#2a3f78', '#3567d6', '#1f8f9a', '#2fae7c', '#127150', '#0d5a40'];
+const LEVELS: Record<string, string> = { high: 'alto', medium: 'médio', low: 'baixo', ok: 'ok', info: 'novo' };
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const ISSUE_LIKE = /^(?:[A-Z][A-Z0-9]*-\d+|#\d+)$/;
+
+export interface RenderContext {
+    people: Record<string, ResolvedPerson>;
+    refPatterns: { regex: RegExp; url: string; kind?: string }[];
+    transcript: TranscriptBlock[] | null;
+    transcriptTimes: Set<string>;
+    warn: (message: string) => void;
+    owners: Set<string>;
+    exports: ExportList[];
+    actions: ActionRecord[];
+    counter: number;
+    year: string;
+    today: string;
+    hasActions: boolean;
+    frame: Frame;
+    frames: Frame[];
+    labelOf: (pointer: string) => string | null;
+}
+
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+export const esc = (value: string | number | null | undefined): string =>
+    String(value ?? '').replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
+
+export function md(value: string | number | null | undefined): string {
+    const codes: string[] = [];
+    let out = esc(value).replace(/`([^`]+)`/g, (_, code: string) => `\uE000${codes.push(code) - 1}\uE001`);
+    out = out
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/==(.+?)==/g, '<span class="hl">$1</span>')
+        .replace(/~~(.+?)~~/g, '<s>$1</s>')
+        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return out.replace(/\uE000(\d+)\uE001/g, (_, i: string) => `<code>${codes[Number(i)]}</code>`);
+}
+
+export function color(
+    value: string | undefined,
+    people: Record<string, ResolvedPerson>,
+    fallback = PALETTE.gray,
+): string {
+    if (!value) return fallback;
+    const person = people[value];
+    if (person) return person.color;
+    return PALETTE[value] ?? value;
+}
+
+const at = (pointer: string) => ` data-anchor="${esc(pointer)}"`;
+const root = (pointer: string, type: string) => `${at(pointer)} data-type="${type}"`;
+
+function own(owner: string | undefined, ctx: RenderContext): string {
+    if (!owner) return '';
+    ctx.owners.add(owner);
+    return ` data-owner="${esc(owner)}"`;
+}
+
+const refTokens = (refs: Refs | undefined): (string | RefLink)[] =>
+    (Array.isArray(refs) ? refs : String(refs ?? '').split(/\s+/)).filter((r) => Boolean(r));
+
+function refAnchor(ref: string | RefLink, ctx: RenderContext): string {
+    if (typeof ref === 'object') {
+        return `<a class="anc link" href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.label)}</a>`;
+    }
+    if (/^\d\d:\d\d:\d\d$/.test(ref)) {
+        if (!ctx.transcript) return `<span class="anc doc">${esc(ref)}</span>`;
+        if (!ctx.transcriptTimes.has(ref)) ctx.warn(`timestamp ${ref} não existe no transcript`);
+        const shown = ref.startsWith('00:') ? ref.slice(3) : ref;
+        return `<button class="anc ts" data-ts="${ref}" title="Abrir o transcript">${shown}</button>`;
+    }
+    if (/^https?:\/\//.test(ref)) {
+        const shown = ref.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+        const short = shown.length > 40 ? `${shown.slice(0, 39)}…` : shown;
+        return `<a class="anc link" href="${esc(ref)}" target="_blank" rel="noopener">${esc(short)}</a>`;
+    }
+    for (const pattern of ctx.refPatterns) {
+        const match = ref.match(pattern.regex);
+        if (match) {
+            const url = pattern.url.replace(/\$(\d)/g, (_, i: string) => match[Number(i)] ?? '');
+            return `<a class="anc ${pattern.kind ?? 'link'}" href="${esc(url)}" target="_blank" rel="noopener">${esc(ref)}</a>`;
+        }
+    }
+    if (ISSUE_LIKE.test(ref)) ctx.warn(`ref "${ref}" sem padrão em refs.patterns: vira etiqueta sem link`);
+    return `<span class="anc doc">${esc(ref)}</span>`;
+}
+
+export const refsHtml = (refs: Refs | undefined, ctx: RenderContext): string =>
+    refTokens(refs)
+        .map((ref) => refAnchor(ref, ctx))
+        .join('');
+const hasRefs = (refs: Refs | undefined) => refTokens(refs).length > 0;
+const refsDiv = (refs: Refs | undefined, ctx: RenderContext) =>
+    hasRefs(refs) ? `<div class="refs">${refsHtml(refs, ctx)}</div>` : '';
+const refsInline = (refs: Refs | undefined, ctx: RenderContext) =>
+    hasRefs(refs) ? `<span class="refs inline">${refsHtml(refs, ctx)}</span>` : '';
+const pad2 = (n: number) => String(n).padStart(2, '0');
+export const plain = (value: string): string =>
+    value
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/\*\*|==|~~|`/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+function dueDate(due: string | undefined, ctx: RenderContext): string {
+    const iso = String(due ?? '').match(/^(\d{4})-(\d\d)-(\d\d)$/);
+    if (iso) return iso[0];
+    const short = String(due ?? '').match(/^(\d\d)\/(\d\d)$/);
+    if (short) return `${ctx.year}-${short[2]}-${short[1]}`;
+    return '';
+}
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+
+type Renderer<T> = (block: T, ctx: RenderContext, pointer: string) => string;
+
+const kicker: Renderer<KickerBlock> = (b, _ctx, p) => `<p class="kicker"${root(p, 'kicker')}>${md(b.text)}</p>`;
+
+const text: Renderer<TextBlock> = (b, ctx, p) => {
+    const paragraph = (attrs: string) => `<p class="txt ${b.tone ?? ''}"${attrs}>${md(b.text)}</p>`;
+    if (!hasRefs(b.refs)) return paragraph(`${root(p, 'text')}${own(b.owner, ctx)}`);
+    return `<div class="txtb"${root(p, 'text')}${own(b.owner, ctx)}>${paragraph('')}${refsDiv(b.refs, ctx)}</div>`;
+};
+
+const columns: Renderer<ColumnsBlock> = (b, ctx, p) => {
+    const template = b.template ?? `repeat(${b.columns.length},1fr)`;
+    const stacks = b.columns
+        .map((column, c) => `<div class="stack">${renderBlocks(column, ctx, `${p}/columns/${c}`)}</div>`)
+        .join('');
+    return `<div class="cols-grid"${root(p, 'columns')} style="grid-template-columns:${esc(template)}">${stacks}</div>`;
+};
+
+const callout: Renderer<CalloutBlock> = (b, ctx, p) =>
+    `<div class="callout ${b.tone ?? 'mint'}"${root(p, 'callout')}${own(b.owner, ctx)}>${b.title ? `<b>${md(b.title)}</b> ` : ''}${md(b.text)}${refsDiv(b.refs, ctx)}</div>`;
+
+const cards: Renderer<CardsBlock> = (b, ctx, p) => {
+    const boxes = b.items
+        .map(
+            (card, n) =>
+                `<div class="box ${card.tone ?? ''}"${at(`${p}/items/${n}`)}${own(card.owner, ctx)}>${card.kind ? `<span class="kind">${md(card.kind)}</span>` : ''}${card.title ? `<b>${md(card.title)}</b>` : ''}${md(card.text ?? '')}${refsDiv(card.refs, ctx)}</div>`,
+        )
+        .join('');
+    return `<div class="cards"${root(p, 'cards')} style="--cols:${b.cols ?? Math.min(b.items.length, 3)}">${boxes}</div>`;
+};
+
+const list: Renderer<ListBlock> = (b, ctx, p) => {
+    const style = b.style ?? 'bullets';
+    if (b.export) {
+        ctx.exports.push({
+            label: b.export,
+            items: b.items.map((i) => [i.title, i.text].filter((x) => Boolean(x)).join(': ')),
+        });
+    }
+    const item = (i: ListItem, n: number) => `${at(`${p}/items/${n}`)}${own(i.owner, ctx)}`;
+    const body = (i: ListItem) =>
+        `${i.title ? `<strong>${md(i.title)}</strong>${i.text ? ' ' : ''}` : ''}${md(i.text ?? '')}`;
+    const attrs = root(p, 'list');
+    if (style === 'checks') {
+        return `<ul class="checks"${attrs}>${b.items.map((i, n) => `<li class="${i.tone ?? 'ok'}"${item(i, n)}><div>${body(i)}${refsDiv(i.refs, ctx)}</div></li>`).join('')}</ul>`;
+    }
+    if (style === 'steps') {
+        return `<ol class="todo"${attrs}>${b.items.map((i, n) => `<li${item(i, n)}><div>${md(i.title ?? i.text)}${i.title && i.text ? `<small>${md(i.text)}</small>` : ''}${refsDiv(i.refs, ctx)}</div></li>`).join('')}</ol>`;
+    }
+    if (style === 'bullets') {
+        return `<ul class="bul"${attrs}>${b.items.map((i, n) => `<li${item(i, n)}><div>${body(i)}${refsDiv(i.refs, ctx)}</div></li>`).join('')}</ul>`;
+    }
+    const variant = { numbered: '', squares: ' acc', open: ' prop' }[style];
+    return `<ol class="decisions${variant}"${attrs}>${b.items
+        .map(
+            (i, n) =>
+                `<li${item(i, n)}><div><h4>${md(i.title ?? i.text)}</h4>${i.title && i.text ? `<p>${md(i.text)}</p>` : ''}${refsDiv(i.refs, ctx)}</div></li>`,
+        )
+        .join('')}</ol>`;
+};
+
+const chips: Renderer<ChipsBlock> = (b, _ctx, p) =>
+    `<div class="gl"${root(p, 'chips')}>${b.items
+        .map((i, n) =>
+            typeof i === 'string'
+                ? `<span${at(`${p}/items/${n}`)}>${md(i)}</span>`
+                : `<span${at(`${p}/items/${n}`)}>${i.from ? `<s>${esc(i.from)}</s> ` : ''}${md(i.text)}</span>`,
+        )
+        .join('')}</div>`;
+
+const table: Renderer<TableBlock> = (b, ctx, p) => {
+    const cell = (c: CellValue) => {
+        if (c == null) return '<td></td>';
+        if (typeof c !== 'object') return `<td>${md(c)}</td>`;
+        const status = c.status ? `<span class="st ${c.status.tone ?? 'mute'}">${esc(c.status.label)}</span>` : '';
+        return `<td${own(c.owner, ctx)}>${status}${c.text ? md(c.text) : ''}${refsInline(c.refs, ctx)}${c.small ? `<small>${md(c.small)}</small>` : ''}</td>`;
+    };
+    const head = b.columns
+        .map((c) =>
+            typeof c === 'string'
+                ? `<th>${esc(c)}</th>`
+                : `<th${c.width ? ` style="width:${esc(c.width)}"` : ''}>${esc(c.label)}</th>`,
+        )
+        .join('');
+    const rows = b.rows.map((row, n) => `<tr${at(`${p}/rows/${n}`)}>${row.map(cell).join('')}</tr>`).join('');
+    return `<div class="tbl-wrap"${root(p, 'table')}><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+};
+
+const svg: Renderer<SvgBlock> = (b, ctx, p) => {
+    if (/<script|<foreignObject|\son\w+=/i.test(b.svg))
+        ctx.warn('svg com script, foreignObject ou handler on*: remova');
+    return `<figure class="dg"${root(p, 'svg')}>${b.svg}${b.caption ? `<figcaption>${md(b.caption)}</figcaption>` : ''}</figure>`;
+};
+
+const html: Renderer<HtmlBlock> = (b, ctx, p) => {
+    ctx.warn(`bloco html cru em "${ctx.frame.id}": vire um bloco do schema se o padrão se repetir`);
+    return `<div class="raw"${root(p, 'html')}>${b.html}</div>`;
+};
+
+function counterCells(items: Counter[], ctx: RenderContext, base: string): string {
+    return items
+        .map((i, n) => {
+            const value = i.until ? daysBetween(ctx.today, i.until) : i.value;
+            return `<div class="counter${i.hot ? ' hot' : ''}"${at(`${base}/${n}`)}><b${i.until ? ` data-until="${esc(i.until)}"` : ''}>${esc(value)}</b><span>${md(i.label)}</span></div>`;
+        })
+        .join('');
+}
+
+const counters: Renderer<CountersBlock> = (b, ctx, p) =>
+    `<div class="counters"${root(p, 'counters')} style="--n:${b.items.length}">${counterCells(b.items, ctx, `${p}/items`)}</div>`;
+
+const KBD = /\b(Ctrl|T|F|\d\d:\d\d)\b(?= )/g;
+
+const hero: Renderer<HeroBlock> = (b, ctx, p) => {
+    const tips = [
+        'Arraste o fundo pra navegar',
+        'Ctrl + roda ou pinça pra zoom',
+        'T apresenta',
+        'F visão geral',
+        ctx.transcript ? 'clique num horário pra ler o trecho do transcript' : '',
+        ctx.hasActions ? 'os checkboxes ficam salvos neste navegador' : '',
+    ].filter((t) => Boolean(t));
+    const howto =
+        b.howto === false
+            ? ''
+            : `<p class="howto">${md(b.howto ?? `${tips.join(' · ')}.`).replace(KBD, '<kbd>$1</kbd>')}</p>`;
+    const chipsHtml = b.chips?.length
+        ? `<div class="hero-meta">${b.chips.map((c) => `<span class="chip">${md(c)}</span>`).join('')}</div>`
+        : '';
+    const points = b.points?.length
+        ? `<ul class="tldr clean">${b.points.map((pt, i) => `<li${at(`${p}/points/${i}`)}><b>${pad2(i + 1)}</b><span>${md(pt)}</span></li>`).join('')}</ul>`
+        : '';
+    const countersHtml = b.counters?.length
+        ? `<div class="counters" style="--n:${b.counters.length}">${counterCells(b.counters, ctx, `${p}/counters`)}</div>`
+        : '';
+    return `<div class="hero"${root(p, 'hero')}>${b.kicker ? `<p class="kicker">${md(b.kicker)}</p>` : ''}<h1 class="hero-title">${md(b.title)}</h1>${chipsHtml}${points}${countersHtml}${howto}</div>`;
+};
+
+const people: Renderer<PeopleBlock> = (b, ctx, p) =>
+    `<div class="people"${root(p, 'people')} style="--cols:${b.cols ?? 1}">${b.items
+        .map((i, n) => {
+            const person = i.person ? ctx.people[i.person] : undefined;
+            if (i.person && !person) ctx.warn(`pessoa "${i.person}" não existe em people`);
+            const name = i.name ?? person?.full ?? person?.name ?? '';
+            const initials = i.initials ?? person?.initials ?? name.slice(0, 2).toUpperCase();
+            const bg = i.color ? color(i.color, ctx.people) : (person?.color ?? '#b7afa3');
+            return `<div class="person${i.minor ? ' minor' : ''}"${at(`${p}/items/${n}`)}${own(i.person ?? i.owner, ctx)}><div class="av" style="background:${esc(bg)}">${esc(initials)}</div><div><span class="org">${md(i.org ?? person?.role ?? '')}</span><h4>${md(name)}</h4>${i.text ? `<p>${md(i.text)}</p>` : ''}</div></div>`;
+        })
+        .join('')}</div>`;
+
+const bars: Renderer<BarsBlock> = (b, _ctx, p) => {
+    const max = b.max ?? Math.max(...b.items.map((i) => i.value));
+    const scale = max > 0 ? max : 1;
+    return `<div class="bars"${root(p, 'bars')}>${b.items
+        .map(
+            (i, n) =>
+                `<div class="bar-row"${at(`${p}/items/${n}`)}><div class="name"><strong>${md(i.label)}</strong>${i.sub ? `<small>${md(i.sub)}</small>` : ''}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, (i.value / scale) * 100)).toFixed(1)}%;background:${esc((i.color ? PALETTE[i.color] : undefined) ?? i.color ?? PALETTE.orange)}"></i></div><div class="val">${esc(i.display ?? i.value)}</div></div>`,
+        )
+        .join('')}</div>`;
+};
+
+const stats: Renderer<StatsBlock> = (b, _ctx, p) =>
+    `<div class="story"${root(p, 'stats')}>${b.items.map((i, n) => `<div${i.hot ? ' class="hot"' : ''}${at(`${p}/items/${n}`)}><b>${esc(i.value)}</b><span>${md(i.label)}</span></div>`).join('')}</div>`;
+
+const quotes: Renderer<QuotesBlock> = (b, ctx, p) =>
+    `<div class="quotes"${root(p, 'quotes')} style="--cols:${b.cols ?? 4}">${b.items
+        .map((q, n) => {
+            const c = color(q.color ?? q.owner, ctx.people, PALETTE.ink);
+            return `<div class="quote" style="--c:${esc(c)}"${at(`${p}/items/${n}`)}${own(q.owner, ctx)}><p>“${md(q.text)}”</p><span>${md(q.who)}</span>${q.note ? `<small>${md(q.note)}</small>` : ''}${refsDiv(q.refs, ctx)}</div>`;
+        })
+        .join('')}</div>`;
+
+const message: Renderer<MessageBlock> = (b, ctx, p) => {
+    const id = `msg-${++ctx.counter}`;
+    return `<div class="message"${root(p, 'message')}${own(b.owner, ctx)}>${b.eyebrow ? `<span class="ey">${md(b.eyebrow)}</span>` : ''}${b.title ? `<h3>${md(b.title)}</h3>` : ''}<pre id="${id}">${esc(b.body)}</pre><button class="cbtn" data-copy="${id}">${esc(b.copy_label ?? 'Copiar texto')}</button>${b.note ? `<p class="src">${md(b.note)}</p>` : ''}</div>`;
+};
+
+const funnel: Renderer<FunnelBlock> = (b, _ctx, p) => {
+    const step = b.steps.length > 1 ? 40 / (b.steps.length - 1) : 0;
+    return `<div class="funnel"${root(p, 'funnel')}>${b.steps
+        .map((s, i) => {
+            const bg = (s.color ? PALETTE[s.color] : undefined) ?? s.color ?? FUNNEL_COLORS[i % FUNNEL_COLORS.length];
+            return `<div class="fstep"${at(`${p}/steps/${i}`)} style="width:${(100 - step * i).toFixed(1)}%;background:${esc(bg)}"><b>${pad2(i + 1)}</b><div><h4>${md(s.title)}</h4>${s.text ? `<p>${md(s.text)}</p>` : ''}</div>${s.tag ? `<span class="k">${md(s.tag)}</span>` : '<span></span>'}</div>`;
+        })
+        .join('')}</div>`;
+};
+
+const sequence: Renderer<SequenceBlock> = (b, _ctx, p) =>
+    `<div class="seq"${root(p, 'sequence')}>${b.items.map((i, n) => `<div${at(`${p}/items/${n}`)}><b>${md(i.label)}</b>${md(i.text)}</div>`).join('')}</div>`;
+
+const risks: Renderer<RisksBlock> = (b, ctx, p) =>
+    `<ul class="risks"${root(p, 'risks')} style="--cols:${b.cols ?? 1}">${b.items
+        .map(
+            (r, n) =>
+                `<li class="risk"${at(`${p}/items/${n}`)}${own(r.owner, ctx)}><span class="lvl ${r.level}">${esc(r.label ?? LEVELS[r.level])}</span><div><h4>${md(r.title)}</h4><p>${md(r.text ?? '')}${
+                    r.defuse ? ` <em>${esc(b.defuse_label ?? 'Desarme:')}</em> ${md(r.defuse)}` : ''
+                }</p>${refsDiv(r.refs, ctx)}</div></li>`,
+        )
+        .join('')}</ul>`;
+
+const stickies: Renderer<StickiesBlock> = (b, ctx, p) => {
+    const exported: ExportList | null = b.export ? { label: b.export, items: [] } : null;
+    if (exported) ctx.exports.push(exported);
+    const pickLabel = b.pick_label ?? 'Minha escolha:';
+    let n = 0;
+    const card = (s: Sticky, pointer: string) => {
+        const i = n++;
+        const bg = (s.color ? STICKY_BG[s.color] : undefined) ?? s.color ?? STICKY_BG[STICKY_CYCLE[i % 4]];
+        const number = b.numbered ? `${b.numbered}${i + 1}` : '';
+        exported?.items.push(`${number ? `${number}. ` : ''}${s.title}${s.pick ? ` ${pickLabel} ${s.pick}` : ''}`);
+        return `<div class="sticky"${at(pointer)} style="background:${esc(bg)};--r:${ROTATIONS[i % ROTATIONS.length]}deg"${own(s.owner ?? b.owner, ctx)}>${number ? `<span class="qn">${esc(number)}</span>` : ''}<div class="q">${md(s.title)}</div>${
+            s.pick ? `<p class="pick"><strong>${esc(pickLabel)}</strong> ${md(s.pick)}</p>` : ''
+        }${s.text ? `<p>${md(s.text)}</p>` : ''}${s.foot ? `<div class="who">${md(s.foot)}</div>` : ''}${refsDiv(s.refs, ctx)}</div>`;
+    };
+    const groups = b.groups
+        .map(
+            (g, gi) =>
+                `<div class="stk-g"${at(`${p}/groups/${gi}`)}>${g.label ? `<p class="kicker">${md(g.label)}</p>` : ''}<div class="stickies" style="--cols:${b.cols ?? 4}">${g.items.map((s, k) => card(s, `${p}/groups/${gi}/items/${k}`)).join('')}</div></div>`,
+        )
+        .join('');
+    return `<div class="stk"${root(p, 'stickies')}>${groups}</div>`;
+};
+
+const LANES: Record<Lane, number> = { a1: 20, a2: 150, b1: 360, b2: 480 };
+const LANE_ORDER: Lane[] = ['a2', 'b1', 'a1', 'b2'];
+
+const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
+    const day = (iso: string) => daysBetween(b.start, iso);
+    const days = Math.max(1, day(b.end));
+    const inner = (ctx.frame.width ?? 1200) - 50;
+    const left = 70;
+    const px = (inner - left * 2) / days;
+    const x = (d: number) => left + d * px;
+    const label = (iso: string) => {
+        const dt = new Date(`${iso}T12:00:00`);
+        return `${WEEKDAYS[dt.getDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+    };
+    let h = '';
+    const tickEvery = Math.max(1, Math.ceil(36 / px));
+    for (let d = 0; d <= days; d++) {
+        const dt = new Date(Date.parse(b.start) + d * 864e5);
+        const iso = dt.toISOString().slice(0, 10);
+        h += `<div class="tl-day" style="left:${x(d)}px"></div>`;
+        if (d % tickEvery === 0) {
+            h += `<div class="tl-tick${dt.getUTCDay() === 1 ? ' wk' : ''}" style="left:${x(d)}px">${iso.slice(8, 10)}/${iso.slice(5, 7)}</div>`;
+        }
+    }
+    h += '<div class="tl-axis"></div>';
+    (b.ranges ?? []).forEach((r, i) => {
+        const bg = `${color(r.color, ctx.people, PALETTE.mint)}40`;
+        h += `<div class="tl-range"${at(`${p}/ranges/${i}`)} style="left:${x(day(r.from))}px;width:${(day(r.to) - day(r.from)) * px}px;background:${esc(bg)};top:${295 + i * 18}px">${r.label ? `<span style="top:${i ? 18 : -22}px">${md(r.label)}</span>` : ''}</div>`;
+    });
+    const occupied: Record<Lane, number> = { a1: -1e9, a2: -1e9, b1: -1e9, b2: -1e9 };
+    const events = b.events.map((e, index) => ({ e, index })).sort((m, n) => m.e.date.localeCompare(n.e.date));
+    for (const { e, index } of events) {
+        const cx = x(day(e.date));
+        const width = e.big ? 280 : 250;
+        const cardLeft = Math.max(0, Math.min(cx - 24, inner - width));
+        let lane = e.lane;
+        if (!lane) {
+            const free = LANE_ORDER.find((l) => occupied[l] + 16 < cardLeft);
+            lane = free ?? LANE_ORDER.reduce((best, l) => (occupied[l] < occupied[best] ? l : best), LANE_ORDER[0]);
+            if (!free)
+                ctx.warn(
+                    `timeline: evento "${e.title}" sobrepõe outro card; aumente a largura do quadro ou defina lane`,
+                );
+        }
+        occupied[lane] = Math.max(occupied[lane], cardLeft + width);
+        const c = color(e.color ?? e.owner, ctx.people, PALETTE.gray);
+        const top = LANES[lane];
+        const above = lane.startsWith('a');
+        const cardH = e.big ? 118 : 104;
+        const stemTop = above ? top + cardH : 310;
+        const stemBottom = above ? 296 : top;
+        h += `<div class="tl-stem" style="left:${cx}px;top:${stemTop}px;height:${Math.max(0, stemBottom - stemTop)}px;background:${esc(c)}55"></div>`;
+        h += `<div class="tl-pin" style="left:${cx}px;background:${esc(c)}"></div>`;
+        h += `<div class="tl-card${e.big ? ' big' : ''}"${at(`${p}/events/${index}`)} style="left:${cardLeft}px;top:${top}px;--c:${esc(c)}"${own(e.owner, ctx)}><div class="d">${esc(e.label ?? label(e.date))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</div>`;
+    }
+    const items = events
+        .map(
+            ({ e, index }) =>
+                `<li class="${e.big ? 'big' : ''}"${at(`${p}/events/${index}`)} data-date="${esc(e.date)}" style="--c:${esc(color(e.color ?? e.owner, ctx.people, PALETTE.gray))}"><div class="d">${esc(e.label ?? label(e.date))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</li>`,
+        )
+        .join('');
+    return `<div class="tlw"${root(p, 'timeline')}><div class="tl" data-start="${esc(b.start)}" data-days="${days}" data-px="${px}" data-left="${left}" data-today="${b.today === false ? 0 : 1}">${h}</div><ol class="tl-list">${items}</ol></div>`;
+};
+
+const actions: Renderer<ActionsBlock> = (b, ctx, p) => {
+    const indexed = b.items.map((item, index) => ({ item, index }));
+    const owners = b.owners ?? [...new Set(b.items.map((i) => i.owner || 'none'))];
+    const declared = new Set(b.owners ?? []);
+    const columnsHtml = owners.map((key, k) => {
+        const person = key === 'none' ? NONE_OWNER : ctx.people[key];
+        if (!person) ctx.warn(`actions: dono "${key}" não existe em people`);
+        const mine = indexed.filter(({ item }) => (item.owner || 'none') === key);
+        const lis = mine
+            .map(({ item: a, index }) => {
+                const id = `${key}:${a.text
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .slice(0, 48)}`;
+                ctx.actions.push({ id, owner: key, text: a.text, due: a.due ?? '' });
+                const date = dueDate(a.due, ctx);
+                const due = a.due
+                    ? `<span class="due${a.deadline ? ' dl' : ''}"${date ? ` data-due="${date}"` : ''}>${a.deadline ? 'prazo · ' : ''}${esc(a.due)}</span>`
+                    : '';
+                return `<li class="item"${at(`${p}/items/${index}`)} data-owner="${esc(key)}" data-id="${esc(id)}"><input type="checkbox" aria-label="${esc(a.text)}"><div><div class="t">${md(a.text)}</div><div class="meta">${due}${refsHtml(a.refs, ctx)}</div></div></li>`;
+            })
+            .join('');
+        ctx.owners.add(key);
+        const tint = esc(person?.color ?? PALETTE.gray);
+        const colAnchor = declared.has(key) ? at(`${p}/owners/${k}`) : '';
+        return `<div class="col"${colAnchor} data-owner="${esc(key)}"><div class="col-h"><span class="av" style="background:${tint}">${esc(person?.initials ?? '?')}</span><div><h3>${md(person?.full ?? person?.name ?? key)}</h3><small>${md(person?.role ?? '')}</small></div><span class="cnt" data-cnt="${esc(key)}">0/${mine.length}</span></div><div class="col-prog"><i data-prog="${esc(key)}" style="background:${tint}"></i></div><ul class="items">${lis}</ul></div>`;
+    });
+    const note =
+        b.note ??
+        'Marque o que for saindo. O estado fica salvo neste navegador, e os filtros lá em cima mostram um dono só.';
+    return `<div class="acts"${root(p, 'actions')}><div class="act-head"><div class="ring" data-ring><b data-ring-t>0%</b></div><div><p class="kicker" style="margin:0">${esc(b.progress_label ?? 'Progresso geral')}</p><p class="txt muted">${md(note)}</p></div></div><div class="acols" style="--n:${owners.length}">${columnsHtml.join('')}</div></div>`;
+};
+
+const chart: Renderer<ChartBlock> = (b, ctx, p) => {
+    const expected = b.categories?.length;
+    const radial = b.chart === 'pie' || b.chart === 'donut' || b.chart === 'radialBar';
+    if (expected && !radial) {
+        b.series
+            .filter((s) => s.data.length !== expected && s.data.every((d) => typeof d !== 'object' || d === null))
+            .forEach((s) =>
+                ctx.warn(`chart: série "${s.name}" tem ${s.data.length} valores e categories tem ${expected}`),
+            );
+    }
+    const head =
+        b.title || b.subtitle
+            ? `<figcaption class="chart-h">${b.title ? `<b>${md(b.title)}</b>` : ''}${b.subtitle ? `<small>${md(b.subtitle)}</small>` : ''}</figcaption>`
+            : '';
+    return `<figure class="chart"${root(p, 'chart')}${own(b.owner, ctx)}>${head}<div class="chart-plot" style="min-height:${b.height ?? 300}px"></div>${b.note ? `<p class="chart-note">${md(b.note)}</p>` : ''}${refsDiv(b.refs, ctx)}</figure>`;
+};
+
+const hostOf = (url: string) => {
+    try {
+        return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+        return url;
+    }
+};
+
+function imageTarget(item: ImageItem, ctx: RenderContext, where: string): string {
+    const to = item.points_to;
+    if (!to) return '';
+    if (to.url) {
+        const label = to.label ?? hostOf(to.url);
+        return `<a class="shot-to" href="${esc(to.url)}" target="_blank" rel="noopener">→ ${esc(label)}</a>`;
+    }
+    let pointer = '';
+    if (to.frame) {
+        const index = ctx.frames.findIndex((f) => f.id === to.frame);
+        if (index < 0) ctx.warn(`${where}: points_to.frame "${to.frame}" não existe`);
+        else pointer = `/frames/${index}`;
+    } else if (to.anchor) {
+        if (ctx.labelOf(to.anchor) === null) ctx.warn(`${where}: points_to.anchor "${to.anchor}" não resolve`);
+        else pointer = to.anchor;
+    }
+    if (!pointer) return '';
+    const label = to.label ?? ctx.labelOf(pointer) ?? pointer;
+    return `<button type="button" class="shot-to" data-to="${esc(pointer)}">→ ${esc(label)}</button>`;
+}
+
+const imageboard: Renderer<ImageboardBlock> = (b, ctx, p) => {
+    const mode = b.layout ?? 'mural';
+    const cols = b.cols ?? Math.min(b.items.length, 3);
+    const shots = b.items
+        .map((item, n) => {
+            const where = `imageboard em "${ctx.frame.id}", item ${n}`;
+            const alt = item.alt ?? plain(item.caption);
+            const size = item.width && item.height ? ` width="${item.width}" height="${item.height}"` : '';
+            const tilt =
+                mode === 'mural' ? ` style="--r:${(ROTATIONS[n % ROTATIONS.length] * 0.7).toFixed(2)}deg"` : '';
+            return `<figure class="shot"${at(`${p}/items/${n}`)}${own(item.owner ?? b.owner, ctx)}${tilt}><div class="shot-img" role="button" tabindex="0" aria-label="Abrir em tela cheia: ${esc(alt)}"><img src="${esc(item.src)}"${size} alt="${esc(alt)}" loading="eager" decoding="async" draggable="false"></div><figcaption><span class="cap">${md(item.caption)}</span>${imageTarget(item, ctx, where)}${refsDiv(item.refs, ctx)}</figcaption></figure>`;
+        })
+        .join('');
+    return `<div class="imgb ${mode}"${root(p, 'imageboard')}${own(b.owner, ctx)} style="--cols:${cols}">${shots}</div>`;
+};
+
+type Renderers = { [K in Block['type']]: Renderer<Extract<Block, { type: K }>> };
+
+export const BLOCKS: Renderers = {
+    kicker,
+    text,
+    columns,
+    callout,
+    cards,
+    list,
+    chips,
+    table,
+    svg,
+    html,
+    hero,
+    counters,
+    people,
+    bars,
+    stats,
+    quotes,
+    message,
+    funnel,
+    sequence,
+    risks,
+    stickies,
+    timeline,
+    actions,
+    chart,
+    imageboard,
+};
+
+export function renderBlock(block: Block, ctx: RenderContext, pointer: string): string {
+    const render = BLOCKS[block.type] as Renderer<Block> | undefined;
+    if (!render) throw new Error(`bloco desconhecido "${String(block.type)}" no quadro "${ctx.frame.id}"`);
+    return render(block, ctx, pointer);
+}
+
+export function renderBlocks(blocks: Block[] | undefined, ctx: RenderContext, base: string): string {
+    return (blocks ?? []).map((block, j) => renderBlock(block, ctx, `${base}/${j}`)).join('\n');
+}
+
+export function bandCss(band: string | string[], people: Record<string, ResolvedPerson>): string {
+    if (Array.isArray(band)) return `linear-gradient(90deg,${band.map((c) => color(c, people)).join(',')})`;
+    return color(band, people);
+}
+
+export function renderFrame(frame: Frame, index: number, ctx: RenderContext): string {
+    ctx.frame = frame;
+    const pointer = `/frames/${index}`;
+    const band = frame.band
+        ? `<div class="band" style="background:${esc(bandCss(frame.band, ctx.people))}"></div>`
+        : '';
+    const badge = frame.badge ? `<span class="badge">${md(frame.badge)}</span>` : '';
+    return `<section class="frame"${at(pointer)} data-id="${esc(frame.id)}" data-title="${esc(frame.nav ?? plain(frame.title))}" style="width:${frame.width ?? 1200}px"${own(frame.owner, ctx)}>${band}<div class="fh"><span class="num">${pad2(index + 1)}</span><h2>${md(frame.title)}</h2>${badge}<span class="hint">arraste pra mover</span></div><div class="fb">${renderBlocks(frame.body, ctx, `${pointer}/body`)}</div></section>`;
+}

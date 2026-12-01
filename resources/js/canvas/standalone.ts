@@ -1,0 +1,70 @@
+import './canvas.css';
+import { createBridge } from './bridge';
+import { renderCanvas } from './render';
+import { mountCanvas, readHash } from './runtime';
+import type { CanvasHandle } from './runtime';
+import type { CanvasPayload } from './types';
+
+declare global {
+    interface Window {
+        __canvas?: CanvasHandle;
+    }
+}
+
+function readPayload(): CanvasPayload {
+    const source = document.getElementById('canvas-payload');
+    if (!source?.textContent) throw new Error('falta o <script id="canvas-payload">');
+    return JSON.parse(source.textContent) as CanvasPayload;
+}
+
+function wantsCheck(payload: CanvasPayload): boolean {
+    const hash = readHash();
+    return (
+        payload.check === true ||
+        new URLSearchParams(location.search).get('check') === '1' ||
+        hash.target === 'check' ||
+        hash.flags.has('check')
+    );
+}
+
+function showError(error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    const box = document.createElement('pre');
+    box.className = 'oc-error';
+    box.textContent = `O canvas não abriu.\n\n${message}`;
+    document.body.prepend(box);
+    document.documentElement.dataset.error = message;
+}
+
+function start() {
+    const payload = readPayload();
+    const check = wantsCheck(payload);
+    const transcript = payload.transcript ?? null;
+    const { html, data, warnings } = renderCanvas(payload.document, { transcript });
+    document.body.insertAdjacentHTML('afterbegin', html);
+    const bridge = payload.embed ? createBridge({ slug: payload.slug, version: payload.version }) : null;
+    const handle = mountCanvas(document.body, {
+        data,
+        transcript,
+        embed: Boolean(payload.embed),
+        badges: payload.badges ?? {},
+        onAsk: bridge?.onAsk,
+        onOpen: bridge?.onOpen,
+        onImage: bridge?.onImage,
+        onPicked: bridge?.onPicked,
+        onPickCancel: bridge?.onPickCancel,
+        warnings,
+        check,
+    });
+    window.__canvas = handle;
+    void handle.ready.then(() => {
+        bridge?.attach(handle);
+        if (check) document.documentElement.dataset.report = JSON.stringify(handle.report());
+    });
+}
+
+try {
+    start();
+} catch (error) {
+    showError(error);
+}

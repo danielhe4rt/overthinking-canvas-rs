@@ -1,0 +1,117 @@
+import { NONE_OWNER, color, renderFrame } from './blocks';
+import type { RenderContext } from './blocks';
+import type { CanvasData, CanvasDocument, ResolvedPerson, TranscriptBlock } from './types';
+import { anchorLabel, pointerGet } from './anchors';
+import { uiHtml } from './ui';
+
+export interface RenderOptions {
+    transcript?: TranscriptBlock[] | null;
+    today?: string;
+}
+
+export interface RenderResult {
+    html: string;
+    data: CanvasData;
+    warnings: string[];
+}
+
+const LINK_LAYER =
+    '<svg id="links" width="1" height="1"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b847a" stroke="none"/></marker></defs><g id="linkg"></g></svg>';
+
+const localToday = () => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
+function resolvePeople(document: CanvasDocument): Record<string, ResolvedPerson> {
+    return Object.fromEntries(
+        Object.entries(document.people ?? {}).map(([id, person]) => [
+            id,
+            {
+                ...person,
+                color: color(person.color, {}),
+                initials: person.initials ?? person.name.slice(0, 2).toUpperCase(),
+            },
+        ]),
+    );
+}
+
+function compilePatterns(document: CanvasDocument, warn: (message: string) => void): RenderContext['refPatterns'] {
+    return (document.refs?.patterns ?? []).flatMap((pattern) => {
+        try {
+            return [{ ...pattern, regex: new RegExp(`^(?:${pattern.match})$`) }];
+        } catch {
+            warn(`refs.patterns: regex inválida "${pattern.match}"`);
+            return [];
+        }
+    });
+}
+
+export function renderCanvas(document: CanvasDocument, options: RenderOptions = {}): RenderResult {
+    const transcript = options.transcript?.length ? options.transcript : null;
+    const warnings: string[] = [];
+    const warn = (message: string) => {
+        warnings.push(message);
+    };
+    const people = resolvePeople(document);
+    const framesJson = JSON.stringify(document.frames);
+    const ctx: RenderContext = {
+        people,
+        refPatterns: compilePatterns(document, warn),
+        transcript,
+        transcriptTimes: new Set((transcript ?? []).map((b) => b.t)),
+        warn,
+        owners: new Set(),
+        exports: [],
+        actions: [],
+        counter: 0,
+        year: document.meta.date.slice(0, 4),
+        today: options.today ?? localToday(),
+        hasActions: framesJson.includes('"type":"actions"'),
+        frame: document.frames[0],
+        frames: document.frames,
+        labelOf: (pointer) =>
+            /^\/frames\/\d+/.test(pointer) && pointerGet(document, pointer) !== undefined
+                ? anchorLabel(document, pointer)
+                : null,
+    };
+
+    const framesHtml = document.frames.map((frame, i) => renderFrame(frame, i, ctx)).join('\n');
+    [...ctx.owners]
+        .filter((owner) => owner !== 'none' && !people[owner])
+        .forEach((owner) => warn(`owner "${owner}" não existe em people`));
+    const dashes = (JSON.stringify(document).match(/—/g) ?? []).length;
+    if (dashes) warn(`${dashes} travessão(ões) "—" no texto: reescreva sem (WRITING.md)`);
+    if ((framesJson.match(/"type":"actions"/g) ?? []).length > 1) {
+        warn('mais de um bloco actions: o progresso e o Copiar (.md) assumem um só');
+    }
+
+    const meta = document.meta;
+    const dateBr = `${meta.date.slice(8, 10)}/${meta.date.slice(5, 7)}/${meta.date.slice(0, 4)}`;
+    const ui = uiHtml({
+        brand: meta.brand ?? meta.title,
+        brandSmall: meta.brand_small ?? dateBr,
+        brandColors: (meta.brand_colors ?? []).map((c) => color(c, people)),
+        hasTranscript: Boolean(transcript),
+        transcriptNote: document.sources?.transcript?.note ?? 'Transcript automático, sem correções.',
+    });
+
+    const data: CanvasData = {
+        slug: `${meta.date}-${meta.slug}`,
+        title: meta.title,
+        people,
+        noneOwner: NONE_OWNER,
+        links: document.links ?? [],
+        rows: document.layout?.rows ?? null,
+        gap: document.layout?.gap ?? 150,
+        tour: document.tour ?? [],
+        actions: ctx.actions,
+        exports: ctx.exports,
+        hasTranscript: Boolean(transcript),
+        document,
+    };
+
+    const html = `<div id="viewport"><div id="world">${LINK_LAYER}\n${framesHtml}\n</div></div>\n${ui}`;
+    return { html, data, warnings: [...new Set(warnings)] };
+}

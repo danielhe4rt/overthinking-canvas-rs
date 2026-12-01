@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::actions::canvases::{self, Draft, Published};
 use app::models::Author;
@@ -24,14 +25,22 @@ pub async fn publish(document: Value) -> Published {
 }
 
 /// A directory under Cargo's temporary directory for integration tests, with `files` written in
-/// it. Writing is idempotent, so tests that share a directory may run at the same time.
+/// it. Each file is written to a staging file and renamed into place, so tests that share a
+/// directory may run at the same time without reading a half-written file.
 pub fn temporary_base_path(name: &str, files: &[(&str, &[u8])]) -> PathBuf {
+    static STAGING: AtomicUsize = AtomicUsize::new(0);
     let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
 
     for (path, contents) in files {
         let file = base.join(path);
         std::fs::create_dir_all(file.parent().expect("a file has a folder")).expect("the folder can be created");
-        std::fs::write(file, contents).expect("the file can be written");
+        let staging = file.with_extension(format!(
+            "staging-{}-{}",
+            std::process::id(),
+            STAGING.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::write(&staging, contents).expect("the staging file can be written");
+        std::fs::rename(&staging, &file).expect("the staging file can be moved into place");
     }
     std::fs::create_dir_all(&base).expect("the base path can be created");
 

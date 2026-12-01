@@ -1,5 +1,7 @@
 # overthinking-canvas
 
+[![CI](https://github.com/danielhe4rt/overthinking-canvas-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/danielhe4rt/overthinking-canvas-rs/actions/workflows/ci.yml)
+
 ![overthinking-canvas](.github/social-preview.png)
 
 A local daemon that stores the infinite canvases the agent generates. The agent sends a `canvas.json` over MCP, the server validates it, saves it as a new version and serves it in the browser. I open it, move around and ask my question right on the item that raised it.
@@ -12,9 +14,15 @@ One Rust binary (Laravel for Rust + Inertia + React), SQLite, port 8090. The why
                                        browser ◄───────┘  /  ·  /c/{slug}  ·  /questions
 ```
 
+## What a canvas looks like
+
+![A canvas with all 25 block types, seen from the overview](.github/showcase-overview.png)
+
+This is a showcase canvas about the project itself. It uses all 25 block types: hero, timeline, actions, charts, an image board, sticky notes, a transcript with a redacted passage, and the rest. Every frame says in its badge which blocks it uses. For the smallest document with every block, see `resources/canvas/examples/minimal.json`.
+
 ## Install
 
-You need `cargo`, `npm`, `systemd` and Chromium at `/usr/bin/chromium` (or `CHROMIUM_PATH`).
+It runs on Linux only for now: the installer writes a systemd user unit. You need `cargo`, `npm`, `systemd` and Chromium at `/usr/bin/chromium` (or `CHROMIUM_PATH`).
 
 ```sh
 scripts/install.sh
@@ -34,7 +42,7 @@ Only once:
 claude mcp add --transport http --scope user overthinking-canvas http://127.0.0.1:8090/api/mcp
 ```
 
-Tools: `canvas_catalog`, `canvas_validate`, `canvas_publish`, `canvas_list`, `canvas_get`, `canvas_questions`, `canvas_answer`, `canvas_check` and `canvas_export`.
+Tools: `canvas_catalog`, `canvas_validate`, `canvas_publish`, `canvas_list`, `canvas_get`, `canvas_questions`, `canvas_answer`, `canvas_check`, `canvas_export` and `canvas_upload_image`.
 
 ## Update after you change the code
 

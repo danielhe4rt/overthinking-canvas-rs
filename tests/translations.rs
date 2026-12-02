@@ -93,7 +93,7 @@ async fn a_translation_must_point_to_a_text_in_another_language() {
         "en": {
             "/frames/4/body/0/nodes/0/id": "push",
             "/frames/4/body/0/nodes/9/label": "Ghost",
-            "/people/daniel/name": "Daniel",
+            "/people/daniel/color": "blue",
         },
         "pt": { "/frames/4/body/0/nodes/0/label": "Push no relógio" },
     });
@@ -107,7 +107,7 @@ async fn a_translation_must_point_to_a_text_in_another_language() {
             .iter()
             .any(|e| e.contains("translations.pt: pt is already the language"))
     );
-    for pointer in ["/frames/4/body/0/nodes/9/label", "/people/daniel/name"] {
+    for pointer in ["/frames/4/body/0/nodes/9/label", "/people/daniel/color"] {
         assert!(validation.errors.iter().any(|e| e.contains(pointer)), "{pointer}");
     }
 }
@@ -130,4 +130,17 @@ fn status_labels_roles_and_link_labels_are_text_too() {
     assert!(pointers.contains(&"/frames/4/body/0/rows/0/1/status/label".to_owned()));
     assert!(!pointers.contains(&"/frames/4/body/0/rows/0/2/status".to_owned()));
     assert!(!pointers.contains(&"/frames/4/body/0/rows/0/1/status/tone".to_owned()));
+}
+
+#[laravel::test]
+async fn a_name_can_be_translated_without_counting_toward_coverage() {
+    let mut document = with_flow();
+    translate_everything(&mut document);
+    document["translations"]["en"]["/people/daniel/full"] = json!("Daniel, the reviewer");
+
+    let validation = validate(&Draft::new(document.clone())).await;
+
+    assert_eq!(validation.errors, Vec::<String>::new());
+    assert_eq!(validation.warnings, Vec::<String>::new());
+    assert!(!translatable_pointers(&document).contains(&"/people/daniel/full".to_owned()));
 }

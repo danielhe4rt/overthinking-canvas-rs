@@ -170,6 +170,8 @@ const ROOT_TEXTS: [(&str, &str); 4] = [
     ("people", "role"),
     ("links", "label"),
 ];
+/// People names may be translated when they describe a role ("Agente do Space"), but they do not
+/// count toward the coverage: most names stay as they are.
 const META_TEXTS: [&str; 3] = ["title", "summary", "brand"];
 
 fn is_translatable_place(pointer: &str) -> bool {
@@ -178,6 +180,7 @@ fn is_translatable_place(pointer: &str) -> bool {
         ["frames", ..] => true,
         ["meta", field] => META_TEXTS.contains(field),
         ["tour", _, "label"] => true,
+        ["people", _, "name" | "full"] => true,
         [collection, _, field] => ROOT_TEXTS.contains(&(*collection, *field)),
         _ => false,
     }

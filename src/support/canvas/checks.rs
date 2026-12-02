@@ -92,6 +92,7 @@ pub fn broken_references(document: &Value) -> Vec<String> {
     }
 
     errors.extend(decision_references(document));
+    errors.extend(flow_references(document));
 
     errors
 }
@@ -101,14 +102,8 @@ fn decision_references(document: &Value) -> Vec<String> {
     let mut errors = Vec::new();
     for (pointer, block) in blocks_of(document, "decisions") {
         let path = shown_path(&pointer);
-        let items = block
-            .get("items")
-            .and_then(Value::as_array)
-            .map_or(&[][..], Vec::as_slice);
-        let ids: Vec<&str> = items
-            .iter()
-            .filter_map(|item| item.get("id").and_then(Value::as_str))
-            .collect();
+        let items = items_of(block, "items");
+        let ids = field_values(block, "items", "id");
 
         for id in unique(later_repeats(&ids)) {
             errors.push(format!("{path}: decision id \"{id}\" repeats"));
@@ -126,6 +121,54 @@ fn decision_references(document: &Value) -> Vec<String> {
     }
 
     errors
+}
+
+/// Node and group ids that repeat in a flow, edges whose ends name no node, and nodes in a group
+/// that the flow doesn't declare.
+fn flow_references(document: &Value) -> Vec<String> {
+    let mut errors = Vec::new();
+    for (pointer, block) in blocks_of(document, "flow") {
+        let path = shown_path(&pointer);
+        let ids = field_values(block, "nodes", "id");
+        let groups = field_values(block, "groups", "id");
+
+        for id in unique(later_repeats(&ids)) {
+            errors.push(format!("{path}: node id \"{id}\" repeats"));
+        }
+        for id in unique(later_repeats(&groups)) {
+            errors.push(format!("{path}: group id \"{id}\" repeats"));
+        }
+        for (index, edge) in items_of(block, "edges").iter().enumerate() {
+            for end in ["from", "to"] {
+                let id = edge.get(end).and_then(Value::as_str).unwrap_or_default();
+                if !ids.contains(&id) {
+                    errors.push(format!("{path}.edges[{index}].{end}: node \"{id}\" does not exist"));
+                }
+            }
+        }
+        for (index, node) in items_of(block, "nodes").iter().enumerate() {
+            let Some(group) = node.get("group").and_then(Value::as_str) else {
+                continue;
+            };
+            if !groups.contains(&group) {
+                errors.push(format!("{path}.nodes[{index}].group: group \"{group}\" does not exist"));
+            }
+        }
+    }
+
+    errors
+}
+
+fn items_of<'b>(block: &'b Value, key: &str) -> &'b [Value] {
+    block.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
+/// The string `field` of each item in the `key` array of the block.
+fn field_values<'b>(block: &'b Value, key: &str, field: &str) -> Vec<&'b str> {
+    items_of(block, key)
+        .iter()
+        .filter_map(|item| item.get(field).and_then(Value::as_str))
+        .collect()
 }
 
 /// Problems worth fixing that don't block a publish: owners missing from `people`, status keys

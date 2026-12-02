@@ -1585,6 +1585,38 @@ table.tbl {
     stroke-width: 2;
     stroke-dasharray: 8 7;
 }
+.dg .n.mute {
+    fill: var(--paper);
+    stroke: var(--line-2);
+}
+.dg .n.dotn {
+    fill: var(--ink);
+    stroke: none;
+}
+.dg .n.dotn.done {
+    fill: var(--mint);
+}
+.dg .n.dotn.crit {
+    fill: var(--red);
+}
+.dg .t3.sub {
+    fill: var(--ink-2);
+}
+.dg .e.mute {
+    stroke: #8b847a80;
+}
+.dg .e.dash {
+    stroke-dasharray: 6 5;
+}
+.dg .grp {
+    fill: #1d1b1706;
+    stroke: var(--line-2);
+    stroke-width: 1.2;
+    stroke-dasharray: 5 4;
+}
+.flow svg {
+    margin: 0 auto;
+}
 .dg figcaption {
     font-size: 13px;
     color: var(--ink-2);

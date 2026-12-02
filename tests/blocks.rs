@@ -5,7 +5,7 @@ use common::standup;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const NEW_BLOCKS: [&str; 2] = ["legend", "decisions"];
+const NEW_BLOCKS: [&str; 3] = ["legend", "decisions", "flow"];
 
 fn with_block(block: Value) -> Value {
     let mut document = standup();
@@ -140,4 +140,40 @@ async fn superseded_by_must_name_a_decision_of_the_same_block() {
             "$.frames[4].body[0].items[2].superseded_by: decision \"missing\" does not exist in this block",
         ]
     );
+}
+
+#[laravel::test]
+async fn a_flow_names_only_its_own_nodes_and_groups() {
+    let document = with_block(json!({
+        "type": "flow",
+        "groups": [{ "id": "lane", "label": "Lane" }],
+        "nodes": [
+            { "id": "a", "label": "Start", "group": "lane" },
+            { "id": "a", "label": "Again" },
+            { "id": "b", "label": "End", "group": "ghost" },
+        ],
+        "edges": [{ "from": "a", "to": "b" }, { "from": "b", "to": "c" }],
+    }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(
+        validation.errors,
+        [
+            "$.frames[4].body[0]: node id \"a\" repeats",
+            "$.frames[4].body[0].edges[1].to: node \"c\" does not exist",
+            "$.frames[4].body[0].nodes[2].group: group \"ghost\" does not exist",
+        ]
+    );
+}
+
+#[laravel::test]
+async fn a_flow_node_takes_plain_labels_within_the_limit() {
+    let label = "x".repeat(81);
+    let document = with_block(json!({ "type": "flow", "nodes": [{ "id": "a", "label": label }] }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(validation.errors.len(), 1, "{:?}", validation.errors);
+    assert!(validation.errors[0].starts_with("$.frames[4].body[0].nodes[0].label"));
 }

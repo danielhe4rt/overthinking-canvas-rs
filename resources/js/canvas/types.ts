@@ -387,7 +387,32 @@ export interface DecisionsBlock {
     items: DecisionItem[];
 }
 
+export interface FlowNode extends Owned {
+    id: string;
+    label: string;
+    text?: string;
+    tone?: 'done' | 'crit' | 'info' | 'dash' | 'mute';
+    shape?: 'box' | 'round' | 'diamond' | 'dot';
+    group?: string;
+}
+export interface FlowEdge {
+    from: string;
+    to: string;
+    label?: string;
+    tone?: 'acc' | 'mute';
+    dashed?: boolean;
+}
+export interface FlowBlock extends WithRefs {
+    type: 'flow';
+    direction?: 'LR' | 'TB';
+    nodes: FlowNode[];
+    edges?: FlowEdge[];
+    groups?: { id: string; label: string }[];
+    caption?: Md;
+}
+
 export type Block =
+    | FlowBlock
     | DecisionsBlock
     | LegendBlock
     | KickerBlock

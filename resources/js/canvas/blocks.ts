@@ -14,6 +14,8 @@ import type {
     DecisionItem,
     DecisionsBlock,
     ExportList,
+    FlowBlock,
+    FlowNode,
     Frame,
     FunnelBlock,
     HeroBlock,
@@ -44,6 +46,8 @@ import type {
     TimelineBlock,
     TranscriptBlock,
 } from './types';
+import { curve, layoutGraph, textWidth, wrap } from './graph';
+import type { Placed, Point } from './graph';
 
 export const PALETTE: Record<string, string> = {
     ink: '#1d1b17',
@@ -368,6 +372,207 @@ const decisions: Renderer<DecisionsBlock> = (b, ctx, p) => {
     return `<div class="dlog"${root(p, 'decisions')}><div class="dsum">${summary}</div><ol>${b.items.map(entry).join('')}</ol></div>`;
 };
 
+const FLOW = { label: 14.5, text: 12.5, edge: 12, lineLabel: 19, lineText: 16, padX: 16, padY: 12, min: 110, max: 240 };
+
+interface SizedNode {
+    node: FlowNode;
+    index: number;
+    label: string[];
+    text: string[];
+    width: number;
+    height: number;
+}
+
+function sizeNode(node: FlowNode, index: number): SizedNode {
+    const shape = node.shape ?? 'box';
+    const inner = FLOW.max - FLOW.padX * 2;
+    const label = wrap(plain(node.label), inner, FLOW.label);
+    const text = node.text && shape !== 'dot' && shape !== 'diamond' ? wrap(plain(node.text), inner, FLOW.text) : [];
+    const widest = Math.max(
+        0,
+        ...label.map((line) => textWidth(line, FLOW.label)),
+        ...text.map((line) => textWidth(line, FLOW.text)),
+    );
+    if (shape === 'dot') {
+        return {
+            node,
+            index,
+            label,
+            text,
+            width: Math.max(28, widest + 8),
+            height: 26 + label.length * FLOW.lineLabel,
+        };
+    }
+    const height = FLOW.padY * 2 + label.length * FLOW.lineLabel + (text.length ? 4 + text.length * FLOW.lineText : 0);
+    const width = Math.min(FLOW.max, Math.max(FLOW.min, widest + FLOW.padX * 2));
+    if (shape === 'diamond')
+        return { node, index, label, text, width: width * 1.45, height: Math.max(64, height * 1.6) };
+    return { node, index, label, text, width, height };
+}
+
+const lines = (rows: string[], x: number, top: number, step: number, cls: string) =>
+    rows
+        .map(
+            (row, i) =>
+                `<text class="${cls}" x="${x}" y="${(top + i * step).toFixed(1)}" text-anchor="middle">${esc(row)}</text>`,
+        )
+        .join('');
+
+function nodeSvg(sized: SizedNode, box: Placed): string {
+    const { node, label, text } = sized;
+    const tone = node.tone ?? '';
+    const left = box.x - box.width / 2;
+    const top = box.y - box.height / 2;
+    const shape = node.shape ?? 'box';
+    if (shape === 'dot') {
+        return `<circle class="n dotn ${tone}" cx="${box.x}" cy="${top + 11}" r="9"/>${lines(label, box.x, top + 26 + 13, FLOW.lineLabel, 't3')}`;
+    }
+    const outline =
+        shape === 'diamond'
+            ? `<polygon class="n ${tone}" points="${box.x},${top} ${left + box.width},${box.y} ${box.x},${top + box.height} ${left},${box.y}"/>`
+            : `<rect class="n ${tone}" x="${left}" y="${top}" width="${box.width}" height="${box.height}" rx="${shape === 'round' ? box.height / 2 : 12}"/>`;
+    const content = label.length * FLOW.lineLabel + (text.length ? 4 + text.length * FLOW.lineText : 0);
+    const start = box.y - content / 2;
+    const textTop = start + label.length * FLOW.lineLabel + 4;
+    return `${outline}${lines(label, box.x, start + 14.5, FLOW.lineLabel, 't1')}${lines(text, box.x, textTop + 12.5, FLOW.lineText, 't3 sub')}`;
+}
+
+/** Moves the end of an edge from the box dagre clipped it to onto the drawn shape. */
+function attach(sized: SizedNode, box: Placed, toward: Point): Point {
+    const shape = sized.node.shape ?? 'box';
+    if (shape === 'diamond') {
+        const dx = toward.x - box.x;
+        const dy = toward.y - box.y;
+        const reach = Math.abs(dx) / (box.width / 2) + Math.abs(dy) / (box.height / 2);
+        return reach > 0 ? { x: box.x + dx / reach, y: box.y + dy / reach } : toward;
+    }
+    if (shape === 'dot') {
+        const center = { x: box.x, y: box.y - box.height / 2 + 11 };
+        const dx = toward.x - center.x;
+        const dy = toward.y - center.y;
+        const length = Math.hypot(dx, dy) || 1;
+        return { x: center.x + (dx / length) * 10, y: center.y + (dy / length) * 10 };
+    }
+    return toward;
+}
+
+interface Bounds {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+}
+
+function grow(bounds: Bounds, x: number, y: number, w = 0, h = 0): void {
+    bounds.minX = Math.min(bounds.minX, x);
+    bounds.minY = Math.min(bounds.minY, y);
+    bounds.maxX = Math.max(bounds.maxX, x + w);
+    bounds.maxY = Math.max(bounds.maxY, y + h);
+}
+
+function diagramSvg(body: string, bounds: Bounds, label: string, ctx: RenderContext, where: string): string {
+    const pad = 8;
+    const width = Math.ceil(bounds.maxX - bounds.minX + pad * 2);
+    const height = Math.ceil(bounds.maxY - bounds.minY + pad * 2);
+    const room = (ctx.frame.width ?? 1200) - 56;
+    if (width * 0.7 > room) {
+        ctx.warn(
+            `${where} is ${width}px wide and shrinks to ${Math.round((room / width) * 100)}% in the frame: widen the frame or change direction`,
+        );
+    }
+    return `<svg viewBox="${Math.floor(bounds.minX - pad)} ${Math.floor(bounds.minY - pad)} ${width} ${height}" style="max-width:${width}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
+}
+
+const flow: Renderer<FlowBlock> = (b, ctx, p) => {
+    const where = `flow in "${ctx.frame.id}"`;
+    const seen = new Set<string>();
+    const groupIds = new Set((b.groups ?? []).map((g) => g.id));
+    const sized = b.nodes.flatMap((node, index) => {
+        if (seen.has(node.id)) {
+            ctx.warn(`${where}: node id "${node.id}" repeats`);
+            return [];
+        }
+        seen.add(node.id);
+        if (node.group && !groupIds.has(node.group)) ctx.warn(`${where}: group "${node.group}" does not exist`);
+        return [sizeNode(node, index)];
+    });
+    const edges = (b.edges ?? [])
+        .map((edge, index) => ({ edge, index }))
+        .filter(({ edge }) => {
+            const known = seen.has(edge.from) && seen.has(edge.to);
+            if (!known) ctx.warn(`${where}: edge ${edge.from} -> ${edge.to} names a node that does not exist`);
+            return known;
+        });
+    const sizedById = new Map(sized.map((one) => [one.node.id, one]));
+    const usedGroups = (b.groups ?? []).filter((g) => sized.some((s) => s.node.group === g.id));
+    const laid = layoutGraph(
+        sized.map((s) => ({
+            id: s.node.id,
+            width: s.width,
+            height: s.height,
+            group: s.node.group && groupIds.has(s.node.group) ? s.node.group : undefined,
+        })),
+        edges.map(({ edge }) => ({
+            from: edge.from,
+            to: edge.to,
+            labelWidth: edge.label ? textWidth(edge.label, FLOW.edge, 0.62) + 16 : undefined,
+            labelHeight: 22,
+        })),
+        usedGroups.map((g) => g.id),
+        { direction: b.direction ?? 'LR' },
+    );
+
+    const bounds: Bounds = { minX: 0, minY: 0, maxX: laid.width, maxY: laid.height };
+    const marker = `fm${++ctx.counter}`;
+    const groupsSvg = usedGroups
+        .map((g) => {
+            const box = laid.groups.get(g.id);
+            if (!box) return '';
+            const left = box.x - box.width / 2;
+            const top = box.y - box.height / 2 - 26;
+            grow(bounds, left, top, box.width, box.height + 26);
+            return `<rect class="grp" x="${left}" y="${top}" width="${box.width}" height="${box.height + 26}" rx="16"/><text class="lane" x="${left + 14}" y="${top + 18}">${esc(g.label.toUpperCase())}</text>`;
+        })
+        .join('');
+    const edgesSvg = edges
+        .map(({ edge, index }, k) => {
+            const route = laid.edges[k];
+            const points = [...route.points];
+            const source = sizedById.get(edge.from);
+            const target = sizedById.get(edge.to);
+            const sourceBox = laid.nodes.get(edge.from);
+            const targetBox = laid.nodes.get(edge.to);
+            if (points.length >= 2 && source && sourceBox) points[0] = attach(source, sourceBox, points[0]);
+            if (points.length >= 2 && target && targetBox) {
+                points[points.length - 1] = attach(target, targetBox, points[points.length - 1]);
+            }
+            points.forEach((pt: Point) => grow(bounds, pt.x, pt.y));
+            const tone = edge.tone ?? '';
+            const label =
+                edge.label && route.label
+                    ? (() => {
+                          const w = textWidth(edge.label, FLOW.edge, 0.62) + 16;
+                          grow(bounds, route.label.x - w / 2, route.label.y - 11, w, 22);
+                          return `<rect class="elbg" x="${(route.label.x - w / 2).toFixed(1)}" y="${(route.label.y - 11).toFixed(1)}" width="${w.toFixed(1)}" height="22" rx="6"/><text class="el" x="${route.label.x.toFixed(1)}" y="${(route.label.y + 4).toFixed(1)}" text-anchor="middle">${esc(edge.label)}</text>`;
+                      })()
+                    : '';
+            return `<g class="fe"${at(`${p}/edges/${index}`)}><path class="e ${tone}${edge.dashed ? ' dash' : ''}" d="${curve(points)}" marker-end="url(#${marker}${tone === 'acc' ? 'a' : ''})"/>${label}</g>`;
+        })
+        .join('');
+    const nodesSvg = sized
+        .map((s) => {
+            const box = laid.nodes.get(s.node.id);
+            if (!box) return '';
+            grow(bounds, box.x - box.width / 2, box.y - box.height / 2, box.width, box.height);
+            return `<g class="fn"${at(`${p}/nodes/${s.index}`)}${own(s.node.owner, ctx)}>${nodeSvg(s, box)}</g>`;
+        })
+        .join('');
+    const defs = `<defs><marker id="${marker}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker><marker id="${marker}a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk acc" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+    const caption = b.caption ? plain(b.caption) : `diagram with ${sized.length} nodes`;
+    const svgHtml = diagramSvg(`${defs}${groupsSvg}${edgesSvg}${nodesSvg}`, bounds, caption, ctx, where);
+    return `<figure class="dg flow"${root(p, 'flow')}>${svgHtml}${b.caption ? `<figcaption>${md(b.caption)}</figcaption>` : ''}${refsDiv(b.refs, ctx)}</figure>`;
+};
+
 const svg: Renderer<SvgBlock> = (b, ctx, p) => {
     if (/<script|<foreignObject|\son\w+=/i.test(b.svg))
         ctx.warn('svg with script, foreignObject, or on* handler: remove it');
@@ -672,6 +877,7 @@ export const BLOCKS: Renderers = {
     table,
     legend,
     decisions,
+    flow,
     svg,
     html,
     hero,

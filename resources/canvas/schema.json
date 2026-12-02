@@ -521,6 +521,9 @@
         },
         {
           "$ref": "#/$defs/block.decisions"
+        },
+        {
+          "$ref": "#/$defs/block.flow"
         }
       ]
     },
@@ -2504,6 +2507,213 @@
               "pick": "Hold and send when the day reopens."
             }
           ]
+        }
+      ]
+    },
+    "block.flow": {
+      "x-kind": "component",
+      "x-use": "Diagram the engine lays out: flowchart, state machine, dependency graph, merge order, pipeline. Give nodes and edges and dagre places them; never coordinates. tone colors a node (done green, crit red, info blue, dash dashed, mute gray); shape round is a state, diamond a choice, dot a start or end. groups draw a labeled lane around their nodes. direction LR (default) for wide frames, TB for tall chains.",
+      "type": "object",
+      "required": [
+        "type",
+        "nodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "flow"
+        },
+        "direction": {
+          "enum": [
+            "LR",
+            "TB"
+          ]
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Plain text: the diagram does not render markdown."
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "tone": {
+                "enum": [
+                  "done",
+                  "crit",
+                  "info",
+                  "dash",
+                  "mute"
+                ]
+              },
+              "shape": {
+                "enum": [
+                  "box",
+                  "round",
+                  "diamond",
+                  "dot"
+                ]
+              },
+              "group": {
+                "type": "string"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "tone": {
+                "enum": [
+                  "acc",
+                  "mute"
+                ]
+              },
+              "dashed": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 40
+              }
+            }
+          }
+        },
+        "caption": {
+          "$ref": "#/$defs/md"
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        }
+      },
+      "examples": [
+        {
+          "type": "flow",
+          "direction": "LR",
+          "groups": [
+            {
+              "id": "push",
+              "label": "PUSH JOB"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "deleted",
+              "label": "Entry deleted",
+              "shape": "round"
+            },
+            {
+              "id": "origin",
+              "label": "Created by us?",
+              "shape": "diamond"
+            },
+            {
+              "id": "unlink",
+              "label": "Unlink locally",
+              "text": "The partner record stays.",
+              "tone": "mute"
+            },
+            {
+              "id": "closed",
+              "label": "Day closed?",
+              "shape": "diamond",
+              "group": "push"
+            },
+            {
+              "id": "held",
+              "label": "Held",
+              "text": "Sent when the day reopens.",
+              "tone": "crit",
+              "group": "push"
+            },
+            {
+              "id": "sent",
+              "label": "DELETE sent",
+              "tone": "done",
+              "group": "push"
+            }
+          ],
+          "edges": [
+            {
+              "from": "deleted",
+              "to": "origin"
+            },
+            {
+              "from": "origin",
+              "to": "unlink",
+              "label": "no"
+            },
+            {
+              "from": "origin",
+              "to": "closed",
+              "label": "yes"
+            },
+            {
+              "from": "closed",
+              "to": "held",
+              "label": "yes",
+              "tone": "acc"
+            },
+            {
+              "from": "closed",
+              "to": "sent",
+              "label": "no"
+            }
+          ],
+          "caption": "Only what we created is deleted."
         }
       ]
     }

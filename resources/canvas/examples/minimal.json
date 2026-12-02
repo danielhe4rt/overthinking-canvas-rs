@@ -1025,6 +1025,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "payment-flow",
+      "title": "A Pix booking waits 30 minutes before it frees the slot",
+      "nav": "Payment flow",
+      "band": "navy",
+      "width": 1500,
+      "body": [
+        {
+          "type": "flow",
+          "direction": "LR",
+          "groups": [
+            {
+              "id": "bank",
+              "label": "Bank"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "label": "Booking created",
+              "shape": "dot"
+            },
+            {
+              "id": "pending",
+              "label": "Waiting for Pix",
+              "text": "QR code valid for 30 min.",
+              "shape": "round",
+              "owner": "bruno"
+            },
+            {
+              "id": "paid",
+              "label": "Paid?",
+              "shape": "diamond",
+              "group": "bank"
+            },
+            {
+              "id": "webhook",
+              "label": "Bank webhook",
+              "text": "Certification ends Friday, 04/12.",
+              "tone": "crit",
+              "group": "bank"
+            },
+            {
+              "id": "confirmed",
+              "label": "Confirmed",
+              "text": "Clinic gets the booking.",
+              "tone": "done",
+              "shape": "round"
+            },
+            {
+              "id": "released",
+              "label": "Slot released",
+              "tone": "mute",
+              "shape": "round"
+            },
+            {
+              "id": "refund",
+              "label": "Refund rules",
+              "text": "Not decided yet.",
+              "tone": "dash"
+            }
+          ],
+          "edges": [
+            {
+              "from": "start",
+              "to": "pending"
+            },
+            {
+              "from": "pending",
+              "to": "paid"
+            },
+            {
+              "from": "webhook",
+              "to": "paid",
+              "label": "notifies",
+              "dashed": true
+            },
+            {
+              "from": "paid",
+              "to": "confirmed",
+              "label": "yes"
+            },
+            {
+              "from": "paid",
+              "to": "released",
+              "label": "after 30 min",
+              "tone": "acc"
+            },
+            {
+              "from": "confirmed",
+              "to": "refund",
+              "label": "cancelled",
+              "tone": "mute"
+            }
+          ],
+          "caption": "Laid out by the engine: the document gives nodes and edges, never coordinates.",
+          "refs": "AG-221 #418"
+        }
+      ]
     }
   ],
   "links": [
@@ -1085,7 +1185,8 @@
         "evidence"
       ],
       [
-        "decisions"
+        "decisions",
+        "payment-flow"
       ]
     ],
     "gap": 150
@@ -1110,6 +1211,7 @@
     "risks",
     "questions",
     "message",
-    "decisions"
+    "decisions",
+    "payment-flow"
   ]
 }

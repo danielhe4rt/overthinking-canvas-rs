@@ -19,6 +19,14 @@ function isCanvasMessage(data: unknown): data is CanvasMessage {
         case 'ask':
         case 'picked':
             return typeof message.anchor === 'string' && typeof message.label === 'string';
+        case 'detail':
+            return (
+                typeof message.anchor === 'string' &&
+                typeof message.label === 'string' &&
+                typeof message.title === 'string' &&
+                typeof message.body === 'string' &&
+                typeof message.refs === 'string'
+            );
         case 'open':
             return typeof message.anchor === 'string';
         case 'image':

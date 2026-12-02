@@ -331,6 +331,67 @@
         scrollbar-width: thin;
         scrollbar-color: var(--color-line-2) transparent;
     }
+
+    .detail-body {
+        display: grid;
+        gap: 10px;
+        font: 400 14px/1.55 var(--font-sans);
+        color: var(--color-ink-2);
+        overflow-wrap: anywhere;
+
+        & strong {
+            color: var(--color-ink);
+        }
+
+        & code {
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: var(--color-line);
+            font: 500 12px var(--font-mono);
+            color: var(--color-ink);
+        }
+
+        & .hl {
+            background: var(--color-highlight);
+        }
+
+        & a {
+            color: var(--color-blue);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        & .refs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        & .anc {
+            padding: 3px 7px;
+            border: 1px solid var(--color-line-2);
+            border-radius: 7px;
+            background: #fff;
+            font: 600 11px/1.2 var(--font-mono);
+            color: var(--color-ink-2);
+            text-decoration: none;
+        }
+
+        & .anc.issue,
+        & .anc.pr {
+            background: var(--color-mint-bg);
+            border-color: transparent;
+            color: var(--color-mint-ink);
+        }
+
+        & .anc.link,
+        & .anc.ts {
+            background: var(--color-blue-bg);
+            border-color: transparent;
+            color: var(--color-blue);
+            cursor: pointer;
+        }
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

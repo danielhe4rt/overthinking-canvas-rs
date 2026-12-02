@@ -3,6 +3,7 @@ import { type ChangeEvent, type KeyboardEvent, type ReactNode, useEffect, useMem
 
 import { formatDay } from '@/components/format';
 import { BackIcon, CloseIcon, ImageIcon, PanelIcon } from '@/components/icons';
+import DetailsPanel, { type DetailView } from '@/components/viewer/DetailsPanel';
 import ExportMenu from '@/components/viewer/ExportMenu';
 import NewImageForm, { acceptedImages, type ImageDraft, type PickState } from '@/components/viewer/NewImageForm';
 import type { Draft } from '@/components/viewer/NewQuestionForm';
@@ -13,7 +14,9 @@ import type { Badges, CanvasMessage } from '@/types/bridge';
 import type { CanvasShowProps, Question } from '@/types/canvas';
 import { useTeamPath } from '@/lib/team';
 
-type Tab = 'questions' | 'versions';
+type Tab = 'details' | 'questions' | 'versions';
+
+const tabs: Tab[] = ['details', 'questions', 'versions'];
 
 const panelKey = 'oc.panel';
 
@@ -92,6 +95,7 @@ export default function Show({
     const [panelOpen, setPanelOpen] = useState(() => focus_question !== null || readPanelPreference());
     const [tab, setTab] = useState<Tab>('questions');
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [detail, setDetail] = useState<DetailView | null>(null);
     const [imageDraft, setImageDraft] = useState<ImageDraft | null>(null);
     const [pick, setPick] = useState<PickState>(idlePick);
     const [notice, setNotice] = useState<string | null>(null);
@@ -219,6 +223,21 @@ export default function Show({
             return;
         }
 
+        if (message.type === 'detail') {
+            setDetail({
+                anchor: message.anchor,
+                label: message.label,
+                frame_id: message.frame_id,
+                title: message.title,
+                body: message.body,
+                refs: message.refs,
+            });
+            setTab('details');
+            showPanel();
+
+            return;
+        }
+
         if (message.type === 'ask') {
             if (uploading.current) {
                 setNotice('Wait for the image upload to finish before you ask.');
@@ -293,7 +312,8 @@ export default function Show({
 
     function switchTabWithArrows(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-            const next: Tab = tab === 'questions' ? 'versions' : 'questions';
+            const step = event.key === 'ArrowRight' ? 1 : tabs.length - 1;
+            const next = tabs[(tabs.indexOf(tab) + step) % tabs.length];
 
             setTab(next);
             document.getElementById(`tab-${next}`)?.focus();
@@ -416,6 +436,9 @@ export default function Show({
                         onKeyDown={switchTabWithArrows}
                         className="flex shrink-0 items-center gap-1 border-b border-line p-2"
                     >
+                        <PanelTab id="details" current={tab} onSelect={setTab}>
+                            Details
+                        </PanelTab>
                         <PanelTab id="questions" current={tab} onSelect={setTab}>
                             Questions
                             <span className={openCount > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
@@ -473,7 +496,19 @@ export default function Show({
                             </div>
                         )}
                         <div role="tabpanel" id="canvas-panel-body" aria-labelledby={`tab-${tab}`}>
-                            {tab === 'questions' ? (
+                            {tab === 'details' && (
+                                <DetailsPanel
+                                    detail={detail}
+                                    onFocus={(anchor) => post({ source: 'oc-host', type: 'focus', anchor })}
+                                    onAsk={(item) => {
+                                        setDraft({ anchor: item.anchor, label: item.label, frame_id: item.frame_id });
+                                        setAnchorFilter(null);
+                                        setTab('questions');
+                                    }}
+                                    onTranscript={(ts) => post({ source: 'oc-host', type: 'transcript', ts })}
+                                />
+                            )}
+                            {tab === 'questions' && (
                                 <QuestionsPanel
                                     slug={canvas.slug}
                                     version={version.number}
@@ -490,7 +525,8 @@ export default function Show({
                                     onToggle={toggleQuestion}
                                     onFocus={focusOnCanvas}
                                 />
-                            ) : (
+                            )}
+                            {tab === 'versions' && (
                                 <VersionsPanel
                                     slug={canvas.slug}
                                     versions={versions}

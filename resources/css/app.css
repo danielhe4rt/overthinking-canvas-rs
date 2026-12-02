@@ -41,6 +41,9 @@
 
     --shadow-pill: 0 10px 30px -18px #1d1b1777;
     --shadow-frame: 0 1px 0 #fff inset, 0 18px 40px -22px #1d1b1755;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
     --shadow-lift: 0 0 0 4px #1d1b1712, 0 30px 60px -24px #1d1b1766;
 }
 
@@ -106,10 +109,20 @@
         white-space: nowrap;
         color: var(--color-ink);
         text-decoration: none;
+        transition:
+            background-color 150ms ease,
+            color 150ms ease,
+            transform 160ms var(--ease-out);
     }
 
-    .btn:hover {
-        background: var(--color-hover);
+    .btn:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .btn:hover {
+            background: var(--color-hover);
+        }
     }
 
     .btn[aria-pressed='true'],
@@ -129,8 +142,10 @@
         color: #fff;
     }
 
-    .btn-solid:hover {
-        background: #34312b;
+    @media (hover: hover) and (pointer: fine) {
+        .btn-solid:hover {
+            background: #34312b;
+        }
     }
 
     .kicker {
@@ -165,11 +180,21 @@
         font-weight: 500;
         white-space: nowrap;
         color: var(--color-ink-2);
+        transition:
+            background-color 150ms ease,
+            color 150ms ease,
+            transform 160ms var(--ease-out);
     }
 
-    .fchip:hover {
-        background: var(--color-hover);
-        color: var(--color-ink);
+    .fchip:active {
+        transform: scale(0.97);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .fchip:hover {
+            background: var(--color-hover);
+            color: var(--color-ink);
+        }
     }
 
     .fchip[aria-pressed='true'] {
@@ -250,7 +275,12 @@
     *,
     *::before,
     *::after {
-        transition: none !important;
+        transition-property: opacity, color, background-color, border-color !important;
         animation: none !important;
+    }
+
+    .btn:active,
+    .fchip:active {
+        transform: none;
     }
 }

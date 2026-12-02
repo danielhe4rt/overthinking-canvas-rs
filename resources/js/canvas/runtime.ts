@@ -286,7 +286,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             const count = $(`[data-cnt="${CSS.escape(key)}"]`);
             if (count) count.textContent = `${d}/${mine.length}`;
             const bar = $(`[data-prog="${CSS.escape(key)}"]`);
-            if (bar) bar.style.width = `${(d / mine.length) * 100}%`;
+            if (bar) bar.style.transform = `scaleX(${d / mine.length})`;
         });
         const p = Math.round((done / items.length) * 100);
         $('[data-ring]')?.style.setProperty('--p', String(p));
@@ -518,6 +518,8 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         };
         step(t0);
     }
+
+    const keyboardFlyMs = 380;
 
     function camFor(r: Rect, pad = 70): Camera {
         const top = thumb ? 20 : (barTop.offsetHeight || 56) + 24;
@@ -804,12 +806,12 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         });
     const tourBar = need('#tour');
     const tourButton = need('#b-tour');
-    function tourGo(i: number) {
+    function tourGo(i: number, ms?: number) {
         tourI = (i + tour.length) % tour.length;
         const t = tour[tourI];
         need('#t-title').innerHTML =
             `${esc(t.label ?? frameOf(t.frame).dataset.title ?? '')}<small>${tourI + 1} of ${tour.length}</small>`;
-        focusFrame(t.frame, undefined, t.from ?? 0, t.to ?? 1);
+        focusFrame(t.frame, ms, t.from ?? 0, t.to ?? 1);
     }
     function tourStart() {
         if (!tour.length) return;
@@ -947,17 +949,17 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         }
         if (elementOf(e.target)?.matches('input,textarea') || isList()) return;
         const k = e.key;
-        if (k === 'f' || k === 'F' || k === '0') fitAll();
+        if (k === 'f' || k === 'F' || k === '0') fitAll(keyboardFlyMs);
         else if (k === 't' || k === 'T') {
             if (tourI < 0) tourStart();
             else tourStop();
         } else if (k === 'Escape' && tourI >= 0) tourStop();
         else if (tourI >= 0 && (k === 'ArrowRight' || k === ' ' || k === 'PageDown')) {
             e.preventDefault();
-            tourGo(tourI + 1);
+            tourGo(tourI + 1, keyboardFlyMs);
         } else if (tourI >= 0 && (k === 'ArrowLeft' || k === 'PageUp')) {
             e.preventDefault();
-            tourGo(tourI - 1);
+            tourGo(tourI - 1, keyboardFlyMs);
         } else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.25);
         else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 0.8);
     });

@@ -21,6 +21,7 @@
     --sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
     --hand: 'Caveat', 'Segoe Print', cursive;
     --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 * {
     box-sizing: border-box;
@@ -117,8 +118,8 @@ ul.clean {
         0 1px 0 #fff inset,
         0 18px 40px -22px #1d1b1755;
     transition:
-        opacity 0.2s,
-        box-shadow 0.2s;
+        opacity 0.2s var(--ease-out),
+        box-shadow 0.2s ease;
 }
 .frame.focus {
     box-shadow:
@@ -160,12 +161,15 @@ ul.clean {
     font: 400 13px var(--mono);
     color: var(--ink-3);
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity 0.15s ease;
     white-space: nowrap;
 }
-.fh:hover .hint {
-    opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+    .fh:hover .hint {
+        opacity: 1;
+    }
 }
+
 .fb {
     padding: 24px;
 }
@@ -250,10 +254,13 @@ ul.clean {
     cursor: pointer;
     vertical-align: middle;
 }
-.anc:hover {
-    border-color: var(--ink-3);
-    color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+    .anc:hover {
+        border-color: var(--ink-3);
+        color: var(--ink);
+    }
 }
+
 .anc.ts::before {
     content: '';
     border-left: 6px solid currentColor;
@@ -1143,8 +1150,10 @@ ul.clean {
 .col-prog i {
     display: block;
     height: 100%;
-    width: 0;
-    transition: width 0.3s;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s var(--ease-out);
 }
 .items {
     list-style: none;
@@ -1158,12 +1167,15 @@ ul.clean {
     border-radius: 12px;
     cursor: pointer;
     transition:
-        background 0.15s,
-        opacity 0.2s;
+        background-color 0.15s ease,
+        opacity 0.2s var(--ease-out);
 }
-.item:hover {
-    background: #1d1b170a;
+@media (hover: hover) and (pointer: fine) {
+    .item:hover {
+        background: #1d1b170a;
+    }
 }
+
 .item input {
     appearance: none;
     width: 20px;
@@ -1244,13 +1256,16 @@ ul.clean {
         0 1px 0 #ffffff80 inset;
     transform: rotate(var(--r, 0deg));
     transition:
-        transform 0.2s,
-        opacity 0.2s;
+        transform 0.2s var(--ease-out),
+        opacity 0.2s var(--ease-out);
     position: relative;
 }
-.sticky:hover {
-    transform: rotate(0) scale(1.03);
+@media (hover: hover) and (pointer: fine) {
+    .sticky:hover {
+        transform: rotate(0) scale(1.03);
+    }
 }
+
 .sticky .qn {
     position: absolute;
     top: 10px;
@@ -1577,11 +1592,14 @@ html:not([data-booted]) #world {
         0 16px 28px -18px #1d1b1788,
         0 0 0 1px #1d1b170f;
     transform: rotate(var(--r, 0deg));
-    transition: transform 0.2s;
+    transition: transform 0.2s var(--ease-out);
 }
-.imgb.mural .shot:hover {
-    transform: rotate(0) scale(1.02);
+@media (hover: hover) and (pointer: fine) {
+    .imgb.mural .shot:hover {
+        transform: rotate(0) scale(1.02);
+    }
 }
+
 .imgb.grid .shot {
     border: 1px solid var(--line-2);
     border-radius: 14px;
@@ -1660,11 +1678,14 @@ html:not([data-booted]) #world {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.shot-to:hover {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #fff;
+@media (hover: hover) and (pointer: fine) {
+    .shot-to:hover {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+    }
 }
+
 .shot .refs {
     margin-top: 8px;
 }
@@ -1713,9 +1734,12 @@ html:not([data-booted]) #world {
     font: 600 20px/1 var(--sans);
     box-shadow: 0 10px 24px -12px #000;
 }
-.lb-nav:hover {
-    background: #fff;
+@media (hover: hover) and (pointer: fine) {
+    .lb-nav:hover {
+        background: #fff;
+    }
 }
+
 .lb-prev {
     left: 16px;
 }
@@ -1855,12 +1879,18 @@ html:not([data-booted]) #world {
     margin-right: 6px;
     vertical-align: 1px;
 }
-.oc-pill:hover {
-    background: var(--red);
+@media (hover: hover) and (pointer: fine) {
+    .oc-pill:hover {
+        background: var(--red);
+    }
 }
-.oc-pill:hover::before {
-    background: #fff;
+
+@media (hover: hover) and (pointer: fine) {
+    .oc-pill:hover::before {
+        background: #fff;
+    }
 }
+
 .oc-badge {
     transform: scale(var(--iz)) translate(-50%, -50%);
     min-width: 24px;
@@ -1874,9 +1904,12 @@ html:not([data-booted]) #world {
     text-align: center;
     box-shadow: 0 6px 14px -8px #1d1b17aa;
 }
-.oc-badge:hover {
-    background: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+    .oc-badge:hover {
+        background: var(--ink);
+    }
 }
+
 .oc.thumb .oc-layer {
     display: none;
 }
@@ -1956,10 +1989,19 @@ html:not([data-booted]) #world {
     align-items: center;
     gap: 6px;
     white-space: nowrap;
+    transition:
+        background-color 0.15s ease,
+        transform 0.16s var(--ease-out);
 }
-.btn:hover {
-    background: #1d1b170d;
+.btn:active {
+    transform: scale(0.97);
 }
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+        background: #1d1b170d;
+    }
+}
+
 .btn.on {
     background: var(--ink);
     color: #fff;
@@ -2016,11 +2058,20 @@ html:not([data-booted]) #world {
     display: grid;
     grid-template-columns: 26px 1fr;
     color: var(--ink-2);
+    transition:
+        background-color 0.15s ease,
+        transform 0.16s var(--ease-out);
 }
-.nav button:hover {
-    background: #1d1b170d;
-    color: var(--ink);
+.nav button:active {
+    transform: scale(0.98);
 }
+@media (hover: hover) and (pointer: fine) {
+    .nav button:hover {
+        background: #1d1b170d;
+        color: var(--ink);
+    }
+}
+
 .nav button.cur {
     background: var(--ink);
     color: #fff;
@@ -2091,7 +2142,9 @@ html:not([data-booted]) #world {
     top: 76px;
     transform: translate(-50%, -10px);
     opacity: 0;
-    transition: 0.25s;
+    transition:
+        opacity 0.15s ease-out,
+        transform 0.15s ease-out;
     background: var(--ink);
     color: #fff;
     padding: 10px 16px;
@@ -2102,6 +2155,9 @@ html:not([data-booted]) #world {
 .toast.show {
     opacity: 1;
     transform: translate(-50%, 0);
+    transition:
+        opacity 0.2s var(--ease-out),
+        transform 0.2s var(--ease-out);
 }
 .help {
     left: 14px;
@@ -2551,7 +2607,13 @@ html:not([data-booted]) #world {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    * {
-        transition: none !important;
+    *,
+    *::before,
+    *::after {
+        transition-property: opacity, color, background-color, border-color !important;
+    }
+    .btn:active,
+    .nav button:active {
+        transform: none;
     }
 }

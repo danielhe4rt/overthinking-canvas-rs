@@ -65,6 +65,7 @@ export interface CanvasDocument {
     meta: Meta;
     people?: Record<string, Person>;
     refs?: { patterns?: RefPattern[] };
+    statuses?: Record<string, StatusDef>;
     sources?: { transcript?: TranscriptSource };
     frames: Frame[];
     links?: Link[];
@@ -132,10 +133,16 @@ export interface ChipsBlock {
     type: 'chips';
     items: Chip[];
 }
+export interface StatusDef {
+    label: string;
+    tone?: Tone;
+    text?: Md;
+}
+export type Status = string | { label: string; tone?: Tone };
 export interface Cell extends Owned, WithRefs {
     text?: Md;
     small?: Md;
-    status?: { label: string; tone?: Tone };
+    status?: Status;
 }
 export type CellValue = string | number | null | Cell;
 export interface TableBlock {
@@ -359,7 +366,14 @@ export interface ImageboardBlock extends Owned {
     items: ImageItem[];
 }
 
+export interface LegendBlock {
+    type: 'legend';
+    title?: Md;
+    keys?: string[];
+}
+
 export type Block =
+    | LegendBlock
     | KickerBlock
     | TextBlock
     | ColumnsBlock

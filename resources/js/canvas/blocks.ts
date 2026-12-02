@@ -20,6 +20,7 @@ import type {
     ImageItem,
     KickerBlock,
     Lane,
+    LegendBlock,
     ListBlock,
     ListItem,
     MessageBlock,
@@ -31,6 +32,8 @@ import type {
     RisksBlock,
     SequenceBlock,
     StatsBlock,
+    Status,
+    StatusDef,
     StickiesBlock,
     Sticky,
     SvgBlock,
@@ -72,6 +75,7 @@ const ISSUE_LIKE = /^(?:[A-Z][A-Z0-9]*-\d+|#\d+)$/;
 export interface RenderContext {
     people: Record<string, ResolvedPerson>;
     refPatterns: { regex: RegExp; url: string; kind?: string }[];
+    statuses: Record<string, StatusDef>;
     transcript: TranscriptBlock[] | null;
     transcriptTimes: Set<string>;
     warn: (message: string) => void;
@@ -178,6 +182,22 @@ function dueDate(due: string | undefined, ctx: RenderContext): string {
     return '';
 }
 
+export function statusOf(
+    status: Status,
+    ctx: RenderContext,
+    defaults: Record<string, StatusDef> = {},
+): { label: string; tone: string } {
+    if (typeof status !== 'string') return { label: status.label, tone: status.tone ?? 'mute' };
+    const known = ctx.statuses[status] ?? defaults[status];
+    if (!known) ctx.warn(`status "${status}" is not in statuses`);
+    return { label: known?.label ?? status, tone: known?.tone ?? 'mute' };
+}
+
+const pill = (status: Status, ctx: RenderContext, defaults?: Record<string, StatusDef>) => {
+    const { label, tone } = statusOf(status, ctx, defaults);
+    return `<span class="st ${esc(tone)}">${esc(label)}</span>`;
+};
+
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 
 type Renderer<T> = (block: T, ctx: RenderContext, pointer: string) => string;
@@ -254,7 +274,7 @@ const table: Renderer<TableBlock> = (b, ctx, p) => {
     const cell = (c: CellValue) => {
         if (c == null) return '<td></td>';
         if (typeof c !== 'object') return `<td>${md(c)}</td>`;
-        const status = c.status ? `<span class="st ${c.status.tone ?? 'mute'}">${esc(c.status.label)}</span>` : '';
+        const status = c.status ? pill(c.status, ctx) : '';
         return `<td${own(c.owner, ctx)}>${status}${c.text ? md(c.text) : ''}${refsInline(c.refs, ctx)}${c.small ? `<small>${md(c.small)}</small>` : ''}</td>`;
     };
     const head = b.columns
@@ -266,6 +286,18 @@ const table: Renderer<TableBlock> = (b, ctx, p) => {
         .join('');
     const rows = b.rows.map((row, n) => `<tr${at(`${p}/rows/${n}`)}>${row.map(cell).join('')}</tr>`).join('');
     return `<div class="tbl-wrap"${root(p, 'table')}><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+};
+
+const legend: Renderer<LegendBlock> = (b, ctx, p) => {
+    const keys = b.keys ?? Object.keys(ctx.statuses);
+    if (!keys.length) ctx.warn(`legend in "${ctx.frame.id}": statuses is empty`);
+    const entries = keys
+        .map((key, n) => {
+            const meaning = ctx.statuses[key]?.text;
+            return `<li${b.keys ? at(`${p}/keys/${n}`) : ''}>${pill(key, ctx)}${meaning ? `<span>${md(meaning)}</span>` : ''}</li>`;
+        })
+        .join('');
+    return `<div class="legend"${root(p, 'legend')}>${b.title ? `<p class="kicker">${md(b.title)}</p>` : ''}<ul>${entries}</ul></div>`;
 };
 
 const svg: Renderer<SvgBlock> = (b, ctx, p) => {
@@ -570,6 +602,7 @@ export const BLOCKS: Renderers = {
     list,
     chips,
     table,
+    legend,
     svg,
     html,
     hero,

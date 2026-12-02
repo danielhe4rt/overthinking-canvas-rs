@@ -84,8 +84,8 @@ pub fn broken_references(document: &Value) -> Vec<String> {
     errors
 }
 
-/// Problems worth fixing that don't block a publish: owners missing from `people`, em dashes in
-/// the text, and more than one `actions` block.
+/// Problems worth fixing that don't block a publish: owners missing from `people`, status keys
+/// missing from `statuses`, em dashes in the text, and more than one `actions` block.
 pub fn warnings(document: &Value) -> Vec<String> {
     let mut warnings = Vec::new();
 
@@ -93,6 +93,10 @@ pub fn warnings(document: &Value) -> Vec<String> {
         if owner != "none" && !has_person(document, owner) {
             warnings.push(format!("owner \"{owner}\" does not exist in people"));
         }
+    }
+
+    for key in unknown_statuses(document) {
+        warnings.push(format!("status \"{key}\" is not in statuses: it shows as a gray pill"));
     }
 
     let dashes = document.to_string().matches(DASH).count();
@@ -179,6 +183,24 @@ fn owners(document: &Value) -> Vec<&str> {
     }
 
     unique(owners)
+}
+
+/// Every status key the frames use that `statuses` doesn't declare, once each.
+fn unknown_statuses(document: &Value) -> Vec<&str> {
+    let mut keys = Vec::new();
+    for frame in frames(document) {
+        visit(frame, &mut |node| {
+            keys.extend(node.get("status").and_then(Value::as_str))
+        });
+    }
+
+    let is_declared = |key: &&str| {
+        document
+            .get("statuses")
+            .and_then(|statuses| statuses.get(*key))
+            .is_some()
+    };
+    unique(keys).into_iter().filter(|key| !is_declared(key)).collect()
 }
 
 fn array<'d>(document: &'d Value, key: &str) -> &'d [Value] {

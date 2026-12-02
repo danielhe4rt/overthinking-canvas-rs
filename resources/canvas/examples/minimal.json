@@ -51,6 +51,23 @@
       }
     ]
   },
+  "statuses": {
+    "testing": {
+      "label": "In testing",
+      "tone": "warn",
+      "text": "merged behind a flag, waiting for the bank"
+    },
+    "done": {
+      "label": "Done",
+      "tone": "ok",
+      "text": "in production for every clinic"
+    },
+    "unowned": {
+      "label": "No owner",
+      "tone": "bad",
+      "text": "nobody took it yet"
+    }
+  },
   "frames": [
     {
       "id": "summary",
@@ -537,10 +554,7 @@
                 "small": "Pix at booking"
               },
               {
-                "status": {
-                  "label": "In testing",
-                  "tone": "warn"
-                }
+                "status": "testing"
               },
               {
                 "text": "#418 open",
@@ -554,10 +568,7 @@
                 "small": "Reschedule from the phone"
               },
               {
-                "status": {
-                  "label": "Done",
-                  "tone": "ok"
-                }
+                "status": "done"
               },
               "#412 in production",
               {
@@ -571,10 +582,7 @@
                 "small": "Status page"
               },
               {
-                "status": {
-                  "label": "No owner",
-                  "tone": "bad"
-                }
+                "status": "unowned"
               },
               "Nothing yet",
               "Goes to the no-owner queue."
@@ -594,6 +602,10 @@
               null
             ]
           ]
+        },
+        {
+          "type": "legend",
+          "title": "How to read the tracker column"
         }
       ]
     },

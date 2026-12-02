@@ -1363,6 +1363,20 @@ table.tbl {
     color: var(--ink-2);
 }
 
+.legend ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+}
+.legend li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-2);
+}
+
 .gl {
     display: flex;
     flex-wrap: wrap;

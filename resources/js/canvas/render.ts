@@ -59,6 +59,7 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
     const ctx: RenderContext = {
         people,
         refPatterns: compilePatterns(document, warn),
+        statuses: document.statuses ?? {},
         transcript,
         transcriptTimes: new Set((transcript ?? []).map((b) => b.t)),
         warn,

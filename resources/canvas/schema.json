@@ -36,6 +36,13 @@
         }
       }
     },
+    "statuses": {
+      "type": "object",
+      "description": "Status vocabulary: key -> {label, tone, text}. Declare each status once; table cells and decisions take the key in status, and legend shows the meanings.",
+      "additionalProperties": {
+        "$ref": "#/$defs/statusDef"
+      }
+    },
     "sources": {
       "type": "object",
       "additionalProperties": false,
@@ -508,6 +515,9 @@
         },
         {
           "$ref": "#/$defs/block.imageboard"
+        },
+        {
+          "$ref": "#/$defs/block.legend"
         }
       ]
     },
@@ -876,7 +886,7 @@
     },
     "block.table": {
       "x-kind": "primitive",
-      "x-use": "Check table: status per item, source × reality, comparison of options. A cell can be md or {text, status:{label,tone}, refs, small, owner}.",
+      "x-use": "Check table: status per item, source × reality, comparison of options. A cell can be md or {text, status, refs, small, owner}; status is a key of statuses or {label, tone}.",
       "type": "object",
       "required": [
         "type",
@@ -941,25 +951,7 @@
                       "$ref": "#/$defs/md"
                     },
                     "status": {
-                      "type": "object",
-                      "required": [
-                        "label"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "label": {
-                          "type": "string"
-                        },
-                        "tone": {
-                          "enum": [
-                            "ok",
-                            "warn",
-                            "bad",
-                            "info",
-                            "mute"
-                          ]
-                        }
-                      }
+                      "$ref": "#/$defs/status"
                     },
                     "refs": {
                       "$ref": "#/$defs/refs"
@@ -2326,6 +2318,95 @@
                 "label": "#42"
               }
             }
+          ]
+        }
+      ]
+    },
+    "statusDef": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "One entry of the status vocabulary.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "ok",
+            "warn",
+            "bad",
+            "info",
+            "mute"
+          ]
+        },
+        "text": {
+          "$ref": "#/$defs/md"
+        }
+      }
+    },
+    "status": {
+      "description": "A key of the root statuses, or an inline {label, tone}.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "tone": {
+              "enum": [
+                "ok",
+                "warn",
+                "bad",
+                "info",
+                "mute"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "block.legend": {
+      "x-kind": "primitive",
+      "x-use": "Legend of the status vocabulary declared in the root statuses: one pill per key with its meaning. keys picks and orders the entries; default all.",
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "legend"
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "legend",
+          "title": "How to read the status",
+          "keys": [
+            "merged",
+            "draft",
+            "local"
           ]
         }
       ]

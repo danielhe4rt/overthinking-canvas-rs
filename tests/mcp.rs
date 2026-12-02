@@ -473,7 +473,7 @@ async fn the_catalog_lists_every_block_and_the_documents_shape(app: Application)
 
     assert!(!is_error);
     let blocks = catalog["primitives"].as_array().unwrap().len() + catalog["components"].as_array().unwrap().len();
-    assert_eq!(blocks, 25);
+    assert_eq!(blocks, 26);
     let actions = catalog["components"]
         .as_array()
         .unwrap()

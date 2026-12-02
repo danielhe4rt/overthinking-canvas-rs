@@ -1825,9 +1825,14 @@
               "date": {
                 "$ref": "#/$defs/date"
               },
+              "time": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "HH:MM. Orders events of the same day and goes into the default label."
+              },
               "label": {
                 "type": "string",
-                "description": "Default: 'Tue 01/12'."
+                "description": "Default: 'Tue 01/12', or 'Tue 01/12 19:09' with time."
               },
               "title": {
                 "$ref": "#/$defs/md"

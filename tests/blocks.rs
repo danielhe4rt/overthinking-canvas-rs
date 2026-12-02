@@ -222,3 +222,22 @@ async fn a_gate_row_gives_one_state_per_step() {
         ["$.frames[4].body[0].rows[1].states: 2 states for 3 steps; give one per step"]
     );
 }
+
+#[laravel::test]
+async fn a_timeline_event_takes_a_time_of_day() {
+    let mut document = with_block(json!({
+        "type": "timeline",
+        "start": "2026-11-23",
+        "end": "2026-11-25",
+        "events": [{ "date": "2026-11-24", "time": "01:45", "title": "Draft PRs" }],
+    }));
+    document["frames"][4]["width"] = json!(2400);
+
+    let valid = validate(&Draft::new(document.clone())).await;
+    document["frames"][4]["body"][0]["events"][0]["time"] = json!("25:00");
+    let invalid = validate(&Draft::new(document)).await;
+
+    assert_eq!(valid.errors, Vec::<String>::new());
+    assert_eq!(invalid.errors.len(), 1, "{:?}", invalid.errors);
+    assert!(invalid.errors[0].starts_with("$.frames[4].body[0].events[0].time"));
+}

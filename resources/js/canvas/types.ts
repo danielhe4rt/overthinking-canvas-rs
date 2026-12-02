@@ -277,6 +277,7 @@ export interface StickiesBlock extends Owned {
 export type Lane = 'a1' | 'a2' | 'b1' | 'b2';
 export interface TimelineEvent extends Owned {
     date: string;
+    time?: string;
     label?: string;
     title: Md;
     text?: Md;

@@ -340,6 +340,7 @@
             },
             {
               "date": "2026-12-04",
+              "time": "18:00",
               "title": "Certification ends",
               "text": "With no bank sign-off, Pix leaves v2.",
               "color": "red",

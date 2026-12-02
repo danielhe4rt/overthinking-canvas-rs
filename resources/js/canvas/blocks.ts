@@ -959,9 +959,9 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
     const left = 70;
     const px = (inner - left * 2) / days;
     const x = (d: number) => left + d * px;
-    const label = (iso: string) => {
+    const label = (iso: string, time?: string) => {
         const dt = new Date(`${iso}T12:00:00`);
-        return `${WEEKDAYS[dt.getDay()]} ${dayMonth(iso)}`;
+        return `${WEEKDAYS[dt.getDay()]} ${dayMonth(iso)}${time ? ` ${time}` : ''}`;
     };
     let h = '';
     const tickEvery = Math.max(1, Math.ceil(36 / px));
@@ -979,7 +979,9 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
         h += `<div class="tl-range"${at(`${p}/ranges/${i}`)} style="left:${x(day(r.from))}px;width:${(day(r.to) - day(r.from)) * px}px;background:${esc(bg)};top:${295 + i * 18}px">${r.label ? `<span style="top:${i ? 18 : -22}px">${md(r.label)}</span>` : ''}</div>`;
     });
     const occupied: Record<Lane, number> = { a1: -1e9, a2: -1e9, b1: -1e9, b2: -1e9 };
-    const events = b.events.map((e, index) => ({ e, index })).sort((m, n) => m.e.date.localeCompare(n.e.date));
+    const events = b.events
+        .map((e, index) => ({ e, index }))
+        .sort((m, n) => `${m.e.date} ${m.e.time ?? ''}`.localeCompare(`${n.e.date} ${n.e.time ?? ''}`));
     for (const { e, index } of events) {
         const cx = x(day(e.date));
         const width = e.big ? 280 : 250;
@@ -999,12 +1001,12 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
         const stemBottom = above ? 296 : top;
         h += `<div class="tl-stem" style="left:${cx}px;top:${stemTop}px;height:${Math.max(0, stemBottom - stemTop)}px;background:${esc(c)}55"></div>`;
         h += `<div class="tl-pin" style="left:${cx}px;background:${esc(c)}"></div>`;
-        h += `<div class="tl-card${e.big ? ' big' : ''}"${at(`${p}/events/${index}`)} style="left:${cardLeft}px;top:${top}px;--c:${esc(c)}"${own(e.owner, ctx)}><div class="d">${esc(e.label ?? label(e.date))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</div>`;
+        h += `<div class="tl-card${e.big ? ' big' : ''}"${at(`${p}/events/${index}`)} style="left:${cardLeft}px;top:${top}px;--c:${esc(c)}"${own(e.owner, ctx)}><div class="d">${esc(e.label ?? label(e.date, e.time))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</div>`;
     }
     const items = events
         .map(
             ({ e, index }) =>
-                `<li class="${e.big ? 'big' : ''}"${at(`${p}/events/${index}`)} data-date="${esc(e.date)}" style="--c:${esc(color(e.color ?? e.owner, ctx.people, PALETTE.gray))}"><div class="d">${esc(e.label ?? label(e.date))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</li>`,
+                `<li class="${e.big ? 'big' : ''}"${at(`${p}/events/${index}`)} data-date="${esc(e.date)}" style="--c:${esc(color(e.color ?? e.owner, ctx.people, PALETTE.gray))}"><div class="d">${esc(e.label ?? label(e.date, e.time))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</li>`,
         )
         .join('');
     return `<div class="tlw"${root(p, 'timeline')}><div class="tl" data-start="${esc(b.start)}" data-days="${days}" data-px="${px}" data-left="${left}" data-today="${b.today === false ? 0 : 1}">${h}</div><ol class="tl-list">${items}</ol></div>`;

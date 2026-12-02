@@ -45,6 +45,7 @@ WorkingDirectory=$PROJECT_DIR
 Environment="APP_BASE_PATH=$PROJECT_DIR"
 Environment=APP_ENV=production APP_DEBUG=false APP_URL=$URL SERVER_HOST=127.0.0.1 SERVER_PORT=$PORT CHROMIUM_PATH=$CHROMIUM
 ExecStartPre=$BIN migrate --force
+ExecStartPre=$BIN accounts:ensure
 ExecStart=$BIN
 Restart=on-failure
 RestartSec=2

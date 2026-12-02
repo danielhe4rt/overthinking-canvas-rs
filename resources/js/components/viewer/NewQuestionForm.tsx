@@ -27,7 +27,7 @@ export default function NewQuestionForm({ slug, version, draft, onDone }: Props)
             options={{ preserveScroll: true }}
             transform={(data) => ({ ...data, version: Number(data.version) })}
             onSuccess={onDone}
-            className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#e8c40066] bg-highlight p-3.5"
+            className="enter grid grid-cols-1 gap-2.5 rounded-2xl border border-[#e8c40066] bg-highlight p-3.5"
             aria-label="New question"
         >
             {({ errors, processing }) => {

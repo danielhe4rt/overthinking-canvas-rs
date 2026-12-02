@@ -356,7 +356,7 @@ export default function Show({
             </header>
 
             {newerArrived && (
-                <p className="flex shrink-0 items-center justify-center gap-3 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-sm text-mint-ink">
+                <p className="enter flex shrink-0 items-center justify-center gap-3 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-sm text-mint-ink">
                     <span>
                         <b>v{latest}</b> is here.
                     </span>
@@ -369,14 +369,14 @@ export default function Show({
             {flash && (
                 <p
                     role="status"
-                    className="shrink-0 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-center text-sm text-mint-ink"
+                    className="enter shrink-0 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-center text-sm text-mint-ink"
                 >
                     {flash}
                 </p>
             )}
 
             {onOldVersion && (
-                <p className="flex shrink-0 items-center justify-center gap-3 border-b border-[#e8c40066] bg-yellow-bg px-3 py-1.5 text-sm text-yellow-ink">
+                <p className="enter flex shrink-0 items-center justify-center gap-3 border-b border-[#e8c40066] bg-yellow-bg px-3 py-1.5 text-sm text-yellow-ink">
                     <span>
                         You are viewing v{version.number} of {latest}.
                     </span>
@@ -398,104 +398,104 @@ export default function Show({
                     />
                 </main>
 
-                {panelOpen && (
-                    <aside
-                        id="canvas-panel"
-                        aria-label="Canvas panel"
-                        className="flex w-[400px] shrink-0 flex-col border-l border-line-2 bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-10 max-lg:w-full max-lg:max-w-[420px] max-lg:shadow-lift"
+                <aside
+                    id="canvas-panel"
+                    aria-label="Canvas panel"
+                    data-open={panelOpen}
+                    inert={!panelOpen}
+                    className="side-panel flex w-[400px] shrink-0 lg:data-[open=false]:hidden flex-col border-l border-line-2 bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-10 max-lg:w-full max-lg:max-w-[420px] max-lg:shadow-lift"
+                >
+                    <div
+                        role="tablist"
+                        aria-label="Panel sections"
+                        onKeyDown={switchTabWithArrows}
+                        className="flex shrink-0 items-center gap-1 border-b border-line p-2"
                     >
-                        <div
-                            role="tablist"
-                            aria-label="Panel sections"
-                            onKeyDown={switchTabWithArrows}
-                            className="flex shrink-0 items-center gap-1 border-b border-line p-2"
+                        <PanelTab id="questions" current={tab} onSelect={setTab}>
+                            Questions
+                            <span className={openCount > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
+                                {openCount > 0 ? openCount : questions.length}
+                            </span>
+                        </PanelTab>
+                        <PanelTab id="versions" current={tab} onSelect={setTab}>
+                            Versions
+                            <span className="st bg-line text-ink-2">{versions.length}</span>
+                        </PanelTab>
+                        <button
+                            type="button"
+                            className="btn ml-auto p-2"
+                            onClick={togglePanel}
+                            aria-label="Close panel"
                         >
-                            <PanelTab id="questions" current={tab} onSelect={setTab}>
-                                Questions
-                                <span className={openCount > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
-                                    {openCount > 0 ? openCount : questions.length}
-                                </span>
-                            </PanelTab>
-                            <PanelTab id="versions" current={tab} onSelect={setTab}>
-                                Versions
-                                <span className="st bg-line text-ink-2">{versions.length}</span>
-                            </PanelTab>
-                            <button
-                                type="button"
-                                className="btn ml-auto p-2"
-                                onClick={togglePanel}
-                                aria-label="Close panel"
-                            >
-                                <CloseIcon width={14} height={14} />
-                            </button>
-                        </div>
+                            <CloseIcon width={14} height={14} />
+                        </button>
+                    </div>
 
-                        <div className="scroll-thin min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-                            {(notice ?? imageDraft) && (
-                                <div className="grid grid-cols-1 gap-2.5 px-3.5 pt-3.5">
-                                    {notice && (
-                                        <p
-                                            role="status"
-                                            className="flex items-center gap-2 rounded-xl bg-yellow-bg px-3 py-1.5 text-xs text-yellow-ink"
+                    <div className="scroll-thin min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                        {(notice ?? imageDraft) && (
+                            <div className="grid grid-cols-1 gap-2.5 px-3.5 pt-3.5">
+                                {notice && (
+                                    <p
+                                        role="status"
+                                        className="enter flex items-center gap-2 rounded-xl bg-yellow-bg px-3 py-1.5 text-xs text-yellow-ink"
+                                    >
+                                        <span className="min-w-0 flex-1">{notice}</span>
+                                        <button
+                                            type="button"
+                                            className="btn p-1"
+                                            onClick={() => setNotice(null)}
+                                            aria-label="Close notice"
                                         >
-                                            <span className="min-w-0 flex-1">{notice}</span>
-                                            <button
-                                                type="button"
-                                                className="btn p-1"
-                                                onClick={() => setNotice(null)}
-                                                aria-label="Close notice"
-                                            >
-                                                <CloseIcon width={12} height={12} />
-                                            </button>
-                                        </p>
-                                    )}
-                                    {imageDraft && (
-                                        <NewImageForm
-                                            key={imageDraft.id}
-                                            slug={canvas.slug}
-                                            version={version.number}
-                                            draft={imageDraft}
-                                            pick={pick}
-                                            onPick={startPick}
-                                            onCancelPick={cancelPick}
-                                            onBusyChange={(busy) => {
-                                                uploading.current = busy;
-                                            }}
-                                            onDone={closeImage}
-                                        />
-                                    )}
-                                </div>
-                            )}
-                            <div role="tabpanel" id="canvas-panel-body" aria-labelledby={`tab-${tab}`}>
-                                {tab === 'questions' ? (
-                                    <QuestionsPanel
+                                            <CloseIcon width={12} height={12} />
+                                        </button>
+                                    </p>
+                                )}
+                                {imageDraft && (
+                                    <NewImageForm
+                                        key={imageDraft.id}
                                         slug={canvas.slug}
                                         version={version.number}
-                                        questions={questions}
-                                        draft={draft}
-                                        anchorFilter={anchorFilter}
-                                        expanded={expanded}
-                                        onAsk={setDraft}
-                                        onCloseDraft={() => {
-                                            setDraft(null);
-                                            setNotice(null);
+                                        draft={imageDraft}
+                                        pick={pick}
+                                        onPick={startPick}
+                                        onCancelPick={cancelPick}
+                                        onBusyChange={(busy) => {
+                                            uploading.current = busy;
                                         }}
-                                        onClearFilter={() => setAnchorFilter(null)}
-                                        onToggle={toggleQuestion}
-                                        onFocus={focusOnCanvas}
-                                    />
-                                ) : (
-                                    <VersionsPanel
-                                        slug={canvas.slug}
-                                        versions={versions}
-                                        opened={version.number}
-                                        latest={latest}
+                                        onDone={closeImage}
                                     />
                                 )}
                             </div>
+                        )}
+                        <div role="tabpanel" id="canvas-panel-body" aria-labelledby={`tab-${tab}`}>
+                            {tab === 'questions' ? (
+                                <QuestionsPanel
+                                    slug={canvas.slug}
+                                    version={version.number}
+                                    questions={questions}
+                                    draft={draft}
+                                    anchorFilter={anchorFilter}
+                                    expanded={expanded}
+                                    onAsk={setDraft}
+                                    onCloseDraft={() => {
+                                        setDraft(null);
+                                        setNotice(null);
+                                    }}
+                                    onClearFilter={() => setAnchorFilter(null)}
+                                    onToggle={toggleQuestion}
+                                    onFocus={focusOnCanvas}
+                                />
+                            ) : (
+                                <VersionsPanel
+                                    slug={canvas.slug}
+                                    versions={versions}
+                                    opened={version.number}
+                                    latest={latest}
+                                />
+                            )}
                         </div>
-                    </aside>
-                )}
+                    </div>
+                </aside>
             </div>
         </div>
     );

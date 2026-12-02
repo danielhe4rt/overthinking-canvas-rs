@@ -125,114 +125,116 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                 <ChevronDownIcon width={14} height={14} />
             </button>
 
-            {open && (
-                <div
-                    id="export-menu"
-                    className="absolute top-full right-0 z-30 mt-1.5 grid w-[min(22rem,calc(100vw-1rem))] grid-cols-1 gap-2.5 rounded-2xl border border-line-2 bg-card p-2.5 shadow-lift"
-                >
-                    <div className="grid grid-cols-1 gap-1">
+            <div
+                id="export-menu"
+                data-open={open}
+                inert={!open}
+                className="popover absolute top-full right-0 z-30 mt-1.5 grid w-[min(22rem,calc(100vw-1rem))] grid-cols-1 gap-2.5 rounded-2xl border border-line-2 bg-card p-2.5 shadow-lift"
+            >
+                <div className="grid grid-cols-1 gap-1">
+                    <a
+                        href={exportUrl}
+                        download={`${slug}-v${version}.html`}
+                        className="btn justify-start"
+                        onClick={() => setOpen(false)}
+                    >
+                        <DownloadIcon />
+                        Download HTML (v{version})
+                    </a>
+                    <button type="button" className="btn justify-start" onClick={upload} disabled={uploading}>
+                        <UploadIcon />
+                        {uploading ? 'Uploading…' : `Upload to WaifuVault (v${version})`}
+                    </button>
+                </div>
+
+                {uploading && (
+                    <p role="status" className="px-1 text-xs text-mint-ink">
+                        Uploading the v{version} HTML to WaifuVault…
+                    </p>
+                )}
+
+                {error && (
+                    <p role="alert" className="px-1 text-xs text-red">
+                        {error}
+                    </p>
+                )}
+
+                {current && (
+                    <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#2fae7c55] bg-mint-bg/60 p-2.5">
+                        <span className="kicker">v{version} link</span>
                         <a
-                            href={exportUrl}
-                            download={`${slug}-v${version}.html`}
-                            className="btn justify-start"
-                            onClick={() => setOpen(false)}
+                            href={current.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="truncate font-mono text-xs text-mint-ink underline-offset-2 hover:underline"
                         >
-                            <DownloadIcon />
-                            Download HTML (v{version})
+                            {current.url}
                         </a>
-                        <button type="button" className="btn justify-start" onClick={upload} disabled={uploading}>
-                            <UploadIcon />
-                            {uploading ? 'Uploading…' : `Upload to WaifuVault (v${version})`}
-                        </button>
-                    </div>
-
-                    {uploading && (
-                        <p role="status" className="px-1 text-xs text-mint-ink">
-                            Uploading the v{version} HTML to WaifuVault…
-                        </p>
-                    )}
-
-                    {error && (
-                        <p role="alert" className="px-1 text-xs text-red">
-                            {error}
-                        </p>
-                    )}
-
-                    {current && (
-                        <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#2fae7c55] bg-mint-bg/60 p-2.5">
-                            <span className="kicker">v{version} link</span>
+                        <div className="flex flex-wrap gap-1.5">
+                            <button
+                                type="button"
+                                className="btn bg-white/70 px-2.5 py-1"
+                                onClick={() => copy(current.url)}
+                            >
+                                <CopyIcon width={14} height={14} />
+                                <span key={copied === current.url ? 'copied' : 'copy'} className="swap">
+                                    {copied === current.url ? 'Copied' : 'Copy'}
+                                </span>
+                            </button>
                             <a
                                 href={current.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="truncate font-mono text-xs text-mint-ink underline-offset-2 hover:underline"
+                                className="btn bg-white/70 px-2.5 py-1"
+                                aria-label={`Open the v${version} link in a new tab`}
                             >
-                                {current.url}
+                                Open ↗
                             </a>
-                            <div className="flex flex-wrap gap-1.5">
-                                <button
-                                    type="button"
-                                    className="btn bg-white/70 px-2.5 py-1"
-                                    onClick={() => copy(current.url)}
-                                >
-                                    <CopyIcon width={14} height={14} />
-                                    {copied === current.url ? 'Copied' : 'Copy'}
-                                </button>
-                                <a
-                                    href={current.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="btn bg-white/70 px-2.5 py-1"
-                                    aria-label={`Open the v${version} link in a new tab`}
-                                >
-                                    Open ↗
-                                </a>
-                            </div>
                         </div>
-                    )}
+                    </div>
+                )}
 
-                    {others.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1">
-                            <span className="kicker px-1">Other versions</span>
-                            <ul className="grid grid-cols-1 gap-0.5">
-                                {others.map((link) => (
-                                    <li
-                                        key={link.version_number}
-                                        className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] items-center gap-1 px-1"
+                {others.length > 0 && (
+                    <div className="grid grid-cols-1 gap-1">
+                        <span className="kicker px-1">Other versions</span>
+                        <ul className="grid grid-cols-1 gap-0.5">
+                            {others.map((link) => (
+                                <li
+                                    key={link.version_number}
+                                    className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] items-center gap-1 px-1"
+                                >
+                                    <span className="font-mono text-xs font-semibold">v{link.version_number}</span>
+                                    <span className="truncate font-mono text-[11px] text-ink-3">{link.url}</span>
+                                    <button
+                                        type="button"
+                                        className="btn p-1.5"
+                                        onClick={() => copy(link.url)}
+                                        aria-label={`Copy the v${link.version_number} link`}
+                                        title={copied === link.url ? 'Copied' : 'Copy'}
                                     >
-                                        <span className="font-mono text-xs font-semibold">v{link.version_number}</span>
-                                        <span className="truncate font-mono text-[11px] text-ink-3">{link.url}</span>
-                                        <button
-                                            type="button"
-                                            className="btn p-1.5"
-                                            onClick={() => copy(link.url)}
-                                            aria-label={`Copy the v${link.version_number} link`}
-                                            title={copied === link.url ? 'Copied' : 'Copy'}
-                                        >
-                                            <CopyIcon width={14} height={14} />
-                                        </button>
-                                        <a
-                                            href={link.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="btn p-1.5"
-                                            aria-label={`Open the v${link.version_number} link in a new tab`}
-                                        >
-                                            <ExternalIcon width={14} height={14} />
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
+                                        <CopyIcon width={14} height={14} />
+                                    </button>
+                                    <a
+                                        href={link.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="btn p-1.5"
+                                        aria-label={`Open the v${link.version_number} link in a new tab`}
+                                    >
+                                        <ExternalIcon width={14} height={14} />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
 
-                    <p className="px-1 text-[11px] text-ink-3">Anyone with the URL can open the link.</p>
+                <p className="px-1 text-[11px] text-ink-3">Anyone with the URL can open the link.</p>
 
-                    <span aria-live="polite" className="sr-only">
-                        {copied ? 'Link copied.' : ''}
-                    </span>
-                </div>
-            )}
+                <span aria-live="polite" className="sr-only">
+                    {copied ? 'Link copied.' : ''}
+                </span>
+            </div>
         </div>
     );
 }

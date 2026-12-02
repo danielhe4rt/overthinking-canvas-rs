@@ -265,6 +265,68 @@
         border-color: var(--color-red);
     }
 
+    .popover {
+        transform-origin: top right;
+        opacity: 0;
+        scale: 0.96;
+        visibility: hidden;
+        transition:
+            opacity 120ms ease-out,
+            scale 120ms ease-out,
+            visibility 0s linear 120ms;
+    }
+
+    .popover[data-open='true'] {
+        opacity: 1;
+        scale: 1;
+        visibility: visible;
+        transition:
+            opacity 160ms var(--ease-out),
+            scale 160ms var(--ease-out),
+            visibility 0s;
+    }
+
+    @media (width < 64rem) {
+        .side-panel {
+            transition:
+                translate 200ms var(--ease-out),
+                visibility 0s linear 200ms;
+        }
+
+        .side-panel[data-open='false'] {
+            translate: 100% 0;
+            visibility: hidden;
+        }
+
+        .side-panel[data-open='true'] {
+            transition:
+                translate 260ms var(--ease-drawer),
+                visibility 0s;
+        }
+    }
+
+    .enter {
+        transition:
+            opacity 200ms var(--ease-out),
+            translate 200ms var(--ease-out);
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 -6px;
+        }
+    }
+
+    .swap {
+        transition:
+            opacity 150ms ease,
+            filter 150ms ease;
+
+        @starting-style {
+            opacity: 0;
+            filter: blur(2px);
+        }
+    }
+
     .scroll-thin {
         scrollbar-width: thin;
         scrollbar-color: var(--color-line-2) transparent;

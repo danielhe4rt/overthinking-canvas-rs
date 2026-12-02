@@ -168,7 +168,7 @@ export default function NewImageForm({
     return (
         <form
             onSubmit={submit}
-            className="grid grid-cols-1 gap-3 rounded-2xl border border-[#2fae7c55] bg-mint-bg/60 p-3.5"
+            className="enter grid grid-cols-1 gap-3 rounded-2xl border border-[#2fae7c55] bg-mint-bg/60 p-3.5"
             aria-label="New image"
             aria-busy={form.processing}
         >

@@ -1317,7 +1317,8 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
                     swallowClick = false;
                     return;
                 }
-                const t = elementOf(e.target);
+                const hit = doc.elementFromPoint(e.clientX, e.clientY);
+                const t = hit && root.contains(hit) ? hit : elementOf(e.target);
                 const onControl = t?.closest('a,button,input,label,select,textarea,summary,.ui,.oc-layer') != null;
                 if (!t || (!e.altKey && (onControl || dragged(e)))) return;
                 if (!e.altKey && explores()) {

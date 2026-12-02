@@ -90,10 +90,13 @@ export default function QuestionsPanel({
             {questions.length === 0 && !draft && (
                 <div className="px-1 py-6 text-center">
                     <p className="font-semibold">No questions on this canvas.</p>
-                    <p className="mt-2 font-hand text-2xl leading-tight text-ink-2">
+                    <p className="mt-2 font-hand text-2xl leading-tight text-ink-2 touch-only:hidden">
                         hover over an item and click “ask”
                     </p>
-                    <p className="mt-3 text-xs text-ink-3">
+                    <p className="mt-2 hidden font-hand text-2xl leading-tight text-ink-2 touch-only:block">
+                        press and hold an item, then tap “ask”
+                    </p>
+                    <p className="mt-3 text-xs text-ink-3 touch-only:hidden">
                         Or hold <Kbd>Alt</Kbd> and click the item.
                     </p>
                 </div>
@@ -101,8 +104,11 @@ export default function QuestionsPanel({
 
             {questions.length > 0 && !draft && !anchorFilter && (
                 <p className="text-xs text-ink-3">
-                    To ask, hover over a canvas item and click “ask”, or use <Kbd>Alt</Kbd>
-                    +click.
+                    <span className="touch-only:hidden">
+                        To ask, hover over a canvas item and click “ask”, or use <Kbd>Alt</Kbd>
+                        +click.
+                    </span>
+                    <span className="hidden touch-only:inline">To ask, press and hold an item on the canvas.</span>
                 </p>
             )}
 

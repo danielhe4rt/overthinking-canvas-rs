@@ -207,7 +207,7 @@ function EmptyState({
             <p className="text-xl font-bold tracking-tight">{title}</p>
             {firstTime && (
                 <p className="mx-auto mt-3 max-w-sm font-hand text-2xl leading-tight text-ink-2">
-                    open a canvas, hover over an item, and click “ask”
+                    open a canvas, point at an item, and click “ask”
                 </p>
             )}
             {showAll && (

@@ -7,6 +7,8 @@
 @source not '../../storage';
 @source not '../../target';
 
+@custom-variant touch-only (@media (hover: none));
+
 @theme {
     --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
     --font-hand: 'Caveat', 'Segoe Print', cursive;

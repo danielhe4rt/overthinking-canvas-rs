@@ -1103,9 +1103,72 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     );
     const dragged = (e: MouseEvent) => downAt !== null && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6;
 
+    function attachLongPress() {
+        const holdMs = 450;
+        const slop = 8;
+        let press: { id: number; x: number; y: number; timer: number } | null = null;
+        let heldUntil = 0;
+
+        const cancel = () => {
+            if (press) clearTimeout(press.timer);
+            press = null;
+        };
+
+        on<PointerEvent>(root, 'pointerdown', (e) => {
+            if (e.pointerType !== 'touch' || thumb) return;
+            const t = elementOf(e.target);
+            if (t?.closest('.oc-pill')) return;
+            hideHover();
+            cancel();
+            const pinchingOrOnControls = ptrs.size > 1 || t?.closest('.ui') != null;
+            if (pinchingOrOnControls) return;
+            const el = t?.closest<HTMLElement>('[data-anchor]');
+            if (!el || !world.contains(el)) return;
+            press = {
+                id: e.pointerId,
+                x: e.clientX,
+                y: e.clientY,
+                timer: later(() => {
+                    press = null;
+                    heldUntil = Date.now() + 600;
+                    doc.getSelection()?.removeAllRanges();
+                    showHover(el);
+                }, holdMs),
+            };
+        });
+        on<PointerEvent>(root, 'pointermove', (e) => {
+            const movedAway =
+                press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > slop;
+            if (movedAway) cancel();
+        });
+        on(root, 'pointerup', cancel);
+        on(root, 'pointercancel', cancel);
+        on<MouseEvent>(root, 'contextmenu', (e) => {
+            if (Date.now() < heldUntil) e.preventDefault();
+        });
+        on<MouseEvent>(
+            root,
+            'click',
+            (e) => {
+                const justHeld = Date.now() < heldUntil && !elementOf(e.target)?.closest('.oc-pill');
+                if (!justHeld) return;
+                e.preventDefault();
+                e.stopPropagation();
+            },
+            { capture: true },
+        );
+    }
+
     if (embed) {
         const help = $('#help');
-        if (help) help.insertAdjacentHTML('beforeend', ' · <kbd>Alt</kbd>+click to ask');
+        const touchOnly = matchMedia('(hover: none)').matches;
+        if (help) {
+            help.insertAdjacentHTML(
+                'beforeend',
+                touchOnly ? ' · press and hold an item to ask' : ' · <kbd>Alt</kbd>+click to ask',
+            );
+        }
+        attachLongPress();
         on<PointerEvent>(root, 'pointermove', (e) => {
             if (e.pointerType === 'touch' || thumb) return;
             if (ptrs.size) {

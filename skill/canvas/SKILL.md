@@ -88,6 +88,7 @@ Formats the blocks use:
 - **refs**: tokens separated by spaces (`"00:06:50 ACME-12 #34 src/app.rs:108"`) or a list of strings and `{ label, url }`. `HH:MM:SS` opens the transcript at the passage, a token that matches `refs.patterns` becomes a link, and the rest becomes a tag.
 - **color**: `ink`, `red`, `mint`, `navy`, `blue`, `yellow`, `purple`, `orange`, `teal`, `gray`, `pink`, `brown`, a person id, or `#hex`.
 - **owner**: an id from `people` or `none`. Connects the item to the owner filter.
+- **detail**: `{ title?, body, refs? }` on an item (flow node, entity table or column, decision, card, risk, event, and the other items `canvas_catalog` lists with it). Daniel clicks the item in Explore mode and reads it in the panel. Put there what you found and did not fit on the canvas: the reasoning, the full quote, the code path, the history. `body` is md, and a blank line starts a paragraph. Leave it out when you have nothing more: an item without `detail` is not clickable.
 
 ## Tools
 

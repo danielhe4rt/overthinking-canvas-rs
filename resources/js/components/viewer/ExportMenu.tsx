@@ -3,6 +3,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { ChevronDownIcon, CopyIcon, DownloadIcon, ExternalIcon, UploadIcon } from '@/components/icons';
 import type { ExportLink } from '@/types/canvas';
+import { useTeamPath } from '@/lib/team';
 
 type Props = {
     slug: string;
@@ -26,6 +27,7 @@ function newestPerVersion(exports: ExportLink[]): Map<number, ExportLink> {
 }
 
 export default function ExportMenu({ slug, version, exportUrl, exports }: Props) {
+    const teamPath = useTeamPath();
     const root = useRef<HTMLDivElement>(null);
     const toggle = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
@@ -81,7 +83,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
 
     function upload() {
         router.post(
-            `/c/${slug}/export-uploads`,
+            teamPath(`/c/${slug}/export-uploads`),
             { version },
             {
                 preserveScroll: true,

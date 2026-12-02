@@ -7,6 +7,7 @@ import StatusPill from '@/components/StatusPill';
 import TimeAgo from '@/components/TimeAgo';
 import { submitOnModEnter } from '@/components/viewer/NewQuestionForm';
 import type { Question, Reply } from '@/types/canvas';
+import { useTeamPath } from '@/lib/team';
 
 type Props = {
     slug: string;
@@ -17,6 +18,8 @@ type Props = {
 };
 
 export default function QuestionCard({ slug, question, expanded, onToggle, onFocus }: Props) {
+    const teamPath = useTeamPath();
+
     const { id, label, body, status, located, replies, version_number: askedIn } = question;
     const threadId = `question-${id}-thread`;
     const card = useRef<HTMLElement>(null);
@@ -65,7 +68,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                         <p className="rounded-xl bg-yellow-bg px-3 py-2.5 text-sm text-yellow-ink">
                             This item does not exist in this version.{' '}
                             <Link
-                                href={`/c/${slug}?v=${askedIn}&q=${id}`}
+                                href={teamPath(`/c/${slug}?v=${askedIn}&q=${id}`)}
                                 className="font-semibold underline underline-offset-2"
                             >
                                 Open v{askedIn}
@@ -83,7 +86,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                         </ol>
                     )}
 
-                    {status !== 'resolved' && <ReplyForm questionId={id} />}
+                    {status !== 'resolved' && <ReplyForm slug={slug} questionId={id} />}
 
                     <div className="flex items-center gap-2">
                         {located && (
@@ -94,7 +97,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                         )}
                         {status === 'resolved' ? (
                             <Link
-                                href={`/questions/${id}/resolution`}
+                                href={teamPath(`/c/${slug}/questions/${id}/resolution`)}
                                 method="delete"
                                 as="button"
                                 preserveScroll
@@ -104,7 +107,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                             </Link>
                         ) : (
                             <Link
-                                href={`/questions/${id}/resolution`}
+                                href={teamPath(`/c/${slug}/questions/${id}/resolution`)}
                                 method="post"
                                 as="button"
                                 preserveScroll
@@ -143,12 +146,13 @@ function ReplyBubble({ reply }: { reply: Reply }) {
     );
 }
 
-function ReplyForm({ questionId }: { questionId: number }) {
+function ReplyForm({ slug, questionId }: { slug: string; questionId: number }) {
+    const teamPath = useTeamPath();
     const fieldId = `reply-${questionId}`;
 
     return (
         <Form
-            action={`/questions/${questionId}/replies`}
+            action={teamPath(`/c/${slug}/questions/${questionId}/replies`)}
             method="post"
             options={{ preserveScroll: true }}
             resetOnSuccess

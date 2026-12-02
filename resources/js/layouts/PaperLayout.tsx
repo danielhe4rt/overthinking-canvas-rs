@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import Toast from '@/components/Toast';
+
 export default function PaperLayout({ bar, children }: { bar: ReactNode; children: ReactNode }) {
     return (
         <div className="paper min-h-dvh">
@@ -9,6 +11,7 @@ export default function PaperLayout({ bar, children }: { bar: ReactNode; childre
             <main className="px-3.5 pb-16">
                 <div className="mx-auto max-w-[1320px]">{children}</div>
             </main>
+            <Toast />
         </div>
     );
 }

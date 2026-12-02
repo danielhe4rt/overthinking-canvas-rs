@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import type { KeyboardEvent } from 'react';
 
 import { CloseIcon, TargetIcon } from '@/components/icons';
+import { useTeamPath } from '@/lib/team';
 
 export type Draft = { anchor: string; label: string; frame_id: string };
 
@@ -20,9 +21,11 @@ export function submitOnModEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
 }
 
 export default function NewQuestionForm({ slug, version, draft, onDone }: Props) {
+    const teamPath = useTeamPath();
+
     return (
         <Form
-            action={`/c/${slug}/questions`}
+            action={teamPath(`/c/${slug}/questions`)}
             method="post"
             options={{ preserveScroll: true }}
             transform={(data) => ({ ...data, version: Number(data.version) })}

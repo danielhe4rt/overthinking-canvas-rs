@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import { plural } from '@/components/format';
 import TimeAgo from '@/components/TimeAgo';
 import type { Version } from '@/types/canvas';
+import { useTeamPath } from '@/lib/team';
 
 type Props = {
     slug: string;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export default function VersionsPanel({ slug, versions, opened, latest }: Props) {
+    const teamPath = useTeamPath();
     return (
         <ol className="grid grid-cols-1 gap-2 p-3.5" aria-label="Versions">
             {versions.map((version) => {
@@ -20,7 +22,7 @@ export default function VersionsPanel({ slug, versions, opened, latest }: Props)
                 return (
                     <li key={version.number}>
                         <Link
-                            href={`/c/${slug}?v=${version.number}`}
+                            href={teamPath(`/c/${slug}?v=${version.number}`)}
                             aria-current={isOpened ? 'page' : undefined}
                             className={`grid grid-cols-[3rem_1fr] gap-3 rounded-2xl border p-3 text-left transition-colors ${
                                 isOpened ? 'border-ink bg-white shadow-pill' : 'border-line-2 hover:bg-white'

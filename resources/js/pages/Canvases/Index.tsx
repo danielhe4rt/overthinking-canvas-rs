@@ -2,14 +2,17 @@ import { Link, usePoll, useRemember } from '@inertiajs/react';
 import { useMemo } from 'react';
 
 import { bandFor } from '@/components/bands';
+import AccountMenu from '@/components/AccountMenu';
 import Brand from '@/components/Brand';
 import CanvasThumb from '@/components/CanvasThumb';
 import { formatDay, plural, searchable } from '@/components/format';
 import PersonDots from '@/components/PersonDots';
 import SearchField from '@/components/SearchField';
 import SectionNav from '@/components/SectionNav';
+import TeamSwitcher from '@/components/TeamSwitcher';
 import PaperLayout from '@/layouts/PaperLayout';
 import type { CanvasIndexProps, CanvasSummary, Person } from '@/types/canvas';
+import { useTeamPath } from '@/lib/team';
 
 type Facet = 'kind' | 'project' | 'tag' | 'person';
 
@@ -93,6 +96,7 @@ export default function Index({ canvases }: CanvasIndexProps) {
             <div className="pill h-11">
                 <Brand note={plural(canvases.length, 'canvas', 'canvases')} />
             </div>
+            <TeamSwitcher />
             {canvases.length > 0 && (
                 <SearchField
                     value={query}
@@ -103,6 +107,7 @@ export default function Index({ canvases }: CanvasIndexProps) {
             )}
             <span className="flex-1" />
             <SectionNav current="canvases" openQuestions={openQuestions} />
+            <AccountMenu />
         </>
     );
 
@@ -196,6 +201,7 @@ function FacetBar({
 }
 
 function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
+    const teamPath = useTeamPath();
     const counts = [
         plural(canvas.frame_count, 'frame', 'frames'),
         plural(canvas.action_count, 'action', 'actions'),
@@ -204,7 +210,7 @@ function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
 
     return (
         <Link
-            href={`/c/${canvas.slug}`}
+            href={teamPath(`/c/${canvas.slug}`)}
             className="flex w-full flex-col overflow-hidden rounded-frame border border-line-2 bg-card shadow-frame transition-[box-shadow,scale] duration-150 ease-out hover:shadow-lift motion-safe:active:scale-[0.99]"
         >
             <span className="h-2 shrink-0" style={{ background: bandFor(canvas.people, canvas.slug) }} />
@@ -249,12 +255,17 @@ function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
 }
 
 function EmptyState() {
+    const teamPath = useTeamPath();
+
     return (
         <section className="mx-auto mt-[12vh] max-w-lg text-center">
             <h2 className="text-3xl font-extrabold tracking-tight">No canvases yet.</h2>
             <p className="mt-3 text-ink-2">Ask the agent in Claude Code:</p>
             <p className="mt-3 -rotate-1 font-hand text-4xl leading-tight font-bold">“make a canvas about …”</p>
             <p className="mt-6 text-sm text-ink-3">When the agent publishes it, the canvas shows up here on its own.</p>
+            <Link href={teamPath('/settings/agent')} className="btn btn-solid mt-6">
+                Connect an agent to this team
+            </Link>
         </section>
     );
 }

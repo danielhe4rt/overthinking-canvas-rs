@@ -1,16 +1,18 @@
 import { Link } from '@inertiajs/react';
+import { useTeamPath } from '@/lib/team';
 
 type Section = 'canvases' | 'questions';
 
 export default function SectionNav({ current, openQuestions }: { current: Section; openQuestions: number }) {
+    const teamPath = useTeamPath();
     const pageFor = (section: Section) => (section === current ? 'page' : undefined);
 
     return (
         <nav className="pill h-11 gap-0.5 p-1" aria-label="Sections">
-            <Link href="/" className="btn" aria-current={pageFor('canvases')}>
+            <Link href={teamPath()} className="btn" aria-current={pageFor('canvases')}>
                 Canvases
             </Link>
-            <Link href="/questions" className="btn gap-2" aria-current={pageFor('questions')}>
+            <Link href={teamPath('/questions')} className="btn gap-2" aria-current={pageFor('questions')}>
                 Questions
                 <span className={openQuestions > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
                     {openQuestions}

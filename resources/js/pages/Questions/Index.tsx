@@ -1,15 +1,18 @@
 import { Link, usePoll, useRemember } from '@inertiajs/react';
 
 import { bandFor } from '@/components/bands';
+import AccountMenu from '@/components/AccountMenu';
 import Brand from '@/components/Brand';
 import { formatDay, plural, searchable } from '@/components/format';
 import { TargetIcon } from '@/components/icons';
 import SearchField from '@/components/SearchField';
 import SectionNav from '@/components/SectionNav';
+import TeamSwitcher from '@/components/TeamSwitcher';
 import StatusPill from '@/components/StatusPill';
 import TimeAgo from '@/components/TimeAgo';
 import PaperLayout from '@/layouts/PaperLayout';
 import type { QuestionIndexProps, QuestionStatus, QuestionWithCanvas } from '@/types/canvas';
+import { useTeamPath } from '@/lib/team';
 
 type StatusFilter = QuestionStatus | 'all';
 
@@ -67,6 +70,7 @@ export default function Index({ questions }: QuestionIndexProps) {
             <div className="pill h-11">
                 <Brand />
             </div>
+            <TeamSwitcher />
             {questions.length > 0 && (
                 <SearchField
                     value={query}
@@ -77,6 +81,7 @@ export default function Index({ questions }: QuestionIndexProps) {
             )}
             <span className="flex-1" />
             <SectionNav current="questions" openQuestions={countFor('open')} />
+            <AccountMenu />
         </>
     );
 
@@ -128,6 +133,7 @@ export default function Index({ questions }: QuestionIndexProps) {
 }
 
 function CanvasQuestions({ group }: { group: CanvasGroup }) {
+    const teamPath = useTeamPath();
     const day = group.slug.slice(0, 10);
 
     return (
@@ -138,7 +144,7 @@ function CanvasQuestions({ group }: { group: CanvasGroup }) {
             <span aria-hidden="true" className="block h-2" style={{ background: bandFor(group.people, group.slug) }} />
             <header className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 border-b border-line px-5 py-4">
                 <h2 className="text-xl leading-tight font-bold tracking-tight">
-                    <Link href={`/c/${group.slug}`} className="hover:underline hover:underline-offset-4">
+                    <Link href={teamPath(`/c/${group.slug}`)} className="hover:underline hover:underline-offset-4">
                         {group.title}
                     </Link>
                 </h2>
@@ -161,11 +167,12 @@ function CanvasQuestions({ group }: { group: CanvasGroup }) {
 }
 
 function QuestionRow({ question }: { question: QuestionWithCanvas }) {
+    const teamPath = useTeamPath();
     const lastReply = question.replies.at(-1);
 
     return (
         <Link
-            href={`/c/${question.canvas.slug}?v=${question.version_number}&q=${question.id}`}
+            href={teamPath(`/c/${question.canvas.slug}?v=${question.version_number}&q=${question.id}`)}
             className="grid grid-cols-1 gap-2 rounded-2xl border border-line-2 bg-white p-4 transition-[border-color,scale] duration-150 ease-out hover:border-ink-3 motion-safe:active:scale-[0.99]"
         >
             <span className="flex items-center gap-2">

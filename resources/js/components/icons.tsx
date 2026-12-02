@@ -120,3 +120,38 @@ export function ExternalIcon(props: IconProps) {
         </Icon>
     );
 }
+
+export function CheckIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M20 6 9 17l-5-5" />
+        </Icon>
+    );
+}
+
+export function PlusIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M12 5v14M5 12h14" />
+        </Icon>
+    );
+}
+
+export function SettingsIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+        </Icon>
+    );
+}
+
+export function LogoutIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+            <path d="M10 17l-5-5 5-5M5 12h11" />
+        </Icon>
+    );
+}

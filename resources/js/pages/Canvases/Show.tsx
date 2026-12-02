@@ -11,6 +11,7 @@ import { useCanvasBridge } from '@/components/viewer/useCanvasBridge';
 import VersionsPanel from '@/components/viewer/VersionsPanel';
 import type { Badges, CanvasMessage } from '@/types/bridge';
 import type { CanvasShowProps, Question } from '@/types/canvas';
+import { useTeamPath } from '@/lib/team';
 
 type Tab = 'questions' | 'versions';
 
@@ -82,6 +83,7 @@ export default function Show({
     exports,
     focus_question,
 }: CanvasShowProps) {
+    const teamPath = useTeamPath();
     usePoll(10000, { only: ['canvas', 'versions', 'questions', 'exports'] });
 
     const frame = useRef<HTMLIFrameElement>(null);
@@ -301,7 +303,7 @@ export default function Show({
     return (
         <div className="flex h-dvh flex-col bg-paper">
             <header className="flex shrink-0 items-center gap-1.5 border-b border-line-2 bg-card px-2 py-1.5">
-                <Link href="/" className="btn px-2.5">
+                <Link href={teamPath()} className="btn px-2.5">
                     <BackIcon />
                     <span className="max-sm:sr-only">Canvases</span>
                 </Link>
@@ -316,7 +318,7 @@ export default function Show({
                     {version.number === latest ? `v${latest}` : `v${version.number} of ${latest}`}
                 </span>
                 {version.number !== latest && (
-                    <Link href={`/c/${canvas.slug}`} className="btn shrink-0 px-2.5 text-blue">
+                    <Link href={teamPath(`/c/${canvas.slug}`)} className="btn shrink-0 px-2.5 text-blue">
                         see latest
                     </Link>
                 )}
@@ -360,7 +362,10 @@ export default function Show({
                     <span>
                         <b>v{latest}</b> is here.
                     </span>
-                    <Link href={`/c/${canvas.slug}?v=${latest}`} className="btn bg-white/70 px-2.5 py-1 text-mint-ink">
+                    <Link
+                        href={teamPath(`/c/${canvas.slug}?v=${latest}`)}
+                        className="btn bg-white/70 px-2.5 py-1 text-mint-ink"
+                    >
                         Load v{latest}
                     </Link>
                 </p>
@@ -380,7 +385,7 @@ export default function Show({
                     <span>
                         You are viewing v{version.number} of {latest}.
                     </span>
-                    <Link href={`/c/${canvas.slug}`} className="btn bg-white/70 px-2.5 py-1 text-yellow-ink">
+                    <Link href={teamPath(`/c/${canvas.slug}`)} className="btn bg-white/70 px-2.5 py-1 text-yellow-ink">
                         See latest
                     </Link>
                 </p>

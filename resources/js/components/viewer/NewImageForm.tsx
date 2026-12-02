@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { CloseIcon, TargetIcon } from '@/components/icons';
 import { type Draft, submitOnModEnter } from '@/components/viewer/NewQuestionForm';
+import { useTeamPath } from '@/lib/team';
 
 export const acceptedImages = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
@@ -99,6 +100,7 @@ export default function NewImageForm({
     onBusyChange,
     onDone,
 }: Props) {
+    const teamPath = useTeamPath();
     const preview = useRef<HTMLImageElement>(null);
     const [size, setSize] = useState<{ width: number; height: number } | null>(null);
     const [pointsTo, setPointsTo] = useState<PointsTo>('none');
@@ -157,7 +159,7 @@ export default function NewImageForm({
 
         form.transform((data) => payload(data, pointsTo, pick.picked));
         onBusyChange(true);
-        form.post(`/c/${slug}/images`, {
+        form.post(teamPath(`/c/${slug}/images`), {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: onDone,

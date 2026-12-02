@@ -26,13 +26,16 @@ You do the **research** and write the `canvas.json`. The `overthinking-canvas` d
 5. **Validate.** `canvas_validate { path }`. Fix each error by its field path and call it again. Resolve the warnings too: owner not in `people`, em dash, `redact` that did not find the passage, `html` used.
    **Done when:** `ok: true`, `errors` is empty, and you can give a reason for each warning that remains.
 
+5b. **Translate.** The team reads English. Call `canvas_validate { path, missing_translations: "en" }`: `missing` maps each pointer to the original text. Translate the values (keep markdown, `code`, ids, refs, names, dates and literal quotes as they are; no em dash) and merge them into `translations.en` of the draft. Call it again until `missing` is empty and the `translations.en` warning is gone. When you edit a published canvas, the texts you changed come back in `missing`: translate them again.
+   **Done when:** `missing` is empty for `en`.
+
 6. **Publish.** `canvas_publish { path, note }`, with a `note` that says what the version is ("primeira versão", "corrige overflow em riscos").
    **Done when:** the response has `slug`, `version`, and `url`.
 
 7. **Check.** `canvas_check { slug, frames: true }`. Open **each** screenshot with Read: `overview`, `mobile`, and all of `frames`. Fix the draft with the table in `references/layout.md` and with what you saw, and go back to step 5. Each loop publishes a new version. This is expected.
    **Done when:** `ok: true`, `problems` is empty, and you read all screenshots of the last version without finding cut text, an empty frame, a broken block, or an unreadable SVG. If the document is correct and the defect stays, the defect is in the engine: stop and report it to Daniel with the `report`.
 
-8. **Deliver.** Reply with the `url` that `canvas_publish` returned (`<server>/t/<team>/c/<slug>`), the version, the thesis in two to four lines, and the list of what is not verified. Offer in one line to publish on claude.ai. If Daniel accepts: `canvas_export { slug }` and the Artifact tool with `file_path` equal to the returned `path` (it stays private).
+8. **Deliver.** Reply with the `url` that `canvas_publish` returned (`<server>/t/<team>/c/<slug>`), the same URL with `?lang=en` for the team, the version, the thesis in two to four lines, and the list of what is not verified. Offer in one line to publish on claude.ai. If Daniel accepts: `canvas_export { slug }` and the Artifact tool with `file_path` equal to the returned `path` (it stays private).
    **Done when:** the message has the URL, the version, and the list of what is not verified.
 
 ## Answer questions
@@ -81,6 +84,7 @@ The server schema rules. `canvas_validate` gives the path of each error. `canvas
 | `links` | `[{ from, to, label }]`, between frame ids. |
 | `layout` | `{ rows: [[ids]], gap }`. |
 | `tour` | ids, or `{ frame, from, to, label }` for a slice of a wide frame. |
+| `translations` | `{ "en": { "<pointer>": "<text>" } }`: the same canvas in another language, text by text, with the same anchors. `meta.lang` is the language of the document (default `pt`). The reader switches in the PT/EN bar; a link with `?lang=en` opens in English. |
 
 Formats the blocks use:
 
@@ -102,7 +106,7 @@ Formats the blocks use:
 | `canvas_questions` | `{ slug?, status? }`, status `open`, `answered`, `resolved`, or `all` | questions with `anchor`, `frame_id`, `frame_title`, `label`, `item`, `version_number`, `replies`, and `url` |
 | `canvas_answer` | `{ question_id, body, version? }` | saves the answer (author `agent`) and marks it `answered` |
 | `canvas_check` | `{ slug, version?, frames? }` | `{ ok, problems[], warnings[], report, screenshots: { overview, thumb, mobile, frames } }` |
-| `canvas_export` | `{ slug, version?, destination?, write_to? }`, destination `local`, `link`, or `waifuvault` | `{ path }` on disk, a signed `{ url }` that works for one hour, or the WaifuVault `{ url }` |
+| `canvas_export` | `{ slug, version?, destination?, write_to?, lang? }` (`lang: "en"` opens in English for whoever has not picked a language), destination `local`, `link`, or `waifuvault` | `{ path }` on disk, a signed `{ url }` that works for one hour, or the WaifuVault `{ url }` |
 | `canvas_upload_image` | `{ path }` or `{ data, filename }` (base64), PNG, JPEG, GIF, or WebP | `{ url, width, height, sha256, reused }`. Uploads to the team's WaifuVault bucket and does not change any canvas |
 
 Every tool works inside one team: the team of the token, or, on the local daemon without a token, `MCP_LOCAL_TEAM` (else the oldest team). The same slug in two teams is two canvases.

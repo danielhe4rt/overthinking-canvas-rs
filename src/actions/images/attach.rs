@@ -57,7 +57,9 @@ pub async fn attach(
         draft = draft.with_stored_transcript(blocks);
     }
 
-    publish(&draft, Some(note), Author::Me).await
+    let team = canvas.owner_team().await?;
+
+    publish(&team, &draft, Some(note), Author::Me).await
 }
 
 /// The target, when it points at an `imageboard` that is still in the same frame on `latest`.

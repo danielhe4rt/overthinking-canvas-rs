@@ -96,7 +96,7 @@ fn fake_chromium(dom: String, stderr: &str) -> ProcessFake {
 
 async fn check(app: &Application, arguments: Value) -> (Value, bool) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({
             "jsonrpc": "2.0",
             "id": 1,
@@ -130,7 +130,7 @@ async fn a_clean_report_passes_and_refreshes_the_thumbnail(app: Application) -> 
     );
     assert_eq!(result["report"]["overview_zoom"], 0.21);
 
-    let folder = storage().join(format!("storage/app/checks/{slug}/v1"));
+    let folder = storage().join(format!("storage/app/checks/1/{slug}/v1"));
     for (name, file) in [
         ("overview", "overview.png"),
         ("thumb", "thumb.png"),
@@ -155,9 +155,10 @@ async fn a_clean_report_passes_and_refreshes_the_thumbnail(app: Application) -> 
         process.program() == "/usr/bin/chromium"
             && arguments.contains(&"--headless=new".into())
             && arguments.contains(&"--window-size=1200,750".into())
-            && arguments
-                .last()
-                .is_some_and(|url| url == &format!("http://127.0.0.1:8090/c/{slug}/view?v=1&check=1#thumb"))
+            && arguments.last().is_some_and(|url| {
+                let signed_view = format!("http://127.0.0.1:8090/t/studio/c/{slug}/view?v=1&check=1&expires=");
+                url.starts_with(&signed_view) && url.contains("&signature=") && url.ends_with("#thumb")
+            })
     });
 
     let canvas = Canvas::first_where(Canvas::slug.eq(&slug))
@@ -165,9 +166,9 @@ async fn a_clean_report_passes_and_refreshes_the_thumbnail(app: Application) -> 
         .expect("the canvas exists");
     assert_eq!(
         canvas.thumb_path.as_deref(),
-        Some("storage/app/thumbs/2026-12-01-clean.png")
+        Some("storage/app/thumbs/1/2026-12-01-clean.png")
     );
-    assert!(storage().join("storage/app/thumbs/2026-12-01-clean.png").exists());
+    assert!(storage().join("storage/app/thumbs/1/2026-12-01-clean.png").exists());
 
     Ok(())
 }
@@ -243,14 +244,14 @@ async fn frames_get_one_screenshot_each(app: Application) {
     let frames = result["screenshots"]["frames"].as_object().unwrap();
     let ids: Vec<&str> = frames.keys().map(String::as_str).collect();
     assert_eq!(ids, ["abertura", "acoes", "fila", "mensagem", "quinta", "riscos"]);
-    let folder = storage().join(format!("storage/app/checks/{slug}/v1/frames"));
+    let folder = storage().join(format!("storage/app/checks/1/{slug}/v1/frames"));
     assert_eq!(frames["riscos"], folder.join("riscos.png").to_string_lossy().as_ref());
     assert_eq!(runs_with(&processes, "--screenshot="), 9);
     processes.assert_ran_where(|process| {
         process
             .arguments()
             .last()
-            .is_some_and(|url| url.to_string_lossy().ends_with("check=1#riscos"))
+            .is_some_and(|url| url.to_string_lossy().ends_with("#riscos"))
     });
 }
 
@@ -299,7 +300,7 @@ async fn checking_an_unknown_canvas_or_version_is_refused(app: Application) {
 async fn publishing_outside_the_server_does_not_take_a_thumbnail(app: Application) {
     let processes = process::fake();
 
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .json(json!({
             "jsonrpc": "2.0",
             "id": 1,

@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
 
 use laravel::prelude::*;
-use laravel::view::View;
 use serde_json::Value;
 
-use crate::models::{Canvas, Question};
+use laravel::auth::Auth;
+
+use crate::http::access;
+use crate::models::{Canvas, Question, Team, User};
 use crate::support::canvas::{EnginePayload, engine_view};
 
 #[laravel::query]
@@ -13,7 +15,17 @@ pub struct ViewParams {
     embed: Option<String>,
 }
 
-pub async fn show(canvas: Canvas, Query(params): Query<ViewParams>) -> laravel::Result<View> {
+pub async fn show(
+    team: Team,
+    canvas: Canvas,
+    Query(params): Query<ViewParams>,
+    auth: Auth<User>,
+    request: Request,
+) -> laravel::Result<Response> {
+    if let Some(refusal) = access::refuse(&team, &auth, &request).await? {
+        return Ok(refusal);
+    }
+
     let version = canvas.find_version(params.v).await?.or_abort(404)?;
     let questions = canvas.questions().get().await?;
     let is_embedded = matches!(params.embed.as_deref(), Some("1" | "true"));
@@ -28,7 +40,7 @@ pub async fn show(canvas: Canvas, Query(params): Query<ViewParams>) -> laravel::
         badges: badges(&questions, &version.document),
     };
 
-    Ok(engine_view(&version.document, &payload, None))
+    Ok(engine_view(&version.document, &payload, None).into_response())
 }
 
 /// How many questions sit on each anchor that shows up on this document.

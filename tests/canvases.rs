@@ -2,7 +2,7 @@ mod common;
 
 use app::actions::canvases;
 use app::models::{Canvas, Question};
-use common::{engine_payload, publish, standup, temporary_base_path};
+use common::{engine_payload, member, publish, standup, temporary_base_path};
 use laravel::model::update;
 use laravel::testing::prelude::*;
 
@@ -52,7 +52,7 @@ fn app_with_thumbnails() -> Application {
         "thumbnails",
         &[
             ("resources/views/app.html", &root_view),
-            ("storage/app/thumbs/2026-12-01-standup.png", b"\x89PNG fake"),
+            ("storage/app/thumbs/1/2026-12-01-standup.png", b"\x89PNG fake"),
             ("storage/app/secret.png", b"\x89PNG secret"),
         ],
     ))
@@ -68,7 +68,8 @@ async fn the_list_shows_every_canvas_newest_date_first(app: Application) -> lara
     publish(kickoff).await;
     canvases::ask(&older.canvas, 1, "/frames/0", "so?", None).await?;
 
-    app.get("/")
+    app.get("/t/studio")
+        .acting_as(&member().await)
         .await
         .assert_ok()
         .assert_inertia()
@@ -104,7 +105,12 @@ async fn the_list_shows_every_canvas_newest_date_first(app: Application) -> lara
 
 #[laravel::test]
 async fn the_list_is_empty_without_canvases(app: Application) {
-    app.get("/").await.assert_ok().assert_inertia().has_count("canvases", 0);
+    app.get("/t/studio")
+        .acting_as(&member().await)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("canvases", 0);
 }
 
 #[laravel::test]
@@ -113,7 +119,8 @@ async fn the_viewer_page_carries_the_version_and_its_history(app: Application) -
     let question = canvases::ask(&published.canvas, 1, "/frames/0", "so?", None).await?;
     publish(standup()).await;
 
-    app.get(format!("/c/2026-12-01-standup?v=1&q={}", question.id))
+    app.get(format!("/t/studio/c/2026-12-01-standup?v=1&q={}", question.id))
+        .acting_as(&member().await)
         .await
         .assert_ok()
         .assert_inertia()
@@ -132,12 +139,13 @@ async fn the_viewer_page_carries_the_version_and_its_history(app: Application) -
         .equals("questions.0.label", "Stand-up of 01/12")
         .equals("questions.0.status", "open")
         .equals("questions.0.replies", json!([]))
-        .equals("view_url", "/c/2026-12-01-standup/view?v=1&embed=1")
-        .equals("export_url", "/c/2026-12-01-standup/export?v=1")
+        .equals("view_url", "/t/studio/c/2026-12-01-standup/view?v=1&embed=1")
+        .equals("export_url", "/t/studio/c/2026-12-01-standup/export?v=1")
         .equals("exports", json!([]))
         .equals("focus_question", question.id);
 
-    app.get("/c/2026-12-01-standup?q=999999")
+    app.get("/t/studio/c/2026-12-01-standup?q=999999")
+        .acting_as(&member().await)
         .await
         .assert_inertia()
         .equals("version.number", 2)
@@ -150,11 +158,26 @@ async fn the_viewer_page_carries_the_version_and_its_history(app: Application) -
 async fn an_unknown_version_or_canvas_is_a_404(app: Application) {
     publish(standup()).await;
 
-    app.get("/c/2026-12-01-standup?v=9").await.assert_not_found();
-    app.get("/c/2026-12-01-standup/view?v=9").await.assert_not_found();
-    app.get("/c/2026-12-01-standup/export?v=9").await.assert_not_found();
-    app.get("/c/does-not-exist").await.assert_not_found();
-    app.get("/c/does-not-exist/view").await.assert_not_found();
+    app.get("/t/studio/c/2026-12-01-standup?v=9")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+    app.get("/t/studio/c/2026-12-01-standup/view?v=9")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+    app.get("/t/studio/c/2026-12-01-standup/export?v=9")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+    app.get("/t/studio/c/does-not-exist")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+    app.get("/t/studio/c/does-not-exist/view")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
 }
 
 #[laravel::test]
@@ -162,7 +185,10 @@ async fn the_engine_page_carries_the_payload(app: Application) -> laravel::Resul
     let published = publish(standup()).await;
     canvases::ask(&published.canvas, 1, "/frames/5/body/0/items/0", "when?", None).await?;
 
-    let response = app.get("/c/2026-12-01-standup/view?v=1&embed=1").await;
+    let response = app
+        .get("/t/studio/c/2026-12-01-standup/view?v=1&embed=1")
+        .acting_as(&member().await)
+        .await;
     let payload = engine_payload(&response.assert_ok().assert_see("<title>Stand-up 01/12</title>").text());
 
     assert_eq!(payload["slug"], "2026-12-01-standup");
@@ -173,7 +199,10 @@ async fn the_engine_page_carries_the_payload(app: Application) -> laravel::Resul
     assert_eq!(payload["transcript"], json!(null));
     assert_eq!(payload["badges"], json!({ "/frames/5/body/0/items/0": 1 }));
 
-    let standalone = app.get("/c/2026-12-01-standup/view").await;
+    let standalone = app
+        .get("/t/studio/c/2026-12-01-standup/view")
+        .acting_as(&member().await)
+        .await;
     assert_eq!(engine_payload(&standalone.text())["embed"], false);
 
     Ok(())
@@ -185,7 +214,10 @@ async fn a_closing_script_tag_in_the_document_stays_inside_the_payload(app: Appl
     document["frames"][0]["body"][1]["text"] = json!("</script><script>alert(1)</script>");
     publish(document).await;
 
-    let response = app.get("/c/2026-12-01-standup/view").await;
+    let response = app
+        .get("/t/studio/c/2026-12-01-standup/view")
+        .acting_as(&member().await)
+        .await;
     let html = response.text();
 
     assert!(!html.contains("<script>alert(1)"));
@@ -199,7 +231,8 @@ async fn a_closing_script_tag_in_the_document_stays_inside_the_payload(app: Appl
 async fn exporting_without_a_frontend_build_explains_itself(app: Application) {
     publish(standup()).await;
 
-    app.get("/c/2026-12-01-standup/export")
+    app.get("/t/studio/c/2026-12-01-standup/export")
+        .acting_as(&member().await)
         .await
         .assert_status(503)
         .assert_see("npm run build");
@@ -212,7 +245,10 @@ async fn the_export_inlines_the_built_engine(app: Application) {
     second["meta"]["title"] = json!("Stand-up revised");
     publish(second).await;
 
-    let response = app.get("/c/2026-12-01-standup/export?v=1").await;
+    let response = app
+        .get("/t/studio/c/2026-12-01-standup/export?v=1")
+        .acting_as(&member().await)
+        .await;
     let html = response.assert_ok().text();
     let payload = engine_payload(&html);
 
@@ -230,24 +266,32 @@ async fn the_export_inlines_the_built_engine(app: Application) {
 async fn the_thumbnail_is_served_only_from_the_thumbs_folder(app: Application) -> laravel::Result<()> {
     let mut canvas: Canvas = publish(standup()).await.canvas;
 
-    app.get("/c/2026-12-01-standup/thumb.png").await.assert_not_found();
+    app.get("/t/studio/c/2026-12-01-standup/thumb.png")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
 
     let thumbnail = canvas.thumbnail_path();
     update!(canvas { thumb_path: thumbnail }).await?;
-    app.get("/c/2026-12-01-standup/thumb.png")
+    app.get("/t/studio/c/2026-12-01-standup/thumb.png")
+        .acting_as(&member().await)
         .await
         .assert_ok()
         .assert_header("content-type", "image/png");
-    app.get("/")
+    app.get("/t/studio")
+        .acting_as(&member().await)
         .await
         .assert_inertia()
-        .equals("canvases.0.thumb_url", "/c/2026-12-01-standup/thumb.png?v=1");
+        .equals("canvases.0.thumb_url", "/t/studio/c/2026-12-01-standup/thumb.png?v=1");
 
     update!(canvas {
         thumb_path: "storage/app/thumbs/../secret.png"
     })
     .await?;
-    app.get("/c/2026-12-01-standup/thumb.png").await.assert_not_found();
+    app.get("/t/studio/c/2026-12-01-standup/thumb.png")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
 
     Ok(())
 }
@@ -256,9 +300,18 @@ async fn the_thumbnail_is_served_only_from_the_thumbs_folder(app: Application) -
 async fn path_traversal_never_reads_files(app: Application) {
     publish(standup()).await;
 
-    app.get("/c/..%2F..%2F.env/thumb.png").await.assert_not_found();
-    app.get("/c/..%2F..%2F.env/view").await.assert_not_found();
-    app.get("/c/2026-12-01-standup/..%2F..%2F.env").await.assert_not_found();
+    app.get("/t/studio/c/..%2F..%2F.env/thumb.png")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+    app.get("/t/studio/c/..%2F..%2F.env/view")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+    app.get("/t/studio/c/2026-12-01-standup/..%2F..%2F.env")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
 }
 
 #[laravel::test]

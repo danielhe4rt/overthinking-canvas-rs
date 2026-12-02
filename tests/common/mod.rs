@@ -4,8 +4,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::actions::canvases::{self, Draft, Published};
-use app::models::Author;
+use app::actions::teams;
+use app::models::{Author, Team, User};
+use laravel::model::create;
 use serde_json::Value;
+
+/// The URL prefix of the team every test publishes to.
+pub const STUDIO: &str = "/t/studio";
 
 pub fn fixture_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name)
@@ -18,8 +23,46 @@ pub fn standup() -> Value {
     serde_json::from_str(&raw).expect("the fixture is JSON")
 }
 
+/// The team `studio`, owned by `owner@studio.test`, created on first use.
+pub async fn studio() -> Team {
+    if let Some(team) = Team::first_where(Team::slug.eq("studio")).await.unwrap() {
+        return team;
+    }
+
+    teams::create_team(&owner().await, "Studio", false).await.unwrap()
+}
+
+/// The owner of `studio`.
+pub async fn owner() -> User {
+    if let Some(user) = User::first_where(User::email.eq("owner@studio.test")).await.unwrap() {
+        return user;
+    }
+
+    create!(User {
+        name: "Studio Owner",
+        email: "owner@studio.test",
+        password: "password",
+    })
+    .await
+    .unwrap()
+}
+
+/// The owner of `studio`, with the team created.
+pub async fn member() -> User {
+    studio().await;
+
+    owner().await
+}
+
+/// The MCP endpoint, once the local agent has a team to work in.
+pub async fn mcp_endpoint() -> &'static str {
+    studio().await;
+
+    "/api/mcp"
+}
+
 pub async fn publish(document: Value) -> Published {
-    canvases::publish(&Draft::new(document), None, Author::Agent)
+    canvases::publish(&studio().await, &Draft::new(document), None, Author::Agent)
         .await
         .expect("the document publishes")
 }

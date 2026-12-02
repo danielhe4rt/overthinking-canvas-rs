@@ -4,7 +4,7 @@ use app::actions::canvases::{self, Draft, validate};
 use app::actions::images::{self, UploadError};
 use app::config::waifuvault::Waifuvault;
 use app::models::{Author, Canvas, CanvasVersion, Image};
-use common::{fixture_path, png, publish, standup, temporary_base_path};
+use common::{fixture_path, member, png, publish, standup, temporary_base_path};
 use laravel::http::Method;
 use laravel::http::client::{self, Attachment, HttpFake};
 use laravel::testing::prelude::*;
@@ -42,7 +42,7 @@ fn with_two_boards() -> Value {
 }
 
 async fn uploaded_image() -> Image {
-    images::upload(png(3, 2, 200), "login.png", Author::Me)
+    images::upload(&common::studio().await, png(3, 2, 200), "login.png", Author::Me)
         .await
         .expect("the image uploads")
         .image
@@ -63,10 +63,10 @@ async fn latest(canvas: &Canvas) -> CanvasVersion {
 async fn an_upload_puts_the_file_once_and_reuses_it_after(app: Application) -> laravel::Result<()> {
     let http = vault();
 
-    let first = images::upload(png(3, 2, 200), "login.png", Author::Agent)
+    let first = images::upload(&common::studio().await, png(3, 2, 200), "login.png", Author::Agent)
         .await
         .unwrap();
-    let again = images::upload(png(3, 2, 200), "other-name.png", Author::Me)
+    let again = images::upload(&common::studio().await, png(3, 2, 200), "other-name.png", Author::Me)
         .await
         .unwrap();
 
@@ -98,7 +98,7 @@ async fn the_upload_address_has_the_bucket_only_when_there_is_one() {
             url: "https://waifuvault.moe/rest/".to_owned(),
             bucket_id: bucket.map(str::to_owned),
         }
-        .upload_url()
+        .upload_url(None)
     };
 
     assert_eq!(address(None), "https://waifuvault.moe/rest");
@@ -112,7 +112,9 @@ async fn files_that_are_not_png_jpeg_gif_or_webp_are_refused(app: Application) {
     let bitmap = [b"BM".as_slice(), &[0; 60]].concat();
 
     for bytes in [b"this is not an image".to_vec(), bitmap, Vec::new()] {
-        let error = images::upload(bytes, "fake.png", Author::Me).await.unwrap_err();
+        let error = images::upload(&common::studio().await, bytes, "fake.png", Author::Me)
+            .await
+            .unwrap_err();
         assert!(matches!(error, UploadError::Refused(_)), "{error:?}");
     }
 
@@ -128,7 +130,10 @@ async fn the_type_and_size_come_from_the_bytes(_app: Application) {
     gif.extend(480u16.to_le_bytes());
     gif.extend([0; 16]);
 
-    let image = images::upload(gif, "capture.png", Author::Me).await.unwrap().image;
+    let image = images::upload(&common::studio().await, gif, "capture.png", Author::Me)
+        .await
+        .unwrap()
+        .image;
 
     assert_eq!(image.mime, "image/gif");
     assert_eq!((image.width, image.height), (640, 480));
@@ -143,7 +148,9 @@ async fn a_vault_error_becomes_a_readable_reason(app: Application) {
         )
         .prevent_stray_requests();
 
-    let error = images::upload(png(2, 2, 10), "a.png", Author::Me).await.unwrap_err();
+    let error = images::upload(&common::studio().await, png(2, 2, 10), "a.png", Author::Me)
+        .await
+        .unwrap_err();
 
     assert!(matches!(error, UploadError::Vault(_)), "{error:?}");
     assert_eq!(error.to_string(), "WaifuVault answered 503: under maintenance");
@@ -156,7 +163,9 @@ async fn an_unreachable_vault_says_so(_app: Application) {
         .with("waifuvault.test/*", client::failed_connection())
         .prevent_stray_requests();
 
-    let error = images::upload(png(2, 2, 10), "a.png", Author::Me).await.unwrap_err();
+    let error = images::upload(&common::studio().await, png(2, 2, 10), "a.png", Author::Me)
+        .await
+        .unwrap_err();
 
     assert_eq!(error.to_string(), "could not reach WaifuVault");
 }
@@ -302,7 +311,9 @@ async fn attaching_keeps_the_stored_transcript(_app: Application) -> laravel::Re
         &[("canvas.json", &canvas), ("sources/transcript.txt", &transcript)],
     );
     let draft = Draft::from_file(folder.join("canvas.json")).await.unwrap();
-    let published = canvases::publish(&draft, None, Author::Agent).await.unwrap();
+    let published = canvases::publish(&common::studio().await, &draft, None, Author::Agent)
+        .await
+        .unwrap();
     let item = images::board_item(&uploaded_image().await, "screen", None);
 
     let attached = images::attach(&published.canvas, &published.version, item, None)
@@ -321,8 +332,9 @@ async fn the_viewer_uploads_an_image_pointing_at_a_frame(app: Application) -> la
     let http = vault();
     publish(with_two_boards()).await;
 
-    app.post("/c/2026-12-01-standup/images")
-        .from("/c/2026-12-01-standup")
+    app.post("/t/studio/c/2026-12-01-standup/images")
+        .acting_as(&member().await)
+        .from("/t/studio/c/2026-12-01-standup")
         .attach("file", Attachment::from_data(png(4, 3, 90), "login.png"))
         .form([
             ("caption", "Broken login"),
@@ -332,7 +344,7 @@ async fn the_viewer_uploads_an_image_pointing_at_a_frame(app: Application) -> la
             ("points_to_label", "riscos"),
         ])
         .await
-        .assert_redirect_to("/c/2026-12-01-standup")
+        .assert_redirect_to("/t/studio/c/2026-12-01-standup")
         .assert_session_has("status", "image added");
 
     let canvas = Canvas::first_where(Canvas::slug.eq("2026-12-01-standup"))
@@ -363,8 +375,9 @@ async fn the_viewer_may_point_at_a_url(app: Application) -> laravel::Result<()> 
     let _http = vault();
     publish(standup()).await;
 
-    app.post("/c/2026-12-01-standup/images")
-        .from("/c/2026-12-01-standup")
+    app.post("/t/studio/c/2026-12-01-standup/images")
+        .acting_as(&member().await)
+        .from("/t/studio/c/2026-12-01-standup")
         .attach("file", Attachment::fake_image("screen.png", 8, 6))
         .form([
             ("caption", "Checkout with Pix"),
@@ -372,7 +385,7 @@ async fn the_viewer_may_point_at_a_url(app: Application) -> laravel::Result<()> 
             ("points_to_url", "https://github.com/acme/app/pull/42"),
         ])
         .await
-        .assert_redirect_to("/c/2026-12-01-standup");
+        .assert_redirect_to("/t/studio/c/2026-12-01-standup");
 
     let canvas = Canvas::first_where(Canvas::slug.eq("2026-12-01-standup"))
         .await?
@@ -391,9 +404,11 @@ async fn the_viewer_may_point_at_a_url(app: Application) -> laravel::Result<()> 
 async fn the_upload_form_refuses_bad_input_without_calling_the_vault(app: Application) {
     let http = vault();
     publish(standup()).await;
+    let member = member().await;
     let post = || {
-        app.post("/c/2026-12-01-standup/images")
-            .from("/c/2026-12-01-standup")
+        app.post("/t/studio/c/2026-12-01-standup/images")
+            .acting_as(&member)
+            .from("/t/studio/c/2026-12-01-standup")
             .header("accept", "application/json")
     };
 
@@ -454,7 +469,8 @@ async fn a_vault_failure_shows_on_the_file_field(app: Application) {
         .prevent_stray_requests();
     publish(standup()).await;
 
-    app.post("/c/2026-12-01-standup/images")
+    app.post("/t/studio/c/2026-12-01-standup/images")
+        .acting_as(&member().await)
         .header("accept", "application/json")
         .attach("file", Attachment::from_data(png(2, 2, 1), "a.png"))
         .form([("caption", "x"), ("version", "1")])
@@ -467,7 +483,7 @@ async fn a_vault_failure_shows_on_the_file_field(app: Application) {
 /// Calls an MCP tool and returns the JSON in its text content, and whether it is an error.
 async fn call(app: &Application, tool: &str, arguments: Value) -> (Value, bool) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({
             "jsonrpc": "2.0",
             "id": 3,
@@ -537,7 +553,7 @@ async fn the_mcp_upload_refuses_a_missing_file(app: Application) {
 #[laravel::test]
 async fn the_tool_list_has_the_upload(app: Application) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
         .await;
 
@@ -548,11 +564,12 @@ async fn the_tool_list_has_the_upload(app: Application) {
         .iter()
         .find(|tool| tool["name"] == "canvas_upload_image")
         .expect("the upload tool is listed");
-    assert_eq!(upload["inputSchema"]["required"], json!(["path"]));
+    assert_eq!(upload["inputSchema"]["required"], json!([]));
+    assert!(upload["inputSchema"]["properties"]["data"].is_object());
 }
 
 #[laravel::test]
-async fn points_to_needs_one_target_that_exists() {
+async fn points_to_needs_one_target_that_exists(_app: Application) {
     let mut document = with_two_boards();
     let items = document
         .pointer_mut(&format!("{FIRST_BOARD}/items"))
@@ -578,7 +595,7 @@ async fn points_to_needs_one_target_that_exists() {
             "$.frames[1].body[1].items[3].points_to: use exactly one of frame, anchor and url",
         ]
     );
-    let refused = canvases::publish(&Draft::new(document), None, Author::Agent).await;
+    let refused = canvases::publish(&common::studio().await, &Draft::new(document), None, Author::Agent).await;
     assert!(refused.is_err());
 }
 

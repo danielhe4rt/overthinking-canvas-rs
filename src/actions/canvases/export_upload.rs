@@ -63,7 +63,8 @@ pub async fn upload_export(canvas: &Canvas, version: &CanvasVersion) -> Result<U
 
     let filename = format!("{}-v{}.html", canvas.slug, version.number);
     let size = html.len() as i64;
-    let hosted = waifuvault::host(html.into_bytes(), &filename, HTML_MIME).await?;
+    let team = canvas.owner_team().await?;
+    let hosted = waifuvault::host(html.into_bytes(), &filename, HTML_MIME, team.bucket()).await?;
 
     let export = create!(CanvasExport {
         canvas,

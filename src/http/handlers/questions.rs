@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::actions::canvases;
 use crate::http::props::{CanvasLink, QuestionThread, QuestionWithCanvas, sort_open_first};
-use crate::models::{Canvas, CanvasVersion, Question, Reply};
+use crate::models::{Canvas, CanvasVersion, Question, Reply, Team};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -21,8 +21,10 @@ pub struct NewQuestion {
 }
 
 /// Every question of every canvas, located against each canvas's latest version.
-pub async fn index() -> laravel::Result<Page> {
-    let mut questions = Question::query()
+pub async fn index(team: Team) -> laravel::Result<Page> {
+    let mut questions = team
+        .questions()
+        .await?
         .with((
             Question::canvas,
             Question::replies.query(|replies| replies.order_by(Reply::id)),

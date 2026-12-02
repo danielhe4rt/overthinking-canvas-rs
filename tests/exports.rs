@@ -2,7 +2,7 @@ mod common;
 
 use app::actions::canvases::{self, ExportUploadError};
 use app::models::{Canvas, CanvasExport};
-use common::{publish, standup, temporary_base_path};
+use common::{member, publish, standup, temporary_base_path};
 use laravel::http::Method;
 use laravel::http::client::{self, HttpFake};
 use laravel::testing::prelude::*;
@@ -10,7 +10,7 @@ use serde_json::Value;
 
 const VAULT: &str = "https://waifuvault.test/rest/test-bucket";
 const HOSTED_URL: &str = "https://waifuvault.moe/f/abc/2026-12-01-standup-v1.html";
-const VIEWER: &str = "/c/2026-12-01-standup?v=1";
+const VIEWER: &str = "/t/studio/c/2026-12-01-standup?v=1";
 
 fn vault() -> HttpFake {
     client::fake()
@@ -62,7 +62,7 @@ async fn standup_canvas() -> Canvas {
 /// Calls an MCP tool and returns the JSON in its text content, and whether it is an error.
 async fn call(app: &Application, tool: &str, arguments: Value) -> (Value, bool) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({
             "jsonrpc": "2.0",
             "id": 9,
@@ -164,7 +164,8 @@ async fn the_viewer_uploads_the_export_and_sees_the_link(app: Application) {
     standup_canvas().await;
 
     for _ in 0..2 {
-        app.post("/c/2026-12-01-standup/export-uploads")
+        app.post("/t/studio/c/2026-12-01-standup/export-uploads")
+            .acting_as(&member().await)
             .from(VIEWER)
             .form([("version", "1")])
             .await
@@ -180,6 +181,7 @@ async fn the_viewer_uploads_the_export_and_sees_the_link(app: Application) {
     .await;
 
     app.get(VIEWER)
+        .acting_as(&member().await)
         .await
         .assert_ok()
         .assert_inertia()
@@ -204,14 +206,16 @@ async fn the_newest_export_comes_first(app: Application) {
     publish(standup()).await;
 
     for version in ["1", "2"] {
-        app.post("/c/2026-12-01-standup/export-uploads")
+        app.post("/t/studio/c/2026-12-01-standup/export-uploads")
+            .acting_as(&member().await)
             .from(VIEWER)
             .form([("version", version)])
             .await
             .assert_redirect_to(VIEWER);
     }
 
-    app.get("/c/2026-12-01-standup")
+    app.get("/t/studio/c/2026-12-01-standup")
+        .acting_as(&member().await)
         .await
         .assert_inertia()
         .has_count("exports", 2)
@@ -223,8 +227,10 @@ async fn the_newest_export_comes_first(app: Application) {
 async fn the_upload_form_refuses_a_version_that_does_not_exist(app: Application) {
     let http = vault();
     standup_canvas().await;
+    let member = member().await;
     let post = || {
-        app.post("/c/2026-12-01-standup/export-uploads")
+        app.post("/t/studio/c/2026-12-01-standup/export-uploads")
+            .acting_as(&member)
             .from(VIEWER)
             .header("accept", "application/json")
     };
@@ -244,7 +250,8 @@ async fn the_upload_form_refuses_a_version_that_does_not_exist(app: Application)
 async fn an_unknown_canvas_is_a_404(app: Application) {
     let http = vault();
 
-    app.post("/c/does-not-exist/export-uploads")
+    app.post("/t/studio/c/does-not-exist/export-uploads")
+        .acting_as(&member().await)
         .form([("version", "1")])
         .await
         .assert_not_found();
@@ -257,7 +264,8 @@ async fn the_upload_form_explains_a_missing_build(app: Application) {
     let http = vault();
     standup_canvas().await;
 
-    app.post("/c/2026-12-01-standup/export-uploads")
+    app.post("/t/studio/c/2026-12-01-standup/export-uploads")
+        .acting_as(&member().await)
         .header("accept", "application/json")
         .form([("version", "1")])
         .await
@@ -273,7 +281,8 @@ async fn a_vault_failure_shows_on_the_form(app: Application) {
         .prevent_stray_requests();
     standup_canvas().await;
 
-    app.post("/c/2026-12-01-standup/export-uploads")
+    app.post("/t/studio/c/2026-12-01-standup/export-uploads")
+        .acting_as(&member().await)
         .header("accept", "application/json")
         .form([("version", "1")])
         .await
@@ -341,7 +350,7 @@ async fn the_agent_gets_an_error_for_an_unknown_destination(app: Application) {
     assert!(is_error);
     assert_eq!(
         result["error"],
-        "destination \"s3\" does not exist. Use local or waifuvault."
+        "destination \"s3\" does not exist here. Use local, link or waifuvault."
     );
     http.assert_nothing_sent();
 }

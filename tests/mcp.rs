@@ -11,7 +11,7 @@ const ACTION_ANCHOR: &str = "/frames/5/body/0/items/2";
 /// Calls a tool and returns the JSON in its text content, and whether it came back as an error.
 async fn call(app: &Application, tool: &str, arguments: Value) -> (Value, bool) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({
             "jsonrpc": "2.0",
             "id": 7,
@@ -47,7 +47,7 @@ fn transcript_draft(folder: &str) -> std::path::PathBuf {
 
 #[laravel::test]
 async fn the_handshake_names_the_server_and_its_tools(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .json(json!({
             "jsonrpc": "2.0",
             "id": 1,
@@ -69,7 +69,7 @@ async fn the_handshake_names_the_server_and_its_tools(app: Application) {
 
 #[laravel::test]
 async fn an_unknown_protocol_version_gets_the_newest_one(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .json(
             json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "1999-01-01" } }),
         )
@@ -81,7 +81,7 @@ async fn an_unknown_protocol_version_gets_the_newest_one(app: Application) {
 #[laravel::test]
 async fn a_notification_is_accepted_without_a_body(app: Application) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
         .await;
 
@@ -91,7 +91,7 @@ async fn a_notification_is_accepted_without_a_body(app: Application) {
 
 #[laravel::test]
 async fn ping_answers_an_empty_result(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "id": "a", "method": "ping" }))
         .await
         .assert_ok()
@@ -101,7 +101,7 @@ async fn ping_answers_an_empty_result(app: Application) {
 #[laravel::test]
 async fn the_ten_tools_are_listed_with_their_input_schemas(app: Application) {
     let response = app
-        .post("/api/mcp")
+        .post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }))
         .await;
     response.assert_ok();
@@ -129,7 +129,7 @@ async fn the_ten_tools_are_listed_with_their_input_schemas(app: Application) {
 
 #[laravel::test]
 async fn an_unknown_method_is_a_json_rpc_error(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "id": 3, "method": "resources/list" }))
         .await
         .assert_ok()
@@ -138,7 +138,7 @@ async fn an_unknown_method_is_a_json_rpc_error(app: Application) {
 
 #[laravel::test]
 async fn an_unknown_tool_is_a_json_rpc_error(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": { "name": "canvas_banana" } }))
         .await
         .assert_ok()
@@ -147,7 +147,7 @@ async fn an_unknown_tool_is_a_json_rpc_error(app: Application) {
 
 #[laravel::test]
 async fn a_body_that_is_not_json_is_a_parse_error(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .header("content-type", "application/json")
         .body(r#"{"jsonrpc":"#)
         .await
@@ -163,7 +163,7 @@ async fn get_and_delete_are_not_allowed(app: Application) {
 
 #[laravel::test]
 async fn a_foreign_origin_is_forbidden(app: Application) {
-    app.post("/api/mcp")
+    app.post(common::mcp_endpoint().await)
         .header("origin", "https://evil.example")
         .json(json!({ "jsonrpc": "2.0", "id": 5, "method": "ping" }))
         .await
@@ -173,7 +173,7 @@ async fn a_foreign_origin_is_forbidden(app: Application) {
 #[laravel::test]
 async fn the_servers_own_origin_is_allowed(app: Application) {
     for origin in ["http://127.0.0.1:8090", "http://localhost:8090"] {
-        app.post("/api/mcp")
+        app.post(common::mcp_endpoint().await)
             .header("origin", origin)
             .json(json!({ "jsonrpc": "2.0", "id": 6, "method": "ping" }))
             .await
@@ -195,7 +195,10 @@ async fn publishing_from_a_path_creates_the_first_version(app: Application) -> l
     assert!(!is_error, "{result}");
     assert_eq!(result["slug"], "2026-12-01-standup-transcript");
     assert_eq!(result["version"], 1);
-    assert_eq!(result["url"], "http://127.0.0.1:8090/c/2026-12-01-standup-transcript");
+    assert_eq!(
+        result["url"],
+        "http://127.0.0.1:8090/t/studio/c/2026-12-01-standup-transcript"
+    );
     assert_eq!(result["changes"]["added"][0], "abertura");
     app.assert_database_has(
         "canvas_versions",
@@ -296,7 +299,7 @@ async fn listing_filters_by_text_kind_and_project(app: Application) {
     let (found, _) = call(&app, "canvas_list", json!({ "query": "KICK" })).await;
     assert_eq!(found.as_array().unwrap().len(), 1);
     assert_eq!(found[0]["slug"], "2026-12-01-kickoff");
-    assert_eq!(found[0]["url"], "http://127.0.0.1:8090/c/2026-12-01-kickoff");
+    assert_eq!(found[0]["url"], "http://127.0.0.1:8090/t/studio/c/2026-12-01-kickoff");
 
     let (meetings, _) = call(&app, "canvas_list", json!({ "kind": "meeting", "project": "acme" })).await;
     assert_eq!(meetings.as_array().unwrap().len(), 1);
@@ -392,7 +395,10 @@ async fn answering_a_question_marks_it_answered(app: Application) -> laravel::Re
     assert_eq!(open[0]["latest_version"], 1);
     assert_eq!(
         open[0]["url"],
-        format!("http://127.0.0.1:8090/c/2026-12-01-standup?v=1&q={}", question.id)
+        format!(
+            "http://127.0.0.1:8090/t/studio/c/2026-12-01-standup?v=1&q={}",
+            question.id
+        )
     );
     assert!(open[0]["frame_title"].as_str().is_some_and(|title| !title.is_empty()));
 
@@ -427,7 +433,8 @@ async fn answering_a_question_marks_it_answered(app: Application) -> laravel::Re
 
 #[laravel::test]
 async fn an_answer_to_a_missing_question_or_with_an_empty_body_is_refused(app: Application) -> laravel::Result<()> {
-    let question = Question::factory().create().await?;
+    let canvas = publish(standup()).await.canvas;
+    let question = Question::factory().for_(Question::canvas, &canvas).create().await?;
 
     let (missing, is_error) = call(
         &app,

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::actions::canvases::DocumentError;
 use crate::actions::images::{self, UploadError};
-use crate::models::{Author, Canvas};
+use crate::models::{Author, Canvas, Team};
 use crate::support::canvas::Anchor;
 
 /// Room for a 20 MB image plus the other fields of the form.
@@ -32,7 +32,7 @@ pub struct NewImage {
 }
 
 /// Hosts the image on WaifuVault and pins it on an image board of a new version, written by me.
-pub async fn store(canvas: Canvas, Valid(input): Valid<NewImage>) -> laravel::Result<Redirect> {
+pub async fn store(team: Team, canvas: Canvas, Valid(input): Valid<NewImage>) -> laravel::Result<Redirect> {
     let caption = input.caption.trim();
     if caption.is_empty() {
         return Err(invalid("caption", "The caption is empty."));
@@ -47,7 +47,7 @@ pub async fn store(canvas: Canvas, Valid(input): Valid<NewImage>) -> laravel::Re
     let points_to = points_to(&input, &base_version.document, base_version.number)?;
 
     let bytes = input.file.bytes().await?;
-    let uploaded = images::upload(bytes, input.file.client_name(), Author::Me)
+    let uploaded = images::upload(&team, bytes, input.file.client_name(), Author::Me)
         .await
         .map_err(|error| match error {
             UploadError::Failed(error) => error,
@@ -62,7 +62,7 @@ pub async fn store(canvas: Canvas, Valid(input): Valid<NewImage>) -> laravel::Re
             DocumentError::Failed(error) => error,
         })?;
 
-    Ok(Redirect::to(format!("/c/{}", canvas.slug)).with("status", "image added"))
+    Ok(Redirect::to(format!("/t/{}/c/{}", team.slug, canvas.slug)).with("status", "image added"))
 }
 
 /// The `points_to` of the new image: a URL or an anchor that resolves on the version I was on,

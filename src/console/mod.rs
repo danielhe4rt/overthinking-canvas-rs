@@ -1,4 +1,5 @@
 mod inspire;
+mod teams;
 
 use laravel::schedule::{self, Schedule};
 

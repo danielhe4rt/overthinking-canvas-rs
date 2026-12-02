@@ -7,10 +7,12 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::process::Process;
 use laravel::task;
+use laravel::url;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::chromium::Chromium;
+use crate::http::handlers::canvas_views;
 use crate::models::{Canvas, CanvasVersion};
 use crate::support::canvas::frame_ids;
 
@@ -58,12 +60,12 @@ pub struct Screenshots {
 /// when `frames` is set) into `storage/app/checks/{slug}/v{n}/`. Checking the latest version also
 /// refreshes the canvas thumbnail.
 pub async fn check(canvas: &mut Canvas, version: &CanvasVersion, frames: bool) -> laravel::Result<CheckResult> {
-    let url = view_url(canvas, version);
-    let folder = absolute(
-        laravel::config()
-            .app
-            .storage_path(format!("app/checks/{}/v{}", canvas.slug, version.number)),
-    )?;
+    let url = view_url(canvas, version).await?;
+    let folder = absolute(laravel::config().app.storage_path(format!(
+        "app/checks/{}/v{}",
+        canvas.storage_key(),
+        version.number
+    )))?;
     reset_folder(&folder).await?;
 
     let mut shots = vec![
@@ -138,10 +140,11 @@ pub async fn check(canvas: &mut Canvas, version: &CanvasVersion, frames: bool) -
 /// Takes only the thumbnail of the latest version and stores it as the canvas thumbnail. The
 /// publish tool runs this in the background, so the list of canvases gets a picture without a
 /// full check.
-pub async fn refresh_thumbnail(slug: &str) -> laravel::Result<()> {
-    let Some(mut canvas) = Canvas::first_where(Canvas::slug.eq(slug)).await? else {
+pub async fn refresh_thumbnail(canvas_id: i64) -> laravel::Result<()> {
+    let Some(mut canvas) = Canvas::find(canvas_id).await? else {
         return Ok(());
     };
+    let slug = canvas.slug.clone();
     let Some(version) = canvas.find_version(None).await? else {
         return Ok(());
     };
@@ -149,12 +152,12 @@ pub async fn refresh_thumbnail(slug: &str) -> laravel::Result<()> {
     let file = absolute(
         laravel::config()
             .app
-            .storage_path(format!("app/checks/{slug}/thumb.png")),
+            .storage_path(format!("app/checks/{}/thumb.png", canvas.storage_key())),
     )?;
     if let Some(folder) = file.parent() {
         tokio::fs::create_dir_all(folder).await?;
     }
-    let target = with_hash(&view_url(&canvas, &version), Some("thumb"));
+    let target = with_hash(&view_url(&canvas, &version).await?, Some("thumb"));
     let capture = chromium(&target, THUMB, Output::Screenshot(&file)).await;
     if let Some(failure) = capture.failure {
         return Err(laravel::Error::msg(format!("thumbnail of {slug}: {failure}")));
@@ -447,13 +450,17 @@ async fn reset_folder(folder: &Path) -> laravel::Result<()> {
     Ok(())
 }
 
-fn view_url(canvas: &Canvas, version: &CanvasVersion) -> String {
-    format!(
-        "{}/c/{}/view?v={}&check=1",
-        laravel::config().app.url,
-        canvas.slug,
-        version.number
-    )
+/// A signed link to the version's `/view`, so the headless browser gets in without a session.
+async fn view_url(canvas: &Canvas, version: &CanvasVersion) -> laravel::Result<String> {
+    let team = canvas.owner_team().await?;
+    let parameters = vec![
+        ("team", team.slug),
+        ("canvas", canvas.slug.clone()),
+        ("v", version.number.to_string()),
+        ("check", "1".to_owned()),
+    ];
+
+    url::temporary_signed_route(canvas_views::show, 15.minutes(), parameters)
 }
 
 fn with_hash(url: &str, hash: Option<&str>) -> String {

@@ -1,8 +1,8 @@
 use laravel::db::Json;
-use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{CanvasExport, CanvasVersion, Question};
+use crate::models::{CanvasExport, CanvasVersion, Question, Team};
 use crate::support::canvas::PersonSummary;
 
 /// A canvas the agent published, found by its `{date}-{slug}` key. The summary columns mirror
@@ -10,6 +10,8 @@ use crate::support::canvas::PersonSummary;
 #[model(route_key = "slug")]
 pub struct Canvas {
     pub id: i64,
+    pub team_id: Option<i64>,
+    pub project_id: Option<i64>,
     pub slug: String,
     pub title: String,
     pub summary: String,
@@ -26,6 +28,8 @@ pub struct Canvas {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
+    #[belongs_to]
+    pub team: BelongsTo<Option<Team>>,
     #[has_many]
     pub versions: HasMany<CanvasVersion>,
     #[has_many]
@@ -44,7 +48,26 @@ impl Canvas {
 
     /// Where the thumbnail of this canvas lives, relative to the base path.
     pub fn thumbnail_path(&self) -> String {
-        format!("storage/app/thumbs/{}.png", self.slug)
+        format!("storage/app/thumbs/{}.png", self.storage_key())
+    }
+
+    /// The team that owns this canvas.
+    pub async fn owner_team(&self) -> laravel::Result<Team> {
+        let team = match self.team_id {
+            Some(id) => Team::find(id).await?,
+            None => None,
+        };
+
+        team.ok_or_else(|| laravel::Error::msg(format!("the canvas {} has no team", self.slug)))
+    }
+
+    /// The folder name that keeps this canvas apart from a canvas with the same slug in another
+    /// team: `thumbs/{team}/{slug}`, `checks/{team}/{slug}`.
+    pub fn storage_key(&self) -> String {
+        match self.team_id {
+            Some(team_id) => format!("{team_id}/{}", self.slug),
+            None => self.slug.clone(),
+        }
     }
 }
 

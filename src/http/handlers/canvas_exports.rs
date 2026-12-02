@@ -2,14 +2,27 @@ use laravel::prelude::*;
 use laravel::view::Html;
 
 use crate::actions::canvases::{self, ExportError};
-use crate::models::Canvas;
+use laravel::auth::Auth;
+
+use crate::http::access;
+use crate::models::{Canvas, Team, User};
 
 #[laravel::query]
 pub struct ExportParams {
     v: Option<i64>,
 }
 
-pub async fn show(canvas: Canvas, Query(params): Query<ExportParams>) -> laravel::Result<Response> {
+pub async fn show(
+    team: Team,
+    canvas: Canvas,
+    Query(params): Query<ExportParams>,
+    auth: Auth<User>,
+    request: Request,
+) -> laravel::Result<Response> {
+    if let Some(refusal) = access::refuse(&team, &auth, &request).await? {
+        return Ok(refusal);
+    }
+
     let version = canvas.find_version(params.v).await?.or_abort(404)?;
 
     match canvases::export(&canvas, &version).await {

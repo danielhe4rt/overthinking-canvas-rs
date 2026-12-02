@@ -13,6 +13,6 @@ pub use ask::ask;
 pub use check::{CheckResult, Screenshots, check, refresh_thumbnail};
 pub use export::{ExportError, export};
 pub use export_upload::{ExportUploadError, UploadedExport, upload_export};
-pub use publish::{Published, publish};
+pub use publish::{Published, project_named, publish};
 pub use questions::{reopen, reply, resolve};
 pub use validate::{DocumentError, Draft, Validation, validate};

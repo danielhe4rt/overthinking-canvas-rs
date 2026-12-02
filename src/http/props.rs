@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{Author, Canvas, CanvasExport, CanvasVersion, Question, QuestionStatus, Reply};
+use crate::models::{Author, Canvas, CanvasExport, CanvasVersion, Project, Question, QuestionStatus, Reply, Team};
 use crate::support::canvas::{FrameChanges, PersonSummary};
 
 /// A canvas card on the list, and the header of the viewer.
@@ -30,11 +30,13 @@ pub struct CanvasSummary {
 }
 
 impl CanvasSummary {
-    pub fn new(canvas: &Canvas, open_questions: i64) -> Self {
-        let thumb_url = canvas
-            .thumb_path
-            .as_ref()
-            .map(|_| format!("/c/{}/thumb.png?v={}", canvas.slug, canvas.current_version));
+    pub fn new(canvas: &Canvas, team: &Team, project: Option<&Project>, open_questions: i64) -> Self {
+        let thumb_url = canvas.thumb_path.as_ref().map(|_| {
+            format!(
+                "/t/{}/c/{}/thumb.png?v={}",
+                team.slug, canvas.slug, canvas.current_version
+            )
+        });
 
         Self {
             slug: canvas.slug.clone(),
@@ -42,7 +44,9 @@ impl CanvasSummary {
             summary: canvas.summary.clone(),
             date: canvas.date.clone(),
             kind: canvas.kind.clone(),
-            project: canvas.project.clone(),
+            project: project
+                .map(|project| project.name.clone())
+                .or_else(|| canvas.project.clone()),
             tags: canvas.tags.0.clone(),
             people: canvas.people.0.clone(),
             frame_count: canvas.frame_count,
@@ -55,20 +59,26 @@ impl CanvasSummary {
         }
     }
 
-    /// Every canvas, by date and then by last update, newest first, with its open questions
-    /// counted.
-    pub async fn all() -> laravel::Result<Vec<Self>> {
-        let canvases = Canvas::query()
+    /// Every canvas of `team`, by date and then by last update, newest first, with its open
+    /// questions counted.
+    pub async fn of_team(team: &Team) -> laravel::Result<Vec<Self>> {
+        let canvases = team
+            .canvases()
             .order_by(Canvas::date.desc())
             .order_by(Canvas::updated_at.desc())
             .order_by(Canvas::id.desc())
             .get()
             .await?;
-        let open_by_canvas = open_questions_by_canvas().await?;
+        let open_by_canvas = open_questions_by_canvas(&canvases).await?;
+        let projects = team.projects().get().await?;
+        let project_of = |canvas: &Canvas| projects.iter().find(|project| Some(project.id) == canvas.project_id);
 
         Ok(canvases
             .iter()
-            .map(|canvas| Self::new(canvas, open_by_canvas.get(&canvas.id).copied().unwrap_or(0)))
+            .map(|canvas| {
+                let open = open_by_canvas.get(&canvas.id).copied().unwrap_or(0);
+                Self::new(canvas, team, project_of(canvas), open)
+            })
             .collect())
     }
 }
@@ -197,9 +207,11 @@ pub fn sort_open_first(questions: &mut [Question]) {
     });
 }
 
-async fn open_questions_by_canvas() -> laravel::Result<HashMap<i64, i64>> {
+async fn open_questions_by_canvas(canvases: &[Canvas]) -> laravel::Result<HashMap<i64, i64>> {
+    let ids: Vec<i64> = canvases.iter().map(|canvas| canvas.id).collect();
     let canvas_ids = Question::query()
         .filter(Question::status.eq(QuestionStatus::Open))
+        .filter(Question::canvas_id.is_in(ids))
         .pluck(Question::canvas_id)
         .await?;
 

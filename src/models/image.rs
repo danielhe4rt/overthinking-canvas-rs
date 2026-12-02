@@ -8,6 +8,7 @@ use crate::models::Author;
 #[model]
 pub struct Image {
     pub id: i64,
+    pub team_id: Option<i64>,
     pub sha256: String,
     pub url: String,
     pub token: Option<String>,

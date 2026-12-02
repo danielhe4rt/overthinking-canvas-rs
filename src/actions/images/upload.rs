@@ -2,7 +2,7 @@ use imagesize::ImageType;
 use laravel::model::create;
 use sha2::{Digest, Sha256};
 
-use crate::models::{Author, Image};
+use crate::models::{Author, Image, Team};
 use crate::support::waifuvault::{self, VaultError};
 
 /// The largest image the canvas takes, in bytes.
@@ -45,21 +45,23 @@ impl From<laravel::Error> for UploadError {
 
 /// Hosts an image on WaifuVault and stores it. The type comes from the bytes, never from the
 /// name. An image whose SHA-256 is already stored comes back as it is, without a new upload.
-pub async fn upload(bytes: Vec<u8>, filename: &str, author: Author) -> Result<Uploaded, UploadError> {
+pub async fn upload(team: &Team, bytes: Vec<u8>, filename: &str, author: Author) -> Result<Uploaded, UploadError> {
     let format = Format::sniff(&bytes)?;
     let dimensions = imagesize::blob_size(&bytes)
         .map_err(|_| UploadError::Refused("could not read the width and height of the image".to_owned()))?;
     let sha256 = hex::encode(Sha256::digest(&bytes));
 
-    if let Some(image) = Image::first_where(Image::sha256.eq(&sha256)).await? {
+    let same_image = Image::team_id.eq(team.id) & Image::sha256.eq(&sha256);
+    if let Some(image) = Image::first_where(same_image).await? {
         return Ok(Uploaded { image, reused: true });
     }
 
     let filename = clean_filename(filename, format);
     let size = bytes.len() as i64;
-    let hosted = waifuvault::host(bytes, &filename, format.mime).await?;
+    let hosted = waifuvault::host(bytes, &filename, format.mime, team.bucket()).await?;
 
     let image = create!(Image {
+        team_id: team.id,
         sha256,
         url: hosted.url,
         token: hosted.token,

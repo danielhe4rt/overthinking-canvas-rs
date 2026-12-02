@@ -2,7 +2,8 @@ use laravel::db::{self, Json};
 use laravel::model::{create, update};
 
 use super::validate::{DocumentError, Draft, validate};
-use crate::models::{Author, Canvas, CanvasVersion};
+use crate::actions::teams::slugify;
+use crate::models::{Author, Canvas, CanvasVersion, Project, Team};
 use crate::support::canvas::{FrameChanges, Summary};
 
 /// A stored version and the canvas it belongs to, with the warnings the agent should still fix.
@@ -13,10 +14,16 @@ pub struct Published {
     pub warnings: Vec<String>,
 }
 
-/// Validates the draft and stores it as the next version of the canvas `{meta.date}-{meta.slug}`,
-/// creating the canvas on its first publish and refreshing its summary columns on every one. The
-/// whole write is one transaction, and an invalid draft writes nothing.
-pub async fn publish(draft: &Draft, note: Option<String>, author: Author) -> Result<Published, DocumentError> {
+/// Validates the draft and stores it as the next version of the team's canvas
+/// `{meta.date}-{meta.slug}`, creating the canvas on its first publish and refreshing its summary
+/// columns on every one. `meta.project` files the canvas under the team's project of that name,
+/// created on first use. The whole write is one transaction, and an invalid draft writes nothing.
+pub async fn publish(
+    team: &Team,
+    draft: &Draft,
+    note: Option<String>,
+    author: Author,
+) -> Result<Published, DocumentError> {
     let validation = validate(draft).await;
     if !validation.is_valid() {
         return Err(DocumentError::Invalid(validation.errors));
@@ -33,7 +40,11 @@ pub async fn publish(draft: &Draft, note: Option<String>, author: Author) -> Res
     let note = note.filter(|note| !note.trim().is_empty());
 
     let (canvas, version) = db::transaction(async |_| {
-        let existing = Canvas::first_where(Canvas::slug.eq(&summary.slug)).await?;
+        let existing = team.canvases().filter(Canvas::slug.eq(&summary.slug)).first().await?;
+        let project = match summary.project.as_deref() {
+            Some(name) => project_named(team, name).await?,
+            None => None,
+        };
         let previous = match &existing {
             Some(canvas) => canvas.find_version(None).await?,
             None => None,
@@ -41,7 +52,7 @@ pub async fn publish(draft: &Draft, note: Option<String>, author: Author) -> Res
         let number = existing.as_ref().map_or(1, |canvas| canvas.current_version + 1);
         let changes = FrameChanges::between(previous.as_ref().map(|version| &version.document), document);
 
-        let canvas = save_canvas(existing, &summary, number, transcript.is_some()).await?;
+        let canvas = save_canvas(team, existing, project.as_ref(), &summary, number, transcript.is_some()).await?;
         let version = create!(CanvasVersion {
             canvas: &canvas,
             number,
@@ -65,8 +76,31 @@ pub async fn publish(draft: &Draft, note: Option<String>, author: Author) -> Res
     })
 }
 
+/// The team's project for `name`, matched by slug, created when the team has none yet.
+pub async fn project_named(team: &Team, name: &str) -> laravel::Result<Option<Project>> {
+    let slug = slugify(name);
+    if slug.is_empty() {
+        return Ok(None);
+    }
+
+    if let Some(project) = team.projects().filter(Project::slug.eq(&slug)).first().await? {
+        return Ok(Some(project));
+    }
+
+    let project = create!(Project {
+        team_id: team.id,
+        name: name.trim(),
+        slug,
+    })
+    .await?;
+
+    Ok(Some(project))
+}
+
 async fn save_canvas(
+    team: &Team,
     existing: Option<Canvas>,
+    project: Option<&Project>,
     summary: &Summary,
     current_version: i64,
     has_transcript: bool,
@@ -76,6 +110,8 @@ async fn save_canvas(
 
     let Some(mut canvas) = existing else {
         return create!(Canvas {
+            team_id: team.id,
+            project_id: project.map(|project| project.id),
             slug: &summary.slug,
             title: &summary.title,
             summary: &summary.summary,
@@ -93,6 +129,7 @@ async fn save_canvas(
     };
 
     update!(canvas {
+        project_id: project.map(|project| project.id),
         title: &summary.title,
         summary: &summary.summary,
         date: &summary.date,

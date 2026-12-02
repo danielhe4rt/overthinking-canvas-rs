@@ -41,9 +41,14 @@ async fn publishing_the_same_date_and_slug_adds_a_version(app: Application) -> l
     document["frames"][4]["body"][0]["items"][0]["title"] = json!("Nobody took step 2");
     document["meta"]["title"] = json!("Stand-up 01/12, revised");
 
-    let second = canvases::publish(&Draft::new(document), Some("risks reviewed".to_owned()), Author::Me)
-        .await
-        .expect("the second version publishes");
+    let second = canvases::publish(
+        &common::studio().await,
+        &Draft::new(document),
+        Some("risks reviewed".to_owned()),
+        Author::Me,
+    )
+    .await
+    .expect("the second version publishes");
 
     assert_eq!(second.canvas.id, first.canvas.id);
     assert_eq!(second.canvas.current_version, 2);
@@ -65,7 +70,7 @@ async fn an_invalid_document_writes_nothing(app: Application) {
     let mut document = standup();
     document["frames"][0]["body"][0] = json!({ "type": "banana" });
 
-    let result = canvases::publish(&Draft::new(document), None, Author::Agent).await;
+    let result = canvases::publish(&common::studio().await, &Draft::new(document), None, Author::Agent).await;
 
     let Err(DocumentError::Invalid(errors)) = result else {
         panic!("expected the document to be refused");
@@ -80,7 +85,7 @@ async fn broken_references_are_refused(app: Application) {
     let mut document = standup();
     document["links"][0]["to"] = json!("does-not-exist");
 
-    let result = canvases::publish(&Draft::new(document), None, Author::Agent).await;
+    let result = canvases::publish(&common::studio().await, &Draft::new(document), None, Author::Agent).await;
 
     let Err(DocumentError::Invalid(errors)) = result else {
         panic!("expected the document to be refused");
@@ -95,7 +100,7 @@ async fn a_document_from_a_path_stores_its_redacted_transcript(_app: Application
         .await
         .expect("the fixture reads");
 
-    let published = canvases::publish(&draft, None, Author::Agent)
+    let published = canvases::publish(&common::studio().await, &draft, None, Author::Agent)
         .await
         .expect("the document publishes");
 

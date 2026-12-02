@@ -1265,6 +1265,69 @@
           "refs": "AG-221"
         }
       ]
+    },
+    {
+      "id": "go-live",
+      "title": "Two clinic networks are not ready: one waits for the bank, one has no owner",
+      "nav": "Go-live gates",
+      "band": "orange",
+      "width": 1300,
+      "body": [
+        {
+          "type": "gates",
+          "steps": [
+            {
+              "label": "Contract signed"
+            },
+            {
+              "label": "Pix key",
+              "text": "registered at the bank"
+            },
+            {
+              "label": "Staff trained",
+              "text": "Monday, 07/12"
+            },
+            {
+              "label": "Flag on"
+            }
+          ],
+          "rows": [
+            {
+              "title": "North network",
+              "states": [
+                "pass",
+                "pass",
+                "pass",
+                "pass"
+              ],
+              "owner": "carla"
+            },
+            {
+              "title": "Coast network",
+              "states": [
+                "pass",
+                "wait",
+                "pass",
+                "skip"
+              ],
+              "note": "Bank certification ends Friday.",
+              "owner": "bruno",
+              "refs": "AG-221"
+            },
+            {
+              "title": "Valley network",
+              "states": [
+                "pass",
+                "unknown",
+                "fail",
+                "skip"
+              ],
+              "note": "Nobody took the training.",
+              "owner": "none"
+            }
+          ]
+        }
+      ]
     }
   ],
   "links": [
@@ -1322,7 +1385,8 @@
       ],
       [
         "charts",
-        "evidence"
+        "evidence",
+        "go-live"
       ],
       [
         "decisions",
@@ -1354,6 +1418,7 @@
     "message",
     "decisions",
     "payment-flow",
-    "data-model"
+    "data-model",
+    "go-live"
   ]
 }

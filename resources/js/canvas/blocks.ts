@@ -20,6 +20,8 @@ import type {
     FlowNode,
     Frame,
     FunnelBlock,
+    GateState,
+    GatesBlock,
     HeroBlock,
     HtmlBlock,
     ImageboardBlock,
@@ -771,6 +773,47 @@ const entities: Renderer<EntitiesBlock> = (b, ctx, p) => {
     return `<figure class="dg flow ents"${root(p, 'entities')}>${svgHtml}${b.caption ? `<figcaption>${md(b.caption)}</figcaption>` : ''}${refsDiv(b.refs, ctx)}</figure>`;
 };
 
+const GATE_MARK: Record<GateState, string> = { pass: '✓', fail: '✕', wait: '…', unknown: '?', skip: '–' };
+const GATE_HOLDS: GateState[] = ['fail', 'wait', 'unknown'];
+const GATE_VERDICT: Record<string, { word: string; tone: string }> = {
+    fail: { word: 'blocked at', tone: 'bad' },
+    wait: { word: 'waiting at', tone: 'warn' },
+    unknown: { word: 'unknown at', tone: 'mute' },
+};
+
+const gates: Renderer<GatesBlock> = (b, ctx, p) => {
+    const head = b.steps
+        .map(
+            (step, i) =>
+                `<th${at(`${p}/steps/${i}`)}><b>${pad2(i + 1)}</b><span>${esc(step.label)}</span>${step.text ? `<small>${md(step.text)}</small>` : ''}</th>`,
+        )
+        .join('');
+    const rows = b.rows
+        .map((row, n) => {
+            if (row.states.length !== b.steps.length) {
+                ctx.warn(
+                    `gates in "${ctx.frame.id}": row ${n} has ${row.states.length} states for ${b.steps.length} steps`,
+                );
+            }
+            const held = row.states.findIndex((state) => GATE_HOLDS.includes(state));
+            const firstFail = row.states.indexOf('fail');
+            const stop = firstFail >= 0 ? firstFail : held;
+            const cells = b.steps
+                .map((_, i) => {
+                    const state = row.states[i] ?? 'unknown';
+                    return `<td class="gs ${state}${i === stop ? ' stop' : ''}"><i title="${state}">${GATE_MARK[state]}</i></td>`;
+                })
+                .join('');
+            const verdict =
+                stop < 0
+                    ? '<span class="st ok">passes</span>'
+                    : `<span class="st ${GATE_VERDICT[row.states[stop]].tone}">${GATE_VERDICT[row.states[stop]].word} ${pad2(stop + 1)}</span>`;
+            return `<tr${at(`${p}/rows/${n}`)}${own(row.owner, ctx)}><th class="gt">${md(row.title)}${row.note ? `<small>${md(row.note)}</small>` : ''}${refsInline(row.refs, ctx)}</th>${cells}<td class="gv">${verdict}</td></tr>`;
+        })
+        .join('');
+    return `<div class="gates tbl-wrap"${root(p, 'gates')}><table class="gtab"><thead><tr><th></th>${head}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+};
+
 const svg: Renderer<SvgBlock> = (b, ctx, p) => {
     if (/<script|<foreignObject|\son\w+=/i.test(b.svg))
         ctx.warn('svg with script, foreignObject, or on* handler: remove it');
@@ -1077,6 +1120,7 @@ export const BLOCKS: Renderers = {
     decisions,
     flow,
     entities,
+    gates,
     svg,
     html,
     hero,

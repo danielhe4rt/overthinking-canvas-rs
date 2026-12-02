@@ -94,6 +94,7 @@ pub fn broken_references(document: &Value) -> Vec<String> {
     errors.extend(decision_references(document));
     errors.extend(flow_references(document));
     errors.extend(entity_references(document));
+    errors.extend(gate_rows(document));
 
     errors
 }
@@ -201,6 +202,25 @@ fn entity_references(document: &Value) -> Vec<String> {
                         "{path}.relations[{index}].{column_key}: column \"{table}.{column}\" does not exist"
                     ));
                 }
+            }
+        }
+    }
+
+    errors
+}
+
+/// Gate rows that don't give exactly one state per step.
+fn gate_rows(document: &Value) -> Vec<String> {
+    let mut errors = Vec::new();
+    for (pointer, block) in blocks_of(document, "gates") {
+        let path = shown_path(&pointer);
+        let steps = items_of(block, "steps").len();
+        for (index, row) in items_of(block, "rows").iter().enumerate() {
+            let states = items_of(row, "states").len();
+            if states != steps {
+                errors.push(format!(
+                    "{path}.rows[{index}].states: {states} states for {steps} steps; give one per step"
+                ));
             }
         }
     }

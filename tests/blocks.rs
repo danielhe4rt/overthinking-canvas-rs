@@ -5,7 +5,7 @@ use common::standup;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const NEW_BLOCKS: [&str; 4] = ["legend", "decisions", "flow", "entities"];
+const NEW_BLOCKS: [&str; 5] = ["legend", "decisions", "flow", "entities", "gates"];
 
 fn with_block(block: Value) -> Value {
     let mut document = standup();
@@ -201,5 +201,24 @@ async fn a_relation_names_tables_and_columns_that_exist() {
             "$.frames[4].body[0].relations[0].from_column: column \"bookings.clinic_ref\" does not exist",
             "$.frames[4].body[0].relations[1].from: table \"refunds\" does not exist",
         ]
+    );
+}
+
+#[laravel::test]
+async fn a_gate_row_gives_one_state_per_step() {
+    let document = with_block(json!({
+        "type": "gates",
+        "steps": [{ "label": "Flag" }, { "label": "Switch" }, { "label": "Connection" }],
+        "rows": [
+            { "title": "Safety violations", "states": ["pass", "pass", "pass"] },
+            { "title": "Inspections", "states": ["pass", "fail"] },
+        ],
+    }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(
+        validation.errors,
+        ["$.frames[4].body[0].rows[1].states: 2 states for 3 steps; give one per step"]
     );
 }

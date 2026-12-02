@@ -527,6 +527,9 @@
         },
         {
           "$ref": "#/$defs/block.entities"
+        },
+        {
+          "$ref": "#/$defs/block.gates"
         }
       ]
     },
@@ -2945,6 +2948,135 @@
               "to_column": "id",
               "kind": "N:1",
               "status": "proposed"
+            }
+          ]
+        }
+      ]
+    },
+    "block.gates": {
+      "x-kind": "component",
+      "x-use": "Chain of conditions that must all pass, checked per subject: which gate blocks each section, feature, or environment. steps are the gates in order; each row gives one state per step (pass, fail, wait, unknown, skip), and the engine marks the first gate that holds the row and writes the verdict.",
+      "type": "object",
+      "required": [
+        "type",
+        "steps",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "gates"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "states"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "states": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 10,
+                "items": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "wait",
+                    "unknown",
+                    "skip"
+                  ]
+                },
+                "description": "One state per step, in the order of steps."
+              },
+              "note": {
+                "$ref": "#/$defs/md"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "gates",
+          "steps": [
+            {
+              "label": "Feature flag",
+              "text": "company setting"
+            },
+            {
+              "label": "Project switch"
+            },
+            {
+              "label": "Connection"
+            },
+            {
+              "label": "Day open"
+            }
+          ],
+          "rows": [
+            {
+              "title": "Safety violations",
+              "states": [
+                "pass",
+                "pass",
+                "pass",
+                "pass"
+              ]
+            },
+            {
+              "title": "Inspections",
+              "states": [
+                "pass",
+                "fail",
+                "unknown",
+                "pass"
+              ],
+              "note": "Hidden when the inspections tool is on.",
+              "refs": "ACM-1267"
+            },
+            {
+              "title": "Deliveries",
+              "states": [
+                "pass",
+                "pass",
+                "wait",
+                "skip"
+              ]
             }
           ]
         }

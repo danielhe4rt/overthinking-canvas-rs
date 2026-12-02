@@ -442,7 +442,20 @@ export interface EntitiesBlock extends WithRefs {
     caption?: Md;
 }
 
+export type GateState = 'pass' | 'fail' | 'wait' | 'unknown' | 'skip';
+export interface GateRow extends Owned, WithRefs {
+    title: Md;
+    states: GateState[];
+    note?: Md;
+}
+export interface GatesBlock {
+    type: 'gates';
+    steps: { label: string; text?: Md }[];
+    rows: GateRow[];
+}
+
 export type Block =
+    | GatesBlock
     | EntitiesBlock
     | FlowBlock
     | DecisionsBlock

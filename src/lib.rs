@@ -5,6 +5,7 @@ mod console;
 pub mod events;
 pub mod http;
 pub mod listeners;
+pub mod mail;
 pub mod mcp;
 pub mod models;
 pub mod routes;

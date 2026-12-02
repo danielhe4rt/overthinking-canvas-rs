@@ -2,19 +2,33 @@ use laravel::http::middleware::LimitBody;
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
-use crate::mcp::{self, Exchange};
+use crate::mcp::{self, Caller, Exchange};
 
 /// The largest message the agent may send, such as a canvas document with inline SVGs.
 pub const BODY_LIMIT: LimitBody = LimitBody::megabytes(16);
 
-pub async fn store(request: Request) -> Response {
+/// Answers one message for the team behind the bearer token. Without a valid token, a `401` that
+/// tells the client to authenticate, unless the server runs in local mode.
+pub async fn store(request: Request) -> laravel::Result<Response> {
+    let Some(caller) = Caller::resolve(request.bearer_token()).await? else {
+        return Ok(unauthorized());
+    };
     let body = request.content().map(|bytes| bytes.as_ref()).unwrap_or_default();
 
-    match mcp::exchange(body).await {
+    Ok(match mcp::exchange(body, &caller).await {
         Exchange::Accepted => StatusCode::ACCEPTED.into_response(),
         Exchange::Reply(response) => Json(response).into_response(),
         Exchange::Malformed(response) => (StatusCode::BAD_REQUEST, Json(response)).into_response(),
-    }
+    })
+}
+
+fn unauthorized() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        [("www-authenticate", "Bearer realm=\"overthinking-canvas\"")],
+        "Send a team token as Authorization: Bearer <token>. Create one in the team settings, under Agent.",
+    )
+        .into_response()
 }
 
 /// The transport only takes POST: no SSE stream to open and no session to close.

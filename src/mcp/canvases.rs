@@ -1,17 +1,22 @@
 use std::path::{Path, PathBuf};
 
 use laravel::foundation;
+use laravel::prelude::*;
 use laravel::task;
+use laravel::url;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::tools::{Arguments, ToolFailure, ToolResult, to_value};
+use super::Caller;
+use super::tools::{ATTACHED_IMAGES, Arguments, ToolFailure, ToolResult, to_value};
 use crate::actions::canvases::{self, DocumentError, Draft, ExportError, ExportUploadError};
+use crate::http::handlers::{canvas_exports, canvases as canvas_pages};
 use crate::http::props::{CanvasSummary, VersionSummary};
-use crate::models::{Author, Canvas, CanvasVersion};
+use crate::models::{Author, Canvas, CanvasVersion, Team};
 use crate::support::canvas::slug;
 
 const TRANSCRIPT_FILE: &str = "sources/transcript.json";
+const MAX_ATTACHED_FRAMES: usize = 12;
 
 #[derive(Serialize)]
 struct ListedCanvas {
@@ -20,12 +25,12 @@ struct ListedCanvas {
     url: String,
 }
 
-pub async fn validate(arguments: &Arguments) -> ToolResult {
-    let draft = draft(arguments).await?;
+pub async fn validate(arguments: &Arguments, caller: &Caller) -> ToolResult {
+    let draft = draft(arguments, caller).await?;
     let validation = canvases::validate(&draft).await;
 
     let mut warnings = validation.warnings.clone();
-    warnings.extend(existing_canvas_warning(&draft.document).await?);
+    warnings.extend(existing_canvas_warning(&caller.team, &draft.document).await?);
 
     Ok(json!({
         "ok": validation.is_valid(),
@@ -35,19 +40,19 @@ pub async fn validate(arguments: &Arguments) -> ToolResult {
     }))
 }
 
-pub async fn publish(arguments: &Arguments) -> ToolResult {
-    let draft = draft(arguments).await?;
+pub async fn publish(arguments: &Arguments, caller: &Caller) -> ToolResult {
+    let draft = draft(arguments, caller).await?;
     let note = arguments.string("note")?;
-    let existing = existing_canvas_warning(&draft.document).await?;
+    let existing = existing_canvas_warning(&caller.team, &draft.document).await?;
 
-    let published = match canvases::publish(&draft, note, Author::Agent).await {
+    let published = match canvases::publish(&caller.team, &draft, note, Author::Agent).await {
         Ok(published) => published,
         Err(DocumentError::Invalid(errors)) => {
             return Err(ToolFailure::Refused(json!({ "ok": false, "errors": errors })));
         }
         Err(DocumentError::Failed(error)) => return Err(error.into()),
     };
-    refresh_thumbnail_later(&published.canvas.slug);
+    refresh_thumbnail_later(published.canvas.id);
 
     let mut warnings: Vec<String> = existing.into_iter().collect();
     warnings.extend(published.warnings);
@@ -55,25 +60,25 @@ pub async fn publish(arguments: &Arguments) -> ToolResult {
     Ok(json!({
         "slug": published.canvas.slug,
         "version": published.version.number,
-        "url": canvas_url(&published.canvas.slug),
+        "url": canvas_url(&caller.team, &published.canvas.slug),
         "warnings": warnings,
         "changes": published.version.changes,
     }))
 }
 
-pub async fn list(arguments: &Arguments) -> ToolResult {
+pub async fn list(arguments: &Arguments, caller: &Caller) -> ToolResult {
     let query = arguments.string("query")?.map(|query| query.to_lowercase());
     let kind = arguments.string("kind")?;
     let project = arguments.string("project")?;
 
-    let canvases: Vec<ListedCanvas> = CanvasSummary::all()
+    let canvases: Vec<ListedCanvas> = CanvasSummary::of_team(&caller.team)
         .await?
         .into_iter()
         .filter(|canvas| kind.is_none() || canvas.kind == kind)
         .filter(|canvas| project.is_none() || canvas.project == project)
         .filter(|canvas| query.as_deref().is_none_or(|query| mentions(canvas, query)))
         .map(|summary| ListedCanvas {
-            url: canvas_url(&summary.slug),
+            url: canvas_url(&caller.team, &summary.slug),
             summary,
         })
         .collect();
@@ -81,8 +86,8 @@ pub async fn list(arguments: &Arguments) -> ToolResult {
     to_value(canvases)
 }
 
-pub async fn get(arguments: &Arguments) -> ToolResult {
-    let canvas = find_canvas(arguments).await?;
+pub async fn get(arguments: &Arguments, caller: &Caller) -> ToolResult {
+    let canvas = find_canvas(arguments, caller).await?;
     let version = find_version(&canvas, arguments).await?;
     let versions: Vec<VersionSummary> = canvas
         .versions()
@@ -97,45 +102,90 @@ pub async fn get(arguments: &Arguments) -> ToolResult {
         "slug": canvas.slug,
         "version": version.number,
         "latest_version": canvas.current_version,
-        "url": format!("{}?v={}", canvas_url(&canvas.slug), version.number),
+        "url": format!("{}?v={}", canvas_url(&caller.team, &canvas.slug), version.number),
         "versions": versions,
     });
 
-    match arguments.string("write_to")? {
+    match local_only(arguments.string("write_to")?, "write_to", caller)? {
         Some(destination) => {
             result["written"] = write_draft(&version, &absolute_path("write_to", &destination)?).await?
         }
-        None => result["document"] = version.document.clone(),
+        None => {
+            result["document"] = version.document.clone();
+            if !caller.local_files {
+                result["transcript"] = version.transcript.clone().unwrap_or(Value::Null);
+            }
+        }
     }
 
     Ok(result)
 }
 
-pub async fn check(arguments: &Arguments) -> ToolResult {
-    let mut canvas = find_canvas(arguments).await?;
+pub async fn check(arguments: &Arguments, caller: &Caller) -> ToolResult {
+    let mut canvas = find_canvas(arguments, caller).await?;
     let version = find_version(&canvas, arguments).await?;
     let frames = arguments.boolean("frames")?.unwrap_or(false);
+    let result = canvases::check(&mut canvas, &version, frames).await?;
 
-    to_value(canvases::check(&mut canvas, &version, frames).await?)
+    if caller.local_files {
+        return to_value(result);
+    }
+
+    let shots = &result.screenshots;
+    let mut attached = vec![shots.overview.clone(), shots.mobile.clone()];
+    attached.extend(shots.frames.values().take(MAX_ATTACHED_FRAMES).cloned());
+    let images: Vec<String> = ["overview".to_owned(), "mobile".to_owned()]
+        .into_iter()
+        .chain(
+            shots
+                .frames
+                .keys()
+                .take(MAX_ATTACHED_FRAMES)
+                .map(|id| format!("frame {id}")),
+        )
+        .collect();
+
+    Ok(json!({
+        "ok": result.ok,
+        "problems": result.problems,
+        "warnings": result.warnings,
+        "report": result.report,
+        "images": images,
+        ATTACHED_IMAGES: attached,
+    }))
 }
 
-pub async fn export(arguments: &Arguments) -> ToolResult {
-    let to_vault = match arguments.string("destination")?.as_deref() {
-        None | Some("local") => false,
-        Some("waifuvault") => true,
-        Some(other) => {
-            return Err(ToolFailure::refuse(format!(
-                "destination \"{other}\" does not exist. Use local or waifuvault."
-            )));
-        }
-    };
-    let canvas = find_canvas(arguments).await?;
+pub async fn export(arguments: &Arguments, caller: &Caller) -> ToolResult {
+    let default = if caller.local_files { "local" } else { "link" };
+    let destination = arguments.string("destination")?.unwrap_or_else(|| default.to_owned());
+    let canvas = find_canvas(arguments, caller).await?;
     let version = find_version(&canvas, arguments).await?;
 
-    match to_vault {
-        true => export_to_vault(&canvas, &version).await,
-        false => export_to_disk(&canvas, &version, arguments).await,
+    match destination.as_str() {
+        "local" if caller.local_files => export_to_disk(&canvas, &version, arguments).await,
+        "link" => export_link(&caller.team, &canvas, &version),
+        "waifuvault" => export_to_vault(&canvas, &version).await,
+        other => Err(ToolFailure::refuse(format!(
+            "destination \"{other}\" does not exist here. Use {}.",
+            if caller.local_files {
+                "local, link or waifuvault"
+            } else {
+                "link or waifuvault"
+            }
+        ))),
     }
+}
+
+/// A signed link to the version's HTML that works for one hour, without a session.
+fn export_link(team: &Team, canvas: &Canvas, version: &CanvasVersion) -> ToolResult {
+    let parameters = vec![
+        ("team", team.slug.clone()),
+        ("canvas", canvas.slug.clone()),
+        ("v", version.number.to_string()),
+    ];
+    let link = url::temporary_signed_route(canvas_exports::show, 1.hours(), parameters)?;
+
+    Ok(json!({ "url": link, "expires_in": "1 hour" }))
 }
 
 async fn export_to_disk(canvas: &Canvas, version: &CanvasVersion, arguments: &Arguments) -> ToolResult {
@@ -174,16 +224,31 @@ async fn export_to_vault(canvas: &Canvas, version: &CanvasVersion) -> ToolResult
     }))
 }
 
-pub async fn find_canvas(arguments: &Arguments) -> Result<Canvas, ToolFailure> {
+pub async fn find_canvas(arguments: &Arguments, caller: &Caller) -> Result<Canvas, ToolFailure> {
     let slug = arguments.required_string("slug")?;
 
-    Canvas::first_where(Canvas::slug.eq(&slug))
+    caller
+        .team
+        .canvases()
+        .filter(Canvas::slug.eq(&slug))
+        .first()
         .await?
         .ok_or_else(|| ToolFailure::refuse(format!("the canvas \"{slug}\" does not exist. See canvas_list.")))
 }
 
-pub fn canvas_url(slug: &str) -> String {
-    format!("{}/c/{slug}", laravel::config().app.url)
+pub fn canvas_url(team: &Team, slug: &str) -> String {
+    route!(canvas_pages::show, team = &team.slug, canvas = slug)
+        .unwrap_or_else(|_| format!("{}/t/{}/c/{slug}", laravel::config().app.url, team.slug))
+}
+
+/// The value of a field that names a file on this machine, refused when the agent is remote.
+fn local_only(value: Option<String>, field: &str, caller: &Caller) -> Result<Option<String>, ToolFailure> {
+    match value {
+        Some(_) if !caller.local_files => Err(ToolFailure::refuse(format!(
+            "{field} names a file on the server, which a remote agent cannot use. Leave it out."
+        ))),
+        value => Ok(value),
+    }
 }
 
 async fn find_version(canvas: &Canvas, arguments: &Arguments) -> Result<CanvasVersion, ToolFailure> {
@@ -199,9 +264,12 @@ async fn find_version(canvas: &Canvas, arguments: &Arguments) -> Result<CanvasVe
     })
 }
 
-/// The draft from `path`, or from `document` with an optional `base_dir`.
-async fn draft(arguments: &Arguments) -> Result<Draft, ToolFailure> {
-    if let Some(path) = arguments.string("path")? {
+/// The draft from `path`, or from `document` with an optional `base_dir` or inline `transcript`.
+async fn draft(arguments: &Arguments, caller: &Caller) -> Result<Draft, ToolFailure> {
+    let path = local_only(arguments.string("path")?, "path", caller)?;
+    let base_dir = local_only(arguments.string("base_dir")?, "base_dir", caller)?;
+
+    if let Some(path) = path {
         let path = absolute_path("path", &path)?;
         let exists = tokio::fs::try_exists(&path).await.unwrap_or(false);
         if !exists {
@@ -218,25 +286,33 @@ async fn draft(arguments: &Arguments) -> Result<Draft, ToolFailure> {
         Some(Value::String(text)) => serde_json::from_str(text)
             .map_err(|error| ToolFailure::refuse(format!("document: invalid JSON: {error}")))?,
         Some(document) => document.clone(),
-        None => {
+        None if caller.local_files => {
             return Err(ToolFailure::refuse(
                 "send path (absolute path of the canvas.json) or document",
             ));
         }
+        None => return Err(ToolFailure::refuse("send document")),
     };
 
-    let draft = Draft::new(document);
-    match arguments.string("base_dir")? {
+    let mut draft = Draft::new(document);
+    if let Some(transcript) = arguments.get("transcript") {
+        let raw = match transcript {
+            Value::String(text) => text.clone(),
+            other => other.to_string(),
+        };
+        draft = draft.with_inline_transcript(raw);
+    }
+    match base_dir {
         Some(base_dir) => Ok(draft.with_base_dir(absolute_path("base_dir", &base_dir)?)),
         None => Ok(draft),
     }
 }
 
-async fn existing_canvas_warning(document: &Value) -> Result<Option<String>, ToolFailure> {
+async fn existing_canvas_warning(team: &Team, document: &Value) -> Result<Option<String>, ToolFailure> {
     let Some(slug) = slug(document) else {
         return Ok(None);
     };
-    let Some(canvas) = Canvas::first_where(Canvas::slug.eq(&slug)).await? else {
+    let Some(canvas) = team.canvases().filter(Canvas::slug.eq(&slug)).first().await? else {
         return Ok(None);
     };
 
@@ -288,16 +364,15 @@ fn point_at_stored_transcript(document: &mut Value) {
     source.insert("format".to_owned(), json!("json"));
 }
 
-fn refresh_thumbnail_later(slug: &str) {
+fn refresh_thumbnail_later(canvas_id: i64) {
     let is_server = foundation::host().is_some_and(|host| host.is_server());
     if !is_server {
         return;
     }
 
-    let slug = slug.to_owned();
     let scheduled = task::background(async move {
-        if let Err(error) = canvases::refresh_thumbnail(&slug).await {
-            tracing::warn!(%slug, %error, "thumbnail not refreshed");
+        if let Err(error) = canvases::refresh_thumbnail(canvas_id).await {
+            tracing::warn!(canvas_id, %error, "thumbnail not refreshed");
         }
 
         Ok(())

@@ -32,7 +32,7 @@ You do the **research** and write the `canvas.json`. The `overthinking-canvas` d
 7. **Check.** `canvas_check { slug, frames: true }`. Open **each** screenshot with Read: `overview`, `mobile`, and all of `frames`. Fix the draft with the table in `references/layout.md` and with what you saw, and go back to step 5. Each loop publishes a new version. This is expected.
    **Done when:** `ok: true`, `problems` is empty, and you read all screenshots of the last version without finding cut text, an empty frame, a broken block, or an unreadable SVG. If the document is correct and the defect stays, the defect is in the engine: stop and report it to Daniel with the `report`.
 
-8. **Deliver.** Reply with the URL `http://127.0.0.1:8090/c/<slug>`, the version, the thesis in two to four lines, and the list of what is not verified. Offer in one line to publish on claude.ai. If Daniel accepts: `canvas_export { slug }` and the Artifact tool with `file_path` equal to the returned `path` (it stays private).
+8. **Deliver.** Reply with the `url` that `canvas_publish` returned (`<server>/t/<team>/c/<slug>`), the version, the thesis in two to four lines, and the list of what is not verified. Offer in one line to publish on claude.ai. If Daniel accepts: `canvas_export { slug }` and the Artifact tool with `file_path` equal to the returned `path` (it stays private).
    **Done when:** the message has the URL, the version, and the list of what is not verified.
 
 ## Answer questions
@@ -101,15 +101,30 @@ Formats the blocks use:
 | `canvas_questions` | `{ slug?, status? }`, status `open`, `answered`, `resolved`, or `all` | questions with `anchor`, `frame_id`, `frame_title`, `label`, `item`, `version_number`, `replies`, and `url` |
 | `canvas_answer` | `{ question_id, body, version? }` | saves the answer (author `agent`) and marks it `answered` |
 | `canvas_check` | `{ slug, version?, frames? }` | `{ ok, problems[], warnings[], report, screenshots: { overview, thumb, mobile, frames } }` |
-| `canvas_export` | `{ slug, version?, write_to? }` | `{ path }` of the self-contained HTML |
-| `canvas_upload_image` | `{ path }`, PNG, JPEG, GIF, or WebP up to 20 MB | `{ url, width, height, sha256, reused }`. Uploads to WaifuVault and does not change any canvas |
+| `canvas_export` | `{ slug, version?, destination?, write_to? }`, destination `local`, `link`, or `waifuvault` | `{ path }` on disk, a signed `{ url }` that works for one hour, or the WaifuVault `{ url }` |
+| `canvas_upload_image` | `{ path }` or `{ data, filename }` (base64), PNG, JPEG, GIF, or WebP | `{ url, width, height, sha256, reused }`. Uploads to the team's WaifuVault bucket and does not change any canvas |
+
+Every tool works inside one team: the team of the token, or, on the local daemon without a token, `MCP_LOCAL_TEAM` (else the oldest team). The same slug in two teams is two canvases.
 
 Send `path`, not `document`: the transcript resolves from the folder of `canvas.json`. The response of each tool is JSON in text. In Claude Code the names arrive as `mcp__<server>__canvas_*`. If they show up only as names (deferred), load them with `ToolSearch` before you call them.
+
+## Remote server
+
+When the MCP address is not `127.0.0.1` (a deployed server, `MCP_LOCAL_FILES=false`), the server cannot read your files:
+
+- `canvas_validate` and `canvas_publish`: send `{ document, transcript?, note? }`. `transcript` is the text of the file that `sources.transcript.file` points to. `path` and `base_dir` are refused.
+- `canvas_get` returns `document` and the stored `transcript` inline. Write them to `/tmp/canvas/<slug>/` yourself to edit.
+- `canvas_check` returns the screenshots as images in the answer (overview, mobile, and up to 12 frames).
+- `canvas_export` defaults to `destination: link`, a signed URL that works for one hour.
+- `canvas_upload_image`: send `{ data: <base64>, filename }`, up to 10 MB.
+
+Daniel creates the token in the team settings, under Agent, which shows the `claude mcp add --transport http ... --header "Authorization: Bearer oc_..."` command.
 
 ## If the MCP does not respond
 
 1. `claude mcp list`: is the canvas server registered and connected? If not, Daniel registers it with the `claude mcp add` that the server's `scripts/install.sh` prints. It applies from the next session.
 2. `curl -fsS http://127.0.0.1:8090/up`: does the daemon respond?
+   A `401` from `/api/mcp` means no team: on the local daemon, Daniel creates an account at `/register` and runs `overthinking-canvas teams:adopt <email>`; on a remote server, the token is missing, revoked, or its owner left the team.
 3. `systemctl --user status overthinking-canvas`: if it is `inactive`, run `systemctl --user start overthinking-canvas` once and repeat step 2. If it is `failed` or does not start, show Daniel the last lines of `journalctl --user -u overthinking-canvas -n 30` and stop.
 
 Daemon up but without the tools in this session: call the same endpoint over HTTP.

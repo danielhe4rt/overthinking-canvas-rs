@@ -10,6 +10,7 @@ pub struct Draft {
     pub document: Value,
     pub base_dir: Option<PathBuf>,
     pub stored_transcript: Option<Vec<TranscriptBlock>>,
+    pub inline_transcript: Option<String>,
 }
 
 impl Draft {
@@ -19,6 +20,7 @@ impl Draft {
             document,
             base_dir: None,
             stored_transcript: None,
+            inline_transcript: None,
         }
     }
 
@@ -31,6 +33,13 @@ impl Draft {
     /// Keeps a transcript a version already stored, redacted, instead of reading
     /// `sources.transcript.file` again. The viewer has no folder to read it from.
     #[must_use]
+    /// Takes the transcript as text, for an agent on another machine that has no file the
+    /// server can read.
+    pub fn with_inline_transcript(mut self, raw: String) -> Self {
+        self.inline_transcript = Some(raw);
+        self
+    }
+
     pub fn with_stored_transcript(mut self, blocks: Vec<TranscriptBlock>) -> Self {
         self.stored_transcript = Some(blocks);
         self
@@ -49,6 +58,7 @@ impl Draft {
             document,
             base_dir: path.parent().map(Path::to_path_buf),
             stored_transcript: None,
+            inline_transcript: None,
         })
     }
 }
@@ -116,10 +126,16 @@ pub async fn validate(draft: &Draft) -> Validation {
             blocks: blocks.clone(),
             warnings: Vec::new(),
         }),
-        None => match Transcript::load(&draft.document, draft.base_dir.as_deref()).await {
-            Ok(transcript) => transcript,
-            Err(error) => return Validation::refused(vec![error]),
-        },
+        None => {
+            let loaded = match &draft.inline_transcript {
+                Some(raw) => Transcript::parse(&draft.document, raw).map(Some),
+                None => Transcript::load(&draft.document, draft.base_dir.as_deref()).await,
+            };
+            match loaded {
+                Ok(transcript) => transcript,
+                Err(error) => return Validation::refused(vec![error]),
+            }
+        }
     };
 
     let mut warnings = Vec::new();

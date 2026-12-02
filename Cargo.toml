@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+base64 = "0.23"
 hex = "0.4"
 imagesize = { version = "0.15", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 laravel-rust = { version = "0.1", features = ["database-sqlite"] }

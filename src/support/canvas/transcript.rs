@@ -31,9 +31,10 @@ impl Transcript {
     /// Reads the document's `sources.transcript.file`, relative to `base_dir`. Returns `Ok(None)`
     /// when the document has no transcript, and a readable error when the file can't be used.
     pub async fn load(document: &Value, base_dir: Option<&Path>) -> Result<Option<Self>, String> {
-        let Some(source) = document.pointer("/sources/transcript") else {
+        if document.pointer("/sources/transcript").is_none() {
             return Ok(None);
-        };
+        }
+        let source = &document["sources"]["transcript"];
         let file = source.get("file").and_then(Value::as_str).unwrap_or_default();
         let path = match base_dir {
             Some(base_dir) => base_dir.join(file),
@@ -52,16 +53,23 @@ impl Transcript {
                 _ => format!("sources.transcript.file: could not read {}: {error}", path.display()),
             })?;
 
+        Self::parse(document, &raw).map(Some)
+    }
+
+    /// Parses the raw text of the document's transcript, sent inline instead of as a file, with
+    /// the document's aliases and redactions.
+    pub fn parse(document: &Value, raw: &str) -> Result<Self, String> {
+        let source = document.pointer("/sources/transcript").cloned().unwrap_or(Value::Null);
         let is_json = source.get("format").and_then(Value::as_str) == Some("json");
         let aliases = aliases(document);
         let mut blocks = if is_json {
-            parse_json(&raw, &aliases)?
+            parse_json(raw, &aliases)?
         } else {
-            parse_meet(&raw, &aliases)
+            parse_meet(raw, &aliases)
         };
         let warnings = redact(&mut blocks, source.get("redact"));
 
-        Ok(Some(Self { blocks, warnings }))
+        Ok(Self { blocks, warnings })
     }
 }
 

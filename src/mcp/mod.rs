@@ -1,6 +1,7 @@
 //! The MCP server the agent talks to: JSON-RPC 2.0 over Streamable HTTP, answered with plain JSON
 //! (no SSE) and without sessions, so `tools/call` works without an `initialize` first.
 
+mod caller;
 mod canvases;
 mod catalog;
 mod images;
@@ -8,6 +9,8 @@ mod questions;
 mod tools;
 
 use serde_json::{Value, json};
+
+pub use caller::Caller;
 
 pub const SUPPORTED_PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -35,7 +38,7 @@ pub enum Exchange {
 }
 
 /// Answers one JSON-RPC message.
-pub async fn exchange(body: &[u8]) -> Exchange {
+pub async fn exchange(body: &[u8], caller: &Caller) -> Exchange {
     let Ok(message) = serde_json::from_slice::<Value>(body) else {
         return Exchange::Malformed(parse_error());
     };
@@ -53,7 +56,7 @@ pub async fn exchange(body: &[u8]) -> Exchange {
     };
     let params = fields.get("params").cloned().unwrap_or(Value::Null);
 
-    let response = match answer(method, &params).await {
+    let response = match answer(method, &params, caller).await {
         Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
         Err((code, message)) => failure(id, code, &message),
     };
@@ -61,16 +64,16 @@ pub async fn exchange(body: &[u8]) -> Exchange {
     Exchange::Reply(response)
 }
 
-async fn answer(method: &str, params: &Value) -> Result<Value, (i64, String)> {
+async fn answer(method: &str, params: &Value, caller: &Caller) -> Result<Value, (i64, String)> {
     match method {
-        "initialize" => Ok(initialize(params)),
+        "initialize" => Ok(initialize(params, caller)),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": tools::definitions() })),
+        "tools/list" => Ok(json!({ "tools": tools::definitions(caller.local_files) })),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or_default();
             let arguments = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
 
-            tools::call(name, arguments)
+            tools::call(name, arguments, caller)
                 .await
                 .ok_or_else(|| (INVALID_PARAMS, format!("unknown tool: \"{name}\"")))
         }
@@ -83,7 +86,7 @@ pub fn parse_error() -> Value {
     failure(&Value::Null, PARSE_ERROR, "invalid JSON")
 }
 
-fn initialize(params: &Value) -> Value {
+fn initialize(params: &Value, caller: &Caller) -> Value {
     let requested = params.get("protocolVersion").and_then(Value::as_str);
     let version = requested
         .filter(|version| SUPPORTED_PROTOCOL_VERSIONS.contains(version))
@@ -93,7 +96,7 @@ fn initialize(params: &Value) -> Value {
         "protocolVersion": version,
         "capabilities": { "tools": {} },
         "serverInfo": { "name": "overthinking-canvas", "version": env!("CARGO_PKG_VERSION") },
-        "instructions": INSTRUCTIONS,
+        "instructions": format!("{INSTRUCTIONS} You work in the team \"{}\".", caller.team.name),
     })
 }
 

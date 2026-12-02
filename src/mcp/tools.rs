@@ -1,7 +1,15 @@
+use std::path::PathBuf;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{canvases, catalog, images, questions};
+use super::{Caller, canvases, catalog, images, questions};
+
+/// The key a tool's result may carry with the paths of PNG files to send back as images. It never
+/// reaches the agent as text.
+pub const ATTACHED_IMAGES: &str = "__attached_images";
 
 /// Why a tool call came back with `isError`: the agent sent something the tool refuses, with the
 /// reason as JSON, or something failed inside the server.
@@ -100,7 +108,7 @@ impl Arguments {
 }
 
 /// Runs a tool and wraps its outcome as MCP content. `None` when no tool has that name.
-pub async fn call(name: &str, arguments: Value) -> Option<Value> {
+pub async fn call(name: &str, arguments: Value, caller: &Caller) -> Option<Value> {
     let Value::Object(arguments) = arguments else {
         return Some(content(&json!({ "error": "arguments must be an object" }), true));
     };
@@ -108,20 +116,25 @@ pub async fn call(name: &str, arguments: Value) -> Option<Value> {
 
     let result = match name {
         "canvas_catalog" => catalog_tool(&arguments),
-        "canvas_validate" => canvases::validate(&arguments).await,
-        "canvas_publish" => canvases::publish(&arguments).await,
-        "canvas_list" => canvases::list(&arguments).await,
-        "canvas_get" => canvases::get(&arguments).await,
-        "canvas_check" => canvases::check(&arguments).await,
-        "canvas_export" => canvases::export(&arguments).await,
-        "canvas_questions" => questions::index(&arguments).await,
-        "canvas_answer" => questions::answer(&arguments).await,
-        "canvas_upload_image" => images::upload(&arguments).await,
+        "canvas_validate" => canvases::validate(&arguments, caller).await,
+        "canvas_publish" => canvases::publish(&arguments, caller).await,
+        "canvas_list" => canvases::list(&arguments, caller).await,
+        "canvas_get" => canvases::get(&arguments, caller).await,
+        "canvas_check" => canvases::check(&arguments, caller).await,
+        "canvas_export" => canvases::export(&arguments, caller).await,
+        "canvas_questions" => questions::index(&arguments, caller).await,
+        "canvas_answer" => questions::answer(&arguments, caller).await,
+        "canvas_upload_image" => images::upload(&arguments, caller).await,
         _ => return None,
     };
 
     Some(match result {
-        Ok(value) => content(&value, false),
+        Ok(mut value) => {
+            let attached = take_attached_images(&mut value);
+            let mut result = content(&value, false);
+            append_images(&mut result, &attached).await;
+            result
+        }
         Err(ToolFailure::Refused(reason)) => content(&reason, true),
         Err(ToolFailure::Failed(error)) => {
             tracing::error!(tool = name, %error, "MCP tool failed");
@@ -141,6 +154,35 @@ fn catalog_tool(arguments: &Arguments) -> ToolResult {
     }
 }
 
+fn take_attached_images(value: &mut Value) -> Vec<PathBuf> {
+    let Some(paths) = value.as_object_mut().and_then(|fields| fields.remove(ATTACHED_IMAGES)) else {
+        return Vec::new();
+    };
+
+    paths
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(PathBuf::from)
+        .collect()
+}
+
+async fn append_images(result: &mut Value, paths: &[PathBuf]) {
+    let Some(blocks) = result["content"].as_array_mut() else {
+        return;
+    };
+
+    for path in paths {
+        match tokio::fs::read(path).await {
+            Ok(bytes) => {
+                blocks.push(json!({ "type": "image", "data": STANDARD.encode(bytes), "mimeType": "image/png" }))
+            }
+            Err(error) => tracing::warn!(path = %path.display(), %error, "screenshot not attached"),
+        }
+    }
+}
+
 fn content(value: &Value, is_error: bool) -> Value {
     let text = serde_json::to_string_pretty(value).unwrap_or_default();
     let mut result = json!({ "content": [{ "type": "text", "text": text }] });
@@ -152,12 +194,62 @@ fn content(value: &Value, is_error: bool) -> Value {
 }
 
 /// The tools and their input schemas, as `tools/list` returns them.
-pub fn definitions() -> Value {
-    let document_input = json!({
-        "path": { "type": "string", "description": "Absolute path of the canvas.json. Its folder is the base for sources.transcript.file." },
-        "document": { "type": "object", "description": "The document inline, instead of path." },
-        "base_dir": { "type": "string", "description": "Absolute folder to resolve sources.transcript.file when the document comes inline." },
-    });
+/// The tools, as a local agent sees them (file paths) or as a remote one does (everything inline).
+pub fn definitions(local_files: bool) -> Value {
+    let document_input = match local_files {
+        true => json!({
+            "path": { "type": "string", "description": "Absolute path of the canvas.json. Its folder is the base for sources.transcript.file." },
+            "document": { "type": "object", "description": "The document inline, instead of path." },
+            "base_dir": { "type": "string", "description": "Absolute folder to resolve sources.transcript.file when the document comes inline." },
+        }),
+        false => json!({
+            "document": { "type": "object", "description": "The canvas document." },
+            "transcript": { "type": "string", "description": "The text of the transcript that sources.transcript points to (Google Meet text, or JSON when format is json). The server cannot read your files." },
+        }),
+    };
+    let get_input = match local_files {
+        true => json!({
+            "slug": { "type": "string" },
+            "version": { "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." },
+            "write_to": { "type": "string", "description": "Absolute folder, or absolute path of a .json file." },
+        }),
+        false => json!({
+            "slug": { "type": "string" },
+            "version": { "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." },
+        }),
+    };
+    let check_description = match local_files {
+        true => {
+            "Opens the version in headless Chromium and measures the layout: overview zoom, aspect ratio, overlapping frames, overflowing content, clipped link labels and JS errors. Takes screenshots (overview, thumb, mobile and, with frames, one per frame) and returns their absolute paths."
+        }
+        false => {
+            "Opens the version in headless Chromium and measures the layout: overview zoom, aspect ratio, overlapping frames, overflowing content, clipped link labels and JS errors. Returns the screenshots (overview, mobile and, with frames, one per frame) as images."
+        }
+    };
+    let export_input = match local_files {
+        true => json!({
+            "slug": { "type": "string" },
+            "version": { "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." },
+            "destination": { "type": "string", "enum": ["local", "link", "waifuvault"], "description": "Default: local." },
+            "write_to": { "type": "string", "description": "Only with destination local. Absolute folder or .html file. Default: storage/app/exports/." },
+        }),
+        false => json!({
+            "slug": { "type": "string" },
+            "version": { "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." },
+            "destination": { "type": "string", "enum": ["link", "waifuvault"], "description": "Default: link." },
+        }),
+    };
+    let image_input = match local_files {
+        true => json!({
+            "path": { "type": "string", "description": "Absolute path of the image." },
+            "data": { "type": "string", "description": "The image as base64, instead of path." },
+            "filename": { "type": "string", "description": "Name of the image, with data." },
+        }),
+        false => json!({
+            "data": { "type": "string", "description": "The image as base64." },
+            "filename": { "type": "string", "description": "Name of the image, such as diagram.png." },
+        }),
+    };
     let mut publish_input = document_input.clone();
     publish_input["note"] = json!({ "type": "string", "description": "What changed in this version." });
     let version = json!({ "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." });
@@ -193,17 +285,13 @@ pub fn definitions() -> Value {
         ),
         tool(
             "canvas_get",
-            "Reads the document of a version and the list of versions. With write_to, writes canvas.json (and sources/transcript.json, if there is one) to a folder to edit and publish again.",
-            json!({
-                "slug": { "type": "string" },
-                "version": version,
-                "write_to": { "type": "string", "description": "Absolute folder, or absolute path of a .json file." },
-            }),
+            "Reads the document of a version and the list of versions. With write_to (local agents only), writes canvas.json (and sources/transcript.json, if there is one) to a folder to edit and publish again.",
+            get_input,
             &["slug"],
         ),
         tool(
             "canvas_questions",
-            "Questions Daniel pinned to items of the canvases, with the item, the frame, the replies and the URL.",
+            "Questions the team pinned to items of the canvases, with the item, the frame, the replies and the URL.",
             json!({
                 "slug": { "type": "string", "description": "Only the questions of this canvas." },
                 "status": { "type": "string", "enum": ["open", "answered", "resolved", "all"], "description": "Default: open." },
@@ -222,7 +310,7 @@ pub fn definitions() -> Value {
         ),
         tool(
             "canvas_check",
-            "Opens the version in headless Chromium and measures the layout: overview zoom, aspect ratio, overlapping frames, overflowing content, clipped link labels and JS errors. Takes screenshots (overview, thumb, mobile and, with frames, one per frame) and returns their absolute paths.",
+            check_description,
             json!({
                 "slug": { "type": "string" },
                 "version": version,
@@ -232,20 +320,15 @@ pub fn definitions() -> Value {
         ),
         tool(
             "canvas_export",
-            "Generates the self-contained HTML of a version (engine embedded, no questions). With destination local (default), writes it to disk and returns path and bytes. With destination waifuvault, uploads it to Daniel's bucket and returns url, reused and bytes; the same HTML of the same version comes back with reused true, without a new upload. The URL is public to anyone with the link.",
-            json!({
-                "slug": { "type": "string" },
-                "version": version,
-                "destination": { "type": "string", "enum": ["local", "waifuvault"], "description": "Default: local." },
-                "write_to": { "type": "string", "description": "Only with destination local. Absolute folder or .html file. Default: storage/app/exports/." },
-            }),
+            "Generates the self-contained HTML of a version (engine embedded, no questions). With destination local, writes it to disk and returns path and bytes. With destination link, returns a signed download URL that works for one hour. With destination waifuvault, uploads it to the team's bucket and returns url, reused and bytes; the same HTML of the same version comes back with reused true, without a new upload. The WaifuVault URL is public to anyone with the link.",
+            export_input,
             &["slug"],
         ),
         tool(
             "canvas_upload_image",
-            "Uploads a local image (png, jpeg, gif or webp, up to 20 MB) to WaifuVault and returns url, width, height, sha256 and reused. It does not change any canvas: put { src: url, width, height, caption, points_to } in an imageboard item and publish. The same image again comes back with reused true, without a new upload. The URL is public to anyone with the link.",
-            json!({ "path": { "type": "string", "description": "Absolute path of the image." } }),
-            &["path"],
+            "Uploads an image (png, jpeg, gif or webp, up to 20 MB, or 10 MB as base64) to the team's WaifuVault bucket and returns url, width, height, sha256 and reused. It does not change any canvas: put { src: url, width, height, caption, points_to } in an imageboard item and publish. The same image again comes back with reused true, without a new upload. The URL is public to anyone with the link.",
+            image_input,
+            &[],
         ),
     ])
 }

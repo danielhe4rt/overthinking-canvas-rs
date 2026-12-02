@@ -6,11 +6,12 @@ use laravel::validation::InvalidInput;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use super::Caller;
 use super::canvases::{canvas_url, find_canvas};
 use super::tools::{Arguments, ToolFailure, ToolResult, to_value};
 use crate::actions::canvases;
 use crate::http::props::{ReplySummary, sort_open_first};
-use crate::models::{Author, CanvasVersion, Question, QuestionStatus, Reply};
+use crate::models::{Author, CanvasVersion, Question, QuestionStatus, Reply, Team};
 use crate::support::canvas::{frame_title, frames};
 
 /// A question as the agent needs it to answer: where it sits, what the item said when it was asked,
@@ -35,11 +36,11 @@ struct QuestionEntry {
     url: String,
 }
 
-pub async fn index(arguments: &Arguments) -> ToolResult {
+pub async fn index(arguments: &Arguments, caller: &Caller) -> ToolResult {
     let status = status_filter(arguments)?;
-    let mut query = Question::query();
+    let mut query = caller.team.questions().await?;
     if arguments.string("slug")?.is_some() {
-        let canvas = find_canvas(arguments).await?;
+        let canvas = find_canvas(arguments, caller).await?;
         query = query.filter(Question::canvas_id.eq(canvas.id));
     }
     if let Some(status) = status {
@@ -56,17 +57,25 @@ pub async fn index(arguments: &Arguments) -> ToolResult {
     sort_open_first(&mut questions);
     let documents = documents_of(&questions).await?;
 
-    let entries: Vec<QuestionEntry> = questions.iter().map(|question| entry(question, &documents)).collect();
+    let entries: Vec<QuestionEntry> = questions
+        .iter()
+        .map(|question| entry(question, &documents, &caller.team))
+        .collect();
 
     to_value(entries)
 }
 
-pub async fn answer(arguments: &Arguments) -> ToolResult {
+pub async fn answer(arguments: &Arguments, caller: &Caller) -> ToolResult {
     let id = arguments.required_integer("question_id")?;
     let body = arguments.required_string("body")?;
     let version = arguments.integer("version")?;
 
-    let mut question = Question::first_where(Question::id.eq(id))
+    let mut question = caller
+        .team
+        .questions()
+        .await?
+        .filter(Question::id.eq(id))
+        .first()
         .await?
         .ok_or_else(|| ToolFailure::refuse(format!("question {id} does not exist. See canvas_questions.")))?;
 
@@ -93,7 +102,7 @@ fn status_filter(arguments: &Arguments) -> Result<Option<QuestionStatus>, ToolFa
     }
 }
 
-fn entry(question: &Question, documents: &HashMap<(i64, i64), CanvasVersion>) -> QuestionEntry {
+fn entry(question: &Question, documents: &HashMap<(i64, i64), CanvasVersion>, team: &Team) -> QuestionEntry {
     let canvas = &*question.canvas;
     let asked_on = documents.get(&(canvas.id, question.version_number));
     let latest = documents.get(&(canvas.id, canvas.current_version));
@@ -124,7 +133,7 @@ fn entry(question: &Question, documents: &HashMap<(i64, i64), CanvasVersion>) ->
         replies: question.replies.iter().map(ReplySummary::from).collect(),
         url: format!(
             "{}?v={}&q={}",
-            canvas_url(&canvas.slug),
+            canvas_url(team, &canvas.slug),
             question.version_number,
             question.id
         ),

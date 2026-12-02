@@ -160,6 +160,7 @@ pub struct QuestionWithCanvas {
 pub struct CanvasLink {
     pub slug: String,
     pub title: String,
+    pub people: Vec<PersonSummary>,
 }
 
 #[derive(Clone, Debug, Serialize)]

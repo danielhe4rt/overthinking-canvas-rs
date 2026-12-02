@@ -7,6 +7,7 @@ import CanvasThumb from '@/components/CanvasThumb';
 import { formatDay, plural, searchable } from '@/components/format';
 import PersonDots from '@/components/PersonDots';
 import SearchField from '@/components/SearchField';
+import SectionNav from '@/components/SectionNav';
 import PaperLayout from '@/layouts/PaperLayout';
 import type { CanvasIndexProps, CanvasSummary, Person } from '@/types/canvas';
 
@@ -89,7 +90,7 @@ export default function Index({ canvases }: CanvasIndexProps) {
 
     const bar = (
         <>
-            <div className="pill">
+            <div className="pill h-11">
                 <Brand note={plural(canvases.length, 'canvas', 'canvases')} />
             </div>
             {canvases.length > 0 && (
@@ -101,15 +102,7 @@ export default function Index({ canvases }: CanvasIndexProps) {
                 />
             )}
             <span className="flex-1" />
-            <nav className="pill" aria-label="Sections">
-                <Link href="/questions" className="btn gap-2">
-                    Questions
-                    <span className={openQuestions > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
-                        {openQuestions}
-                        <span className="sr-only"> open</span>
-                    </span>
-                </Link>
-            </nav>
+            <SectionNav current="canvases" openQuestions={openQuestions} />
         </>
     );
 
@@ -172,7 +165,7 @@ function FacetBar({
     }
 
     return (
-        <div className="scroll-thin flex gap-2.5 max-sm:-mx-3.5 max-sm:overflow-x-auto max-sm:px-3.5 max-sm:pb-3 sm:flex-wrap">
+        <div className="scroll-thin flex gap-2.5 max-sm:-mx-3.5 max-sm:overflow-x-auto max-sm:mask-r-from-[calc(100%-40px)] max-sm:px-3.5 max-sm:pb-3 sm:flex-wrap">
             {used.map((facet) => (
                 <div
                     key={facet}
@@ -212,7 +205,7 @@ function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
     return (
         <Link
             href={`/c/${canvas.slug}`}
-            className="flex w-full flex-col overflow-hidden rounded-frame border border-line-2 bg-card shadow-frame transition-shadow hover:shadow-lift"
+            className="flex w-full flex-col overflow-hidden rounded-frame border border-line-2 bg-card shadow-frame transition-[box-shadow,scale] duration-150 ease-out hover:shadow-lift motion-safe:active:scale-[0.99]"
         >
             <span className="h-2 shrink-0" style={{ background: bandFor(canvas.people, canvas.slug) }} />
             <span className="block border-b border-line">
@@ -220,7 +213,7 @@ function CanvasCard({ canvas }: { canvas: CanvasSummary }) {
             </span>
             <span className="flex flex-1 flex-col gap-3 p-5">
                 <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-lg leading-tight font-bold tracking-tight text-balance">{canvas.title}</span>
+                    <span className="text-lg leading-tight font-bold tracking-tight text-pretty">{canvas.title}</span>
                     <span className="shrink-0 font-mono text-xs text-ink-3">{formatDay(canvas.date)}</span>
                 </span>
 

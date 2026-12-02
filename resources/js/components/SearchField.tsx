@@ -34,7 +34,7 @@ export default function SearchField({ value, onChange, placeholder, label }: Pro
     }, []);
 
     return (
-        <label className="pill min-w-0 flex-1 gap-2 px-3 py-1.5 focus-within:outline-2 focus-within:outline-blue max-sm:order-last max-sm:basis-full sm:max-w-md">
+        <label className="pill h-11 min-w-0 flex-1 gap-2 px-3 py-1.5 focus-within:outline-2 focus-within:outline-blue max-sm:order-last max-sm:basis-full sm:max-w-md">
             <SearchIcon className="shrink-0 text-ink-3" />
             <span className="sr-only">{label}</span>
             <input

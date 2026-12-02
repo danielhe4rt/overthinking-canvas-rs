@@ -1,10 +1,11 @@
 import { Link, usePoll, useRemember } from '@inertiajs/react';
 
-import { colorFor } from '@/components/bands';
+import { bandFor } from '@/components/bands';
 import Brand from '@/components/Brand';
 import { formatDay, plural, searchable } from '@/components/format';
 import { TargetIcon } from '@/components/icons';
 import SearchField from '@/components/SearchField';
+import SectionNav from '@/components/SectionNav';
 import StatusPill from '@/components/StatusPill';
 import TimeAgo from '@/components/TimeAgo';
 import PaperLayout from '@/layouts/PaperLayout';
@@ -19,7 +20,7 @@ const statusFilters: { value: StatusFilter; label: string; empty: string }[] = [
     { value: 'all', label: 'All', empty: 'No questions yet.' },
 ];
 
-type CanvasGroup = { slug: string; title: string; questions: QuestionWithCanvas[] };
+type CanvasGroup = QuestionWithCanvas['canvas'] & { questions: QuestionWithCanvas[] };
 
 function groupByCanvas(questions: QuestionWithCanvas[]): CanvasGroup[] {
     const groups = new Map<string, CanvasGroup>();
@@ -63,7 +64,7 @@ export default function Index({ questions }: QuestionIndexProps) {
 
     const bar = (
         <>
-            <div className="pill">
+            <div className="pill h-11">
                 <Brand />
             </div>
             {questions.length > 0 && (
@@ -75,11 +76,7 @@ export default function Index({ questions }: QuestionIndexProps) {
                 />
             )}
             <span className="flex-1" />
-            <nav className="pill" aria-label="Sections">
-                <Link href="/" className="btn">
-                    Canvases
-                </Link>
-            </nav>
+            <SectionNav current="questions" openQuestions={countFor('open')} />
         </>
     );
 
@@ -138,7 +135,7 @@ function CanvasQuestions({ group }: { group: CanvasGroup }) {
             aria-label={group.title}
             className="overflow-hidden rounded-frame border border-line-2 bg-card shadow-frame"
         >
-            <span aria-hidden="true" className="block h-2" style={{ background: colorFor(group.slug) }} />
+            <span aria-hidden="true" className="block h-2" style={{ background: bandFor(group.people, group.slug) }} />
             <header className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 border-b border-line px-5 py-4">
                 <h2 className="text-xl leading-tight font-bold tracking-tight">
                     <Link href={`/c/${group.slug}`} className="hover:underline hover:underline-offset-4">
@@ -169,7 +166,7 @@ function QuestionRow({ question }: { question: QuestionWithCanvas }) {
     return (
         <Link
             href={`/c/${question.canvas.slug}?v=${question.version_number}&q=${question.id}`}
-            className="grid grid-cols-1 gap-2 rounded-2xl border border-line-2 bg-white p-4 transition-colors hover:border-ink-3"
+            className="grid grid-cols-1 gap-2 rounded-2xl border border-line-2 bg-white p-4 transition-[border-color,scale] duration-150 ease-out hover:border-ink-3 motion-safe:active:scale-[0.99]"
         >
             <span className="flex items-center gap-2">
                 <StatusPill status={question.status} />

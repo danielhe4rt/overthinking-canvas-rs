@@ -56,7 +56,7 @@ export type Version = {
 
 export type ExportLink = { version_number: number; url: string; created_at: string };
 
-export type QuestionWithCanvas = Question & { canvas: { slug: string; title: string } };
+export type QuestionWithCanvas = Question & { canvas: { slug: string; title: string; people: Person[] } };
 
 export type CanvasIndexProps = { canvases: CanvasSummary[] };
 

@@ -271,6 +271,10 @@ async fn the_questions_page_lists_every_question_open_first(app: Application) ->
         .equals("questions.0.located", true)
         .equals("questions.0.canvas.slug", "2026-12-01-standup")
         .equals("questions.0.canvas.title", "Stand-up 01/12")
+        .equals(
+            "questions.0.canvas.people.0",
+            json!({ "id": "daniel", "name": "Daniel Reis", "color": "#3567d6" }),
+        )
         .equals("questions.1.id", resolved.id)
         .equals("questions.1.status", "resolved");
 

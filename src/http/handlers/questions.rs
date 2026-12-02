@@ -44,6 +44,7 @@ pub async fn index() -> laravel::Result<Page> {
                 canvas: CanvasLink {
                     slug: question.canvas.slug.clone(),
                     title: question.canvas.title.clone(),
+                    people: question.canvas.people.0.clone(),
                 },
             }
         })

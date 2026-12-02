@@ -1008,7 +1008,11 @@
               "owner": "bruno",
               "title": "Charge with Pix at booking",
               "text": "Front desk keeps card payment as a fallback.",
-              "refs": "AG-221 #418"
+              "refs": "AG-221 #418",
+              "detail": {
+                "body": "Accepted in the call on 25/11 after the pilot numbers: 61% of the no-shows were people who never paid.\n\nThe front desk keeps the v1 flow as a fallback until the bank certification ends on 04/12.",
+                "refs": "AG-205"
+              }
             },
             {
               "when": "2026-11-24",
@@ -1067,7 +1071,12 @@
               "label": "Bank webhook",
               "text": "Certification ends Friday, 04/12.",
               "tone": "crit",
-              "group": "bank"
+              "group": "bank",
+              "detail": {
+                "title": "Why the webhook can arrive twice",
+                "body": "The bank retries the webhook until it gets a **200**. The handler keys each payment by `txid`, so a second call only reads the stored state.\n\nA payment with no webhook after 30 min goes back to `pending` and the clinic gets a message.",
+                "refs": "AG-212 #41"
+              }
             },
             {
               "id": "confirmed",
@@ -1193,7 +1202,11 @@
                   "status": "removed",
                   "note": "front desk no longer charges"
                 }
-              ]
+              ],
+              "detail": {
+                "body": "One row per slot taken. `status` follows the payment flow: `pending`, `paid`, `confirmed`, `released`.\n\nThe unique key on `(clinic_id, starts_at)` is what stops two patients from paying for the same slot.",
+                "refs": "AG-198"
+              }
             },
             {
               "name": "refunds",

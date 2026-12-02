@@ -576,6 +576,24 @@ async fn exporting_writes_the_self_contained_html(app: Application) {
     assert!(html.contains("canvas-payload"));
 }
 
+#[laravel::test]
+async fn validate_lists_the_texts_still_to_translate(app: Application) {
+    let mut document = standup();
+    document["translations"] = json!({ "en": { "/meta/title": "Stand-up of 12/01" } });
+
+    let (result, is_error) = call(
+        &app,
+        "canvas_validate",
+        json!({ "document": document, "missing_translations": "en" }),
+    )
+    .await;
+
+    assert!(!is_error, "{result}");
+    let missing = result["missing"].as_object().unwrap();
+    assert!(!missing.contains_key("/meta/title"));
+    assert_eq!(missing["/frames/0/title"], document["frames"][0]["title"]);
+}
+
 #[laravel::test(app = app_with_build)]
 async fn an_export_in_another_language_names_the_file_and_refuses_a_missing_one(app: Application) {
     let mut document = standup();

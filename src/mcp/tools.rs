@@ -252,6 +252,11 @@ pub fn definitions(local_files: bool) -> Value {
             "filename": { "type": "string", "description": "Name of the image, such as diagram.png." },
         }),
     };
+    let mut validate_input = document_input.clone();
+    validate_input["missing_translations"] = json!({
+        "type": "string",
+        "description": "A language code, such as en. The answer adds missing: { pointer: original text } with every text that has no translation in that language yet. Translate the values and put them in translations.<lang>.",
+    });
     let mut publish_input = document_input.clone();
     publish_input["note"] = json!({ "type": "string", "description": "What changed in this version." });
     let version = json!({ "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." });
@@ -265,8 +270,8 @@ pub fn definitions(local_files: bool) -> Value {
         ),
         tool(
             "canvas_validate",
-            "Validates a canvas.json without saving anything: schema, references between frames and transcript. Returns ok, errors and warnings.",
-            document_input,
+            "Validates a canvas.json without saving anything: schema, references between frames and transcript. Returns ok, errors and warnings. With missing_translations, also the texts still to translate.",
+            validate_input,
             &[],
         ),
         tool(

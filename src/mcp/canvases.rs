@@ -32,12 +32,33 @@ pub async fn validate(arguments: &Arguments, caller: &Caller) -> ToolResult {
     let mut warnings = validation.warnings.clone();
     warnings.extend(existing_canvas_warning(&caller.team, &draft.document).await?);
 
-    Ok(json!({
+    let mut answer = json!({
         "ok": validation.is_valid(),
         "slug": slug(&draft.document),
         "errors": validation.errors,
         "warnings": warnings,
-    }))
+    });
+    if let Some(lang) = arguments.string("missing_translations")? {
+        answer["missing"] = Value::Object(missing_translations(&draft.document, &lang));
+    }
+
+    Ok(answer)
+}
+
+/// Each text of the document with no translation in `lang`, by pointer, with its original.
+fn missing_translations(document: &Value, lang: &str) -> serde_json::Map<String, Value> {
+    let translated = document
+        .pointer(&format!("/translations/{lang}"))
+        .and_then(Value::as_object);
+
+    canvas::translatable_pointers(document)
+        .into_iter()
+        .filter(|pointer| !translated.is_some_and(|texts| texts.contains_key(pointer)))
+        .filter_map(|pointer| {
+            let original = document.pointer(&pointer)?.clone();
+            Some((pointer, original))
+        })
+        .collect()
 }
 
 pub async fn publish(arguments: &Arguments, caller: &Caller) -> ToolResult {

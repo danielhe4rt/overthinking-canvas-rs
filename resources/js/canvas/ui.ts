@@ -13,7 +13,7 @@ export function uiHtml({ brand, brandSmall, brandColors, hasTranscript, transcri
         brandColors.length === 2 ? ` style="--b1:${esc(brandColors[0])};--b2:${esc(brandColors[1])}"` : '';
     const helpTx = hasTranscript ? ' · a timestamp opens the transcript' : '';
     return `<div class="ui bar-top">
-  <div class="pill"><span class="brand"><i${brandStyle}></i><span class="bt">${esc(brand)}</span> <small>${esc(brandSmall)}</small></span></div>
+  <div class="pill brand-pill"><span class="brand"><i${brandStyle}></i><span class="bt">${esc(brand)}</span> <small>${esc(brandSmall)}</small></span></div>
   <div class="pill" id="filters" aria-label="Filter by owner" hidden></div>
   <span class="sp"></span>
   <div class="pill">

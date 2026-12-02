@@ -1913,6 +1913,9 @@ html:not([data-booted]) #world {
 .bar-top > * {
     pointer-events: auto;
 }
+.oc-embed .brand-pill {
+    display: none;
+}
 .pill {
     display: flex;
     align-items: center;
@@ -2353,6 +2356,18 @@ html:not([data-booted]) #world {
     }
     #filters::-webkit-scrollbar {
         display: none;
+    }
+    .oc-embed .bar-top {
+        flex-wrap: nowrap;
+    }
+    .oc-embed .bar-top > .pill:last-child {
+        flex: none;
+        margin-left: auto;
+    }
+    .oc-embed #filters {
+        flex: 1 1 auto;
+        min-width: 0;
+        mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
     }
     .fchip {
         padding: 8px 12px;

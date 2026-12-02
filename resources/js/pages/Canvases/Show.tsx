@@ -313,7 +313,7 @@ export default function Show({
                     </span>
                 </div>
                 <span className="shrink-0 rounded-lg bg-line px-2 py-1 font-mono text-[11px] font-semibold text-ink-2">
-                    v{version.number} of {latest}
+                    {version.number === latest ? `v${latest}` : `v${version.number} of ${latest}`}
                 </span>
                 {version.number !== latest && (
                     <Link href={`/c/${canvas.slug}`} className="btn shrink-0 px-2.5 text-blue">

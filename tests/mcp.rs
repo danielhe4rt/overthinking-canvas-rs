@@ -575,3 +575,26 @@ async fn exporting_writes_the_self_contained_html(app: Application) {
     assert!(html.contains("console.log('motor');"));
     assert!(html.contains("canvas-payload"));
 }
+
+#[laravel::test(app = app_with_build)]
+async fn an_export_in_another_language_names_the_file_and_refuses_a_missing_one(app: Application) {
+    let mut document = standup();
+    document["translations"] = json!({ "en": { "/meta/title": "Stand-up of 12/01" } });
+    publish(document).await;
+    let folder = temporary_base_path("mcp-export-language", &[]);
+    let export =
+        |lang: &str| json!({ "slug": "2026-12-01-standup", "write_to": folder.to_string_lossy(), "lang": lang });
+
+    let (english, english_failed) = call(&app, "canvas_export", export("en")).await;
+    let (french, french_failed) = call(&app, "canvas_export", export("fr")).await;
+
+    assert!(!english_failed, "{english}");
+    assert!(
+        english["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("2026-12-01-standup-v1-en.html")
+    );
+    assert!(french_failed);
+    assert_eq!(french["error"], "lang \"fr\" is not in this version. It has: pt, en.");
+}

@@ -262,6 +262,36 @@ async fn the_export_inlines_the_built_engine(app: Application) {
     assert_eq!(payload["document"]["meta"]["title"], "Stand-up 01/12");
 }
 
+#[laravel::test(app = app_with_build)]
+async fn an_export_opens_in_the_asked_language(app: Application) {
+    let mut document = standup();
+    document["translations"] = json!({ "en": { "/meta/title": "Stand-up of 12/01" } });
+    publish(document).await;
+
+    let english = app
+        .get("/t/studio/c/2026-12-01-standup/export?lang=en")
+        .acting_as(&member().await)
+        .await;
+    let unknown = app
+        .get("/t/studio/c/2026-12-01-standup/export?lang=english")
+        .acting_as(&member().await)
+        .await;
+
+    assert_eq!(engine_payload(&english.assert_ok().text())["lang"], "en");
+    assert!(engine_payload(&unknown.assert_ok().text()).get("lang").is_none());
+}
+
+#[laravel::test]
+async fn a_viewer_link_with_a_language_passes_it_to_the_engine(app: Application) {
+    publish(standup()).await;
+
+    app.get("/t/studio/c/2026-12-01-standup?lang=en")
+        .acting_as(&member().await)
+        .await
+        .assert_inertia()
+        .equals("view_url", "/t/studio/c/2026-12-01-standup/view?v=1&embed=1&lang=en");
+}
+
 #[laravel::test(app = app_with_thumbnails)]
 async fn the_thumbnail_is_served_only_from_the_thumbs_folder(app: Application) -> laravel::Result<()> {
     let mut canvas: Canvas = publish(standup()).await.canvas;

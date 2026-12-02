@@ -20,7 +20,7 @@ pub async fn store(canvas: Canvas, Valid(input): Valid<NewExportUpload>) -> lara
         ));
     };
 
-    let uploaded = canvases::upload_export(&canvas, &version)
+    let uploaded = canvases::upload_export(&canvas, &version, None)
         .await
         .map_err(|error| match error {
             ExportUploadError::Failed(error) => error,

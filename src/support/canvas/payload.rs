@@ -13,6 +13,9 @@ pub struct EnginePayload<'a> {
     pub document: &'a Value,
     pub transcript: Option<&'a Value>,
     pub badges: BTreeMap<&'a str, usize>,
+    /// The language an export opens in, when the reader has not picked one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lang: Option<&'a str>,
 }
 
 impl EnginePayload<'_> {

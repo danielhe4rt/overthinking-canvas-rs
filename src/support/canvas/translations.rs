@@ -78,6 +78,11 @@ fn collect_enum_values(node: &Value, values: &mut HashSet<String>) {
     }
 }
 
+/// A two-letter lowercase language code, such as `en`.
+pub fn is_lang_code(value: &str) -> bool {
+    value.len() == 2 && value.bytes().all(|byte| byte.is_ascii_lowercase())
+}
+
 pub fn document_lang(document: &Value) -> &str {
     document
         .pointer("/meta/lang")

@@ -10,6 +10,7 @@ use crate::models::{Canvas, Team, User};
 #[laravel::query]
 pub struct ExportParams {
     v: Option<i64>,
+    lang: Option<String>,
 }
 
 pub async fn show(
@@ -25,7 +26,7 @@ pub async fn show(
 
     let version = canvas.find_version(params.v).await?.or_abort(404)?;
 
-    match canvases::export(&canvas, &version).await {
+    match canvases::export(&canvas, &version, params.lang.as_deref()).await {
         Ok(html) => Ok(Html::raw(html).into_response()),
         Err(missing @ ExportError::MissingBuild) => {
             Ok((StatusCode::SERVICE_UNAVAILABLE, missing.to_string()).into_response())

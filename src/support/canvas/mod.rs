@@ -21,4 +21,4 @@ pub use page::{ENGINE_ENTRY, EngineAssets, engine_view};
 pub use payload::EnginePayload;
 pub use schema::{schema, validate as validate_schema};
 pub use transcript::{Transcript, TranscriptBlock, parse_meet};
-pub use translations::{DEFAULT_LANG, document_lang, translatable_pointers};
+pub use translations::{DEFAULT_LANG, document_lang, is_lang_code, translatable_pointers};

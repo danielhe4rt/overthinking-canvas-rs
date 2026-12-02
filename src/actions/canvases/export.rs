@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::models::{Canvas, CanvasVersion};
-use crate::support::canvas::{EngineAssets, EnginePayload, engine_view};
+use crate::support::canvas::{EngineAssets, EnginePayload, engine_view, is_lang_code};
 
 /// Why a version couldn't be exported.
 #[derive(Debug, thiserror::Error)]
@@ -20,8 +20,9 @@ impl From<laravel::Error> for ExportError {
 }
 
 /// Renders a version as one self-contained HTML file, with the built engine inline, no badges,
-/// and no link back to the viewer.
-pub async fn export(canvas: &Canvas, version: &CanvasVersion) -> Result<String, ExportError> {
+/// and no link back to the viewer. With `lang`, it opens in that language until the reader picks
+/// another.
+pub async fn export(canvas: &Canvas, version: &CanvasVersion, lang: Option<&str>) -> Result<String, ExportError> {
     let assets = EngineAssets::from_build().await.ok_or(ExportError::MissingBuild)?;
     let payload = EnginePayload {
         slug: &canvas.slug,
@@ -31,6 +32,7 @@ pub async fn export(canvas: &Canvas, version: &CanvasVersion) -> Result<String, 
         document: &version.document,
         transcript: version.transcript.as_ref(),
         badges: BTreeMap::new(),
+        lang: lang.filter(|lang| is_lang_code(lang)),
     };
 
     let html = engine_view(&version.document, &payload, Some(assets)).render()?;

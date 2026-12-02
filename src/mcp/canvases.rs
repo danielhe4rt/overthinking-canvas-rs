@@ -13,7 +13,7 @@ use crate::actions::canvases::{self, DocumentError, Draft, ExportError, ExportUp
 use crate::http::handlers::{canvas_exports, canvases as canvas_pages};
 use crate::http::props::{CanvasSummary, VersionSummary};
 use crate::models::{Author, Canvas, CanvasVersion, Team};
-use crate::support::canvas::slug;
+use crate::support::canvas::{self as canvas, slug};
 
 const TRANSCRIPT_FILE: &str = "sources/transcript.json";
 const MAX_ATTACHED_FRAMES: usize = 12;
@@ -160,11 +160,21 @@ pub async fn export(arguments: &Arguments, caller: &Caller) -> ToolResult {
     let destination = arguments.string("destination")?.unwrap_or_else(|| default.to_owned());
     let canvas = find_canvas(arguments, caller).await?;
     let version = find_version(&canvas, arguments).await?;
+    let lang = arguments.string("lang")?;
+    if let Some(lang) = lang.as_deref()
+        && !languages_of(&version.document).contains(&lang)
+    {
+        let offered = languages_of(&version.document).join(", ");
+        return Err(ToolFailure::refuse(format!(
+            "lang \"{lang}\" is not in this version. It has: {offered}."
+        )));
+    }
+    let lang = lang.as_deref();
 
     match destination.as_str() {
-        "local" if caller.local_files => export_to_disk(&canvas, &version, arguments).await,
-        "link" => export_link(&caller.team, &canvas, &version),
-        "waifuvault" => export_to_vault(&canvas, &version).await,
+        "local" if caller.local_files => export_to_disk(&canvas, &version, arguments, lang).await,
+        "link" => export_link(&caller.team, &canvas, &version, lang),
+        "waifuvault" => export_to_vault(&canvas, &version, lang).await,
         other => Err(ToolFailure::refuse(format!(
             "destination \"{other}\" does not exist here. Use {}.",
             if caller.local_files {
@@ -177,25 +187,36 @@ pub async fn export(arguments: &Arguments, caller: &Caller) -> ToolResult {
 }
 
 /// A signed link to the version's HTML that works for one hour, without a session.
-fn export_link(team: &Team, canvas: &Canvas, version: &CanvasVersion) -> ToolResult {
-    let parameters = vec![
+fn export_link(team: &Team, canvas: &Canvas, version: &CanvasVersion, lang: Option<&str>) -> ToolResult {
+    let mut parameters = vec![
         ("team", team.slug.clone()),
         ("canvas", canvas.slug.clone()),
         ("v", version.number.to_string()),
     ];
+    if let Some(lang) = lang {
+        parameters.push(("lang", lang.to_owned()));
+    }
     let link = url::temporary_signed_route(canvas_exports::show, 1.hours(), parameters)?;
 
     Ok(json!({ "url": link, "expires_in": "1 hour" }))
 }
 
-async fn export_to_disk(canvas: &Canvas, version: &CanvasVersion, arguments: &Arguments) -> ToolResult {
-    let html = match canvases::export(canvas, version).await {
+async fn export_to_disk(
+    canvas: &Canvas,
+    version: &CanvasVersion,
+    arguments: &Arguments,
+    lang: Option<&str>,
+) -> ToolResult {
+    let html = match canvases::export(canvas, version, lang).await {
         Ok(html) => html,
         Err(missing @ ExportError::MissingBuild) => return Err(ToolFailure::refuse(missing.to_string())),
         Err(ExportError::Failed(error)) => return Err(error.into()),
     };
 
-    let name = format!("{}-v{}.html", canvas.slug, version.number);
+    let name = match lang {
+        Some(lang) => format!("{}-v{}-{lang}.html", canvas.slug, version.number),
+        None => format!("{}-v{}.html", canvas.slug, version.number),
+    };
     let file = match arguments.string("write_to")? {
         Some(destination) => {
             let destination = absolute_path("write_to", &destination)?;
@@ -209,8 +230,8 @@ async fn export_to_disk(canvas: &Canvas, version: &CanvasVersion, arguments: &Ar
     Ok(json!({ "path": file.display().to_string(), "bytes": html.len() }))
 }
 
-async fn export_to_vault(canvas: &Canvas, version: &CanvasVersion) -> ToolResult {
-    let uploaded = canvases::upload_export(canvas, version)
+async fn export_to_vault(canvas: &Canvas, version: &CanvasVersion, lang: Option<&str>) -> ToolResult {
+    let uploaded = canvases::upload_export(canvas, version, lang)
         .await
         .map_err(|error| match error {
             ExportUploadError::Failed(error) => ToolFailure::Failed(error),
@@ -222,6 +243,19 @@ async fn export_to_vault(canvas: &Canvas, version: &CanvasVersion) -> ToolResult
         "reused": uploaded.reused,
         "bytes": uploaded.export.size,
     }))
+}
+
+/// The document language and each language it has a translation for.
+fn languages_of(document: &Value) -> Vec<&str> {
+    let own = canvas::document_lang(document);
+    let translated = document
+        .get("translations")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|translations| translations.keys().map(String::as_str))
+        .filter(|lang| *lang != own);
+
+    std::iter::once(own).chain(translated).collect()
 }
 
 pub async fn find_canvas(arguments: &Arguments, caller: &Caller) -> Result<Canvas, ToolFailure> {

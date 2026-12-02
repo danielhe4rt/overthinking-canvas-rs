@@ -50,8 +50,12 @@ impl From<laravel::Error> for ExportUploadError {
 
 /// Hosts the self-contained HTML of a version on the WaifuVault bucket as `<slug>-v<N>.html`.
 /// The same HTML for the same version comes back as it is, without a new upload.
-pub async fn upload_export(canvas: &Canvas, version: &CanvasVersion) -> Result<UploadedExport, ExportUploadError> {
-    let html = export(canvas, version).await?;
+pub async fn upload_export(
+    canvas: &Canvas,
+    version: &CanvasVersion,
+    lang: Option<&str>,
+) -> Result<UploadedExport, ExportUploadError> {
+    let html = export(canvas, version, lang).await?;
     let sha256 = hex::encode(Sha256::digest(html.as_bytes()));
 
     let same_export = CanvasExport::canvas_id.eq(canvas.id)
@@ -61,7 +65,10 @@ pub async fn upload_export(canvas: &Canvas, version: &CanvasVersion) -> Result<U
         return Ok(UploadedExport { export, reused: true });
     }
 
-    let filename = format!("{}-v{}.html", canvas.slug, version.number);
+    let filename = match lang {
+        Some(lang) => format!("{}-v{}-{lang}.html", canvas.slug, version.number),
+        None => format!("{}-v{}.html", canvas.slug, version.number),
+    };
     let size = html.len() as i64;
     let team = canvas.owner_team().await?;
     let hosted = waifuvault::host(html.into_bytes(), &filename, HTML_MIME, team.bucket()).await?;

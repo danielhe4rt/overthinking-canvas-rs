@@ -89,8 +89,8 @@ async fn an_export_is_put_once_per_version_and_html(app: Application) -> laravel
     let canvas = standup_canvas().await;
     let version = canvas.find_version(Some(1)).await?.unwrap();
 
-    let first = canvases::upload_export(&canvas, &version).await.unwrap();
-    let again = canvases::upload_export(&canvas, &version).await.unwrap();
+    let first = canvases::upload_export(&canvas, &version, None).await.unwrap();
+    let again = canvases::upload_export(&canvas, &version, None).await.unwrap();
 
     assert!(!first.reused);
     assert!(again.reused);
@@ -128,7 +128,7 @@ async fn each_version_gets_its_own_export(app: Application) -> laravel::Result<(
 
     for number in [1, 2] {
         let version = canvas.find_version(Some(number)).await?.unwrap();
-        canvases::upload_export(&canvas, &version).await.unwrap();
+        canvases::upload_export(&canvas, &version, None).await.unwrap();
     }
 
     http.assert_sent_count(2);
@@ -149,7 +149,7 @@ async fn without_a_build_nothing_is_sent(app: Application) -> laravel::Result<()
     let canvas = standup_canvas().await;
     let version = canvas.find_version(None).await?.unwrap();
 
-    let error = canvases::upload_export(&canvas, &version).await.unwrap_err();
+    let error = canvases::upload_export(&canvas, &version, None).await.unwrap_err();
 
     assert!(matches!(error, ExportUploadError::MissingBuild), "{error:?}");
     http.assert_nothing_sent();

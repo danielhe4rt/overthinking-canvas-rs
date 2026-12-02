@@ -38,6 +38,7 @@ pub async fn show(
         document: &version.document,
         transcript: version.transcript.as_ref(),
         badges: badges(&questions, &version.document),
+        lang: None,
     };
 
     Ok(engine_view(&version.document, &payload, None).into_response())

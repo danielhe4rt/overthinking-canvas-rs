@@ -232,11 +232,13 @@ pub fn definitions(local_files: bool) -> Value {
             "version": { "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." },
             "destination": { "type": "string", "enum": ["local", "link", "waifuvault"], "description": "Default: local." },
             "write_to": { "type": "string", "description": "Only with destination local. Absolute folder or .html file. Default: storage/app/exports/." },
+            "lang": { "type": "string", "description": "Language the export opens in (a key of translations, or meta.lang). Default: the document language. The reader can still switch." },
         }),
         false => json!({
             "slug": { "type": "string" },
             "version": { "type": "integer", "minimum": 1, "description": "Version number. Default: the latest." },
             "destination": { "type": "string", "enum": ["link", "waifuvault"], "description": "Default: link." },
+            "lang": { "type": "string", "description": "Language the export opens in (a key of translations, or meta.lang). Default: the document language. The reader can still switch." },
         }),
     };
     let image_input = match local_files {

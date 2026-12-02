@@ -411,7 +411,39 @@ export interface FlowBlock extends WithRefs {
     caption?: Md;
 }
 
+export type ChangeStatus = 'new' | 'changed' | 'proposed' | 'legacy' | 'removed';
+export interface EntityColumn {
+    name: string;
+    type?: string;
+    key?: 'pk' | 'fk' | 'uk';
+    note?: string;
+    status?: ChangeStatus;
+}
+export interface EntityTable extends Owned {
+    name: string;
+    status?: ChangeStatus;
+    note?: string;
+    columns: EntityColumn[];
+}
+export interface EntityRelation {
+    from: string;
+    to: string;
+    from_column?: string;
+    to_column?: string;
+    kind?: string;
+    label?: string;
+    status?: ChangeStatus;
+}
+export interface EntitiesBlock extends WithRefs {
+    type: 'entities';
+    direction?: 'LR' | 'TB';
+    tables: EntityTable[];
+    relations?: EntityRelation[];
+    caption?: Md;
+}
+
 export type Block =
+    | EntitiesBlock
     | FlowBlock
     | DecisionsBlock
     | LegendBlock

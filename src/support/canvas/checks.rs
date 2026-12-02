@@ -93,6 +93,7 @@ pub fn broken_references(document: &Value) -> Vec<String> {
 
     errors.extend(decision_references(document));
     errors.extend(flow_references(document));
+    errors.extend(entity_references(document));
 
     errors
 }
@@ -152,6 +153,54 @@ fn flow_references(document: &Value) -> Vec<String> {
             };
             if !groups.contains(&group) {
                 errors.push(format!("{path}.nodes[{index}].group: group \"{group}\" does not exist"));
+            }
+        }
+    }
+
+    errors
+}
+
+/// Table and column names that repeat, and relations whose tables or columns don't exist.
+fn entity_references(document: &Value) -> Vec<String> {
+    let mut errors = Vec::new();
+    for (pointer, block) in blocks_of(document, "entities") {
+        let path = shown_path(&pointer);
+        let names = field_values(block, "tables", "name");
+        for name in unique(later_repeats(&names)) {
+            errors.push(format!("{path}: table \"{name}\" repeats"));
+        }
+
+        let tables = items_of(block, "tables");
+        for (index, table) in tables.iter().enumerate() {
+            let columns = field_values(table, "columns", "name");
+            for column in unique(later_repeats(&columns)) {
+                errors.push(format!("{path}.tables[{index}]: column \"{column}\" repeats"));
+            }
+        }
+
+        let columns_of = |name: &str| {
+            tables
+                .iter()
+                .find(|table| table.get("name").and_then(Value::as_str) == Some(name))
+                .map(|table| field_values(table, "columns", "name"))
+        };
+        for (index, relation) in items_of(block, "relations").iter().enumerate() {
+            for end in ["from", "to"] {
+                let table = relation.get(end).and_then(Value::as_str).unwrap_or_default();
+                let Some(columns) = columns_of(table) else {
+                    errors.push(format!(
+                        "{path}.relations[{index}].{end}: table \"{table}\" does not exist"
+                    ));
+                    continue;
+                };
+                let column_key = format!("{end}_column");
+                if let Some(column) = relation.get(&column_key).and_then(Value::as_str)
+                    && !columns.contains(&column)
+                {
+                    errors.push(format!(
+                        "{path}.relations[{index}].{column_key}: column \"{table}.{column}\" does not exist"
+                    ));
+                }
             }
         }
     }
@@ -273,7 +322,8 @@ fn owners(document: &Value) -> Vec<&str> {
 }
 
 /// Every status key the frames use that `statuses` doesn't declare, once each. Inside a
-/// `decisions` block, the built-in decision states count as declared.
+/// `decisions` block, the built-in decision states count as declared; `entities` has its own
+/// fixed states and is skipped.
 fn unknown_statuses(document: &Value) -> Vec<&str> {
     let mut used = Vec::new();
     for frame in frames(document) {
@@ -297,6 +347,7 @@ fn unknown_statuses(document: &Value) -> Vec<&str> {
 
 fn collect_statuses<'v>(value: &'v Value, in_decisions: bool, used: &mut Vec<(&'v str, bool)>) {
     match value {
+        Value::Object(_) if is_block(value, "entities") => {}
         Value::Object(fields) => {
             let in_decisions = in_decisions || is_block(value, "decisions");
             used.extend(

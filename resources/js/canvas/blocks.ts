@@ -13,6 +13,8 @@ import type {
     CountersBlock,
     DecisionItem,
     DecisionsBlock,
+    EntitiesBlock,
+    EntityTable,
     ExportList,
     FlowBlock,
     FlowNode,
@@ -46,7 +48,7 @@ import type {
     TimelineBlock,
     TranscriptBlock,
 } from './types';
-import { curve, layoutGraph, textWidth, wrap } from './graph';
+import { MONO_EM, curve, layoutGraph, textWidth, wrap } from './graph';
 import type { Placed, Point } from './graph';
 
 export const PALETTE: Record<string, string> = {
@@ -573,6 +575,202 @@ const flow: Renderer<FlowBlock> = (b, ctx, p) => {
     return `<figure class="dg flow"${root(p, 'flow')}>${svgHtml}${b.caption ? `<figcaption>${md(b.caption)}</figcaption>` : ''}${refsDiv(b.refs, ctx)}</figure>`;
 };
 
+const ENT = {
+    name: 13,
+    col: 12,
+    type: 11.5,
+    note: 11,
+    tag: 9.5,
+    head: 36,
+    row: 25,
+    noteLine: 14,
+    padX: 12,
+    key: 30,
+    min: 210,
+    max: 440,
+};
+
+interface SizedTable {
+    table: EntityTable;
+    index: number;
+    note: string[];
+    columnNotes: string[];
+    rowTops: number[];
+    width: number;
+    height: number;
+}
+
+const fit = (text: string, width: number, size: number, em: number) => {
+    const room = Math.max(4, Math.floor(width / (size * em)));
+    return text.length > room ? `${text.slice(0, room - 1)}…` : text;
+};
+
+function sizeTable(table: EntityTable, index: number): SizedTable {
+    const tag = table.status ? textWidth(table.status.toUpperCase(), ENT.tag, MONO_EM) + 22 : 0;
+    const widest = Math.max(
+        textWidth(table.name, ENT.name, MONO_EM) * 1.06 + tag,
+        ...table.columns.map((c) =>
+            Math.max(
+                ENT.key + textWidth(c.name, ENT.col, MONO_EM) + 24 + textWidth(c.type ?? '', ENT.type, MONO_EM),
+                ENT.key + textWidth(c.note ?? '', ENT.note) + 4,
+            ),
+        ),
+    );
+    const width = Math.min(ENT.max, Math.max(ENT.min, widest + ENT.padX * 2));
+    const note = table.note ? wrap(table.note, width - ENT.padX * 2, ENT.note).slice(0, 2) : [];
+    const columnNotes = table.columns.map((c) =>
+        c.note ? fit(c.note, width - ENT.padX * 2 - ENT.key, ENT.note, 0.56) : '',
+    );
+    let y = ENT.head + (note.length ? note.length * ENT.noteLine + 8 : 0);
+    const rowTops = table.columns.map((_, k) => {
+        const top = y;
+        y += ENT.row + (columnNotes[k] ? ENT.noteLine : 0);
+        return top;
+    });
+    return { table, index, note, columnNotes, rowTops, width, height: y + 6 };
+}
+
+function tableSvg(sized: SizedTable, box: Placed, ctx: RenderContext, pointer: string): string {
+    const { table } = sized;
+    const left = box.x - box.width / 2;
+    const top = box.y - box.height / 2;
+    const right = left + box.width;
+    const status = table.status ?? '';
+    const tag = table.status
+        ? (() => {
+              const w = textWidth(table.status.toUpperCase(), ENT.tag, MONO_EM) + 12;
+              return `<rect class="etag-bg ${status}" x="${right - ENT.padX - w}" y="${top + 10}" width="${w}" height="17" rx="5"/><text class="etag ${status}" x="${right - ENT.padX - w / 2}" y="${top + 22}" text-anchor="middle">${esc(table.status.toUpperCase())}</text>`;
+          })()
+        : '';
+    const note = sized.note
+        .map(
+            (line, i) =>
+                `<text class="enote" x="${left + ENT.padX}" y="${top + ENT.head + 11 + i * ENT.noteLine}">${esc(line)}</text>`,
+        )
+        .join('');
+    const rows = table.columns
+        .map((c, k) => {
+            const rowTop = top + sized.rowTops[k];
+            const height = ENT.row + (sized.columnNotes[k] ? ENT.noteLine : 0);
+            const tone = c.status ?? '';
+            const band =
+                c.status && c.status !== 'legacy'
+                    ? `<rect class="eband ${tone}" x="${left + 1}" y="${rowTop}" width="${box.width - 2}" height="${height}"/>`
+                    : '';
+            const key = c.key
+                ? `<text class="ek" x="${left + ENT.padX}" y="${rowTop + 16.5}">${c.key.toUpperCase()}</text>`
+                : '';
+            const deco = c.status === 'removed' ? ' text-decoration="line-through"' : '';
+            const columnNote = sized.columnNotes[k]
+                ? `<text class="enote" x="${left + ENT.padX + ENT.key}" y="${rowTop + ENT.row + 8}">${esc(sized.columnNotes[k])}</text>`
+                : '';
+            return `<g class="er ${tone}"${at(`${pointer}/columns/${k}`)}>${band}<line class="esep" x1="${left}" x2="${right}" y1="${rowTop}" y2="${rowTop}"/>${key}<text class="ec"${deco} x="${left + ENT.padX + ENT.key}" y="${rowTop + 16.5}">${esc(c.name)}</text><text class="et" x="${right - ENT.padX}" y="${rowTop + 16.5}" text-anchor="end">${esc(c.type ?? '')}</text>${columnNote}</g>`;
+        })
+        .join('');
+    const deco = table.status === 'removed' ? ' text-decoration="line-through"' : '';
+    return `<g class="etb ${status}"${at(pointer)}${own(table.owner, ctx)}><rect class="ent ${status}" x="${left}" y="${top}" width="${box.width}" height="${box.height}" rx="10"/><path class="ehead ${status}" d="M${left + 10},${top} H${right - 10} A10,10 0 0 1 ${right},${top + 10} V${top + ENT.head} H${left} V${top + 10} A10,10 0 0 1 ${left + 10},${top} Z"/><text class="en"${deco} x="${left + ENT.padX}" y="${top + 23}">${esc(table.name)}</text>${tag}${note}${rows}</g>`;
+}
+
+const entities: Renderer<EntitiesBlock> = (b, ctx, p) => {
+    const where = `entities in "${ctx.frame.id}"`;
+    const byName = new Map<string, SizedTable>();
+    b.tables.forEach((table, index) => {
+        if (byName.has(table.name)) ctx.warn(`${where}: table "${table.name}" repeats`);
+        else byName.set(table.name, sizeTable(table, index));
+    });
+    const rowOf = (table: string, column: string | undefined) => {
+        if (!column) return undefined;
+        const sized = byName.get(table);
+        const k = sized?.table.columns.findIndex((c) => c.name === column) ?? -1;
+        if (k < 0) {
+            ctx.warn(`${where}: column "${table}.${column}" does not exist`);
+            return undefined;
+        }
+        return sized ? sized.rowTops[k] + ENT.row / 2 : undefined;
+    };
+    const relations = (b.relations ?? [])
+        .map((relation, index) => ({ relation, index }))
+        .filter(({ relation }) => {
+            const known = byName.has(relation.from) && byName.has(relation.to);
+            if (!known)
+                ctx.warn(`${where}: relation ${relation.from} -> ${relation.to} names a table that does not exist`);
+            return known;
+        });
+    const caption = (r: (typeof relations)[number]['relation']) =>
+        [r.kind, r.label].filter((x) => Boolean(x)).join(' · ');
+    const sizedTables = [...byName.values()];
+    const laid = layoutGraph(
+        sizedTables.map((t) => ({ id: t.table.name, width: t.width, height: t.height })),
+        relations.map(({ relation }) => {
+            const label = caption(relation);
+            return {
+                from: relation.from,
+                to: relation.to,
+                labelWidth: label ? textWidth(label, FLOW.edge, 0.62) + 16 : undefined,
+            };
+        }),
+        [],
+        { direction: b.direction ?? 'LR', nodesep: 50, ranksep: 110 },
+    );
+    const bounds: Bounds = { minX: 0, minY: 0, maxX: laid.width, maxY: laid.height };
+
+    const relationsSvg = relations
+        .map(({ relation, index }, k) => {
+            const source = laid.nodes.get(relation.from);
+            const target = laid.nodes.get(relation.to);
+            if (!source || !target) return '';
+            const fromRow = rowOf(relation.from, relation.from_column);
+            const toRow = rowOf(relation.to, relation.to_column);
+            let d: string;
+            let mid: Point | null = laid.edges[k].label;
+            if (fromRow === undefined && toRow === undefined) {
+                d = curve(laid.edges[k].points);
+                laid.edges[k].points.forEach((pt) => grow(bounds, pt.x, pt.y));
+            } else {
+                const sy = fromRow === undefined ? source.y : source.y - source.height / 2 + fromRow;
+                const ty = toRow === undefined ? target.y : target.y - target.height / 2 + toRow;
+                const rightward = target.x > source.x + 1;
+                const leftward = target.x < source.x - 1;
+                const sx = leftward ? source.x - source.width / 2 : source.x + source.width / 2;
+                const tx = rightward ? target.x - target.width / 2 : target.x + target.width / 2;
+                const bend = Math.max(50, Math.abs(tx - sx) / 2);
+                const c1 = sx + (leftward ? -bend : bend);
+                const c2 = tx + (rightward ? -bend : bend);
+                d = `M${sx},${sy} C${c1},${sy} ${c2},${ty} ${tx},${ty}`;
+                mid = { x: (sx + 3 * c1 + 3 * c2 + tx) / 8, y: (sy + 3 * sy + 3 * ty + ty) / 8 };
+                grow(
+                    bounds,
+                    Math.min(sx, tx, c1, c2),
+                    Math.min(sy, ty),
+                    Math.abs(Math.max(sx, tx, c1, c2) - Math.min(sx, tx, c1, c2)),
+                    Math.abs(ty - sy),
+                );
+            }
+            const label = caption(relation);
+            const tag =
+                label && mid
+                    ? (() => {
+                          const w = textWidth(label, FLOW.edge, 0.62) + 16;
+                          grow(bounds, mid.x - w / 2, mid.y - 11, w, 22);
+                          return `<rect class="elbg" x="${(mid.x - w / 2).toFixed(1)}" y="${(mid.y - 11).toFixed(1)}" width="${w.toFixed(1)}" height="22" rx="6"/><text class="el" x="${mid.x.toFixed(1)}" y="${(mid.y + 4).toFixed(1)}" text-anchor="middle">${esc(label)}</text>`;
+                      })()
+                    : '';
+            return `<g class="fe"${at(`${p}/relations/${index}`)}><path class="e rel ${relation.status ?? ''}" d="${d}"/>${tag}</g>`;
+        })
+        .join('');
+    const tablesSvg = sizedTables
+        .map((sized) => {
+            const box = laid.nodes.get(sized.table.name);
+            if (!box) return '';
+            grow(bounds, box.x - box.width / 2, box.y - box.height / 2, box.width, box.height);
+            return tableSvg(sized, box, ctx, `${p}/tables/${sized.index}`);
+        })
+        .join('');
+    const label = b.caption ? plain(b.caption) : `data model with ${sizedTables.length} tables`;
+    const svgHtml = diagramSvg(`${relationsSvg}${tablesSvg}`, bounds, label, ctx, where);
+    return `<figure class="dg flow ents"${root(p, 'entities')}>${svgHtml}${b.caption ? `<figcaption>${md(b.caption)}</figcaption>` : ''}${refsDiv(b.refs, ctx)}</figure>`;
+};
+
 const svg: Renderer<SvgBlock> = (b, ctx, p) => {
     if (/<script|<foreignObject|\son\w+=/i.test(b.svg))
         ctx.warn('svg with script, foreignObject, or on* handler: remove it');
@@ -878,6 +1076,7 @@ export const BLOCKS: Renderers = {
     legend,
     decisions,
     flow,
+    entities,
     svg,
     html,
     hero,

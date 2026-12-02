@@ -1125,6 +1125,146 @@
           "refs": "AG-221 #418"
         }
       ]
+    },
+    {
+      "id": "data-model",
+      "title": "Pix adds one column to bookings and proposes a refunds table",
+      "nav": "Data model",
+      "band": "teal",
+      "width": 1400,
+      "body": [
+        {
+          "type": "entities",
+          "tables": [
+            {
+              "name": "clinics",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "name",
+                  "type": "varchar"
+                },
+                {
+                  "name": "network_id",
+                  "type": "uuid",
+                  "key": "fk"
+                }
+              ]
+            },
+            {
+              "name": "bookings",
+              "status": "changed",
+              "owner": "bruno",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "clinic_id",
+                  "type": "uuid",
+                  "key": "fk"
+                },
+                {
+                  "name": "slot_at",
+                  "type": "timestamp"
+                },
+                {
+                  "name": "pix_txid",
+                  "type": "varchar(64)",
+                  "key": "uk",
+                  "status": "new",
+                  "note": "filled by the bank webhook"
+                },
+                {
+                  "name": "paid_at",
+                  "type": "timestamp",
+                  "status": "new"
+                },
+                {
+                  "name": "desk_payment",
+                  "type": "bool",
+                  "status": "removed",
+                  "note": "front desk no longer charges"
+                }
+              ]
+            },
+            {
+              "name": "refunds",
+              "status": "proposed",
+              "note": "Waits for the refund decision (frame 17).",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "booking_id",
+                  "type": "uuid",
+                  "key": "fk"
+                },
+                {
+                  "name": "amount",
+                  "type": "numeric(10,2)"
+                },
+                {
+                  "name": "reason",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "name": "desk_receipts",
+              "status": "legacy",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "booking_id",
+                  "type": "uuid",
+                  "key": "fk"
+                }
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "from": "bookings",
+              "from_column": "clinic_id",
+              "to": "clinics",
+              "to_column": "id",
+              "kind": "N:1"
+            },
+            {
+              "from": "refunds",
+              "from_column": "booking_id",
+              "to": "bookings",
+              "to_column": "id",
+              "kind": "N:1",
+              "status": "proposed"
+            },
+            {
+              "from": "desk_receipts",
+              "from_column": "booking_id",
+              "to": "bookings",
+              "to_column": "id",
+              "kind": "1:1",
+              "status": "removed"
+            }
+          ],
+          "caption": "Green rows are new, red rows go away, the dashed table is only proposed.",
+          "refs": "AG-221"
+        }
+      ]
     }
   ],
   "links": [
@@ -1186,7 +1326,8 @@
       ],
       [
         "decisions",
-        "payment-flow"
+        "payment-flow",
+        "data-model"
       ]
     ],
     "gap": 150
@@ -1212,6 +1353,7 @@
     "questions",
     "message",
     "decisions",
-    "payment-flow"
+    "payment-flow",
+    "data-model"
   ]
 }

@@ -5,7 +5,7 @@ use common::standup;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const NEW_BLOCKS: [&str; 3] = ["legend", "decisions", "flow"];
+const NEW_BLOCKS: [&str; 4] = ["legend", "decisions", "flow", "entities"];
 
 fn with_block(block: Value) -> Value {
     let mut document = standup();
@@ -176,4 +176,30 @@ async fn a_flow_node_takes_plain_labels_within_the_limit() {
 
     assert_eq!(validation.errors.len(), 1, "{:?}", validation.errors);
     assert!(validation.errors[0].starts_with("$.frames[4].body[0].nodes[0].label"));
+}
+
+#[laravel::test]
+async fn a_relation_names_tables_and_columns_that_exist() {
+    let document = with_block(json!({
+        "type": "entities",
+        "tables": [
+            { "name": "bookings", "columns": [{ "name": "id" }, { "name": "clinic_id" }, { "name": "id" }] },
+            { "name": "clinics", "columns": [{ "name": "id" }] },
+        ],
+        "relations": [
+            { "from": "bookings", "from_column": "clinic_ref", "to": "clinics", "to_column": "id" },
+            { "from": "refunds", "to": "bookings" },
+        ],
+    }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(
+        validation.errors,
+        [
+            "$.frames[4].body[0].tables[0]: column \"id\" repeats",
+            "$.frames[4].body[0].relations[0].from_column: column \"bookings.clinic_ref\" does not exist",
+            "$.frames[4].body[0].relations[1].from: table \"refunds\" does not exist",
+        ]
+    );
 }

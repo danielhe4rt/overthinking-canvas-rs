@@ -524,6 +524,9 @@
         },
         {
           "$ref": "#/$defs/block.flow"
+        },
+        {
+          "$ref": "#/$defs/block.entities"
         }
       ]
     },
@@ -2714,6 +2717,236 @@
             }
           ],
           "caption": "Only what we created is deleted."
+        }
+      ]
+    },
+    "block.entities": {
+      "x-kind": "component",
+      "x-use": "Data model the engine lays out: tables with their columns, keys, and the relations between them. status marks what a change does (new, changed, proposed, legacy, removed) on a table, a column, or a relation. A relation with from_column and to_column leaves from the exact rows. kind is the cardinality ('1:N', '1:0..1').",
+      "type": "object",
+      "required": [
+        "type",
+        "tables"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "entities"
+        },
+        "direction": {
+          "enum": [
+            "LR",
+            "TB"
+          ]
+        },
+        "tables": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "columns"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "status": {
+                "enum": [
+                  "new",
+                  "changed",
+                  "proposed",
+                  "legacy",
+                  "removed"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              },
+              "columns": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 48
+                    },
+                    "type": {
+                      "type": "string",
+                      "maxLength": 32
+                    },
+                    "key": {
+                      "enum": [
+                        "pk",
+                        "fk",
+                        "uk"
+                      ]
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "status": {
+                      "enum": [
+                        "new",
+                        "changed",
+                        "proposed",
+                        "legacy",
+                        "removed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "from_column": {
+                "type": "string"
+              },
+              "to_column": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "status": {
+                "enum": [
+                  "new",
+                  "changed",
+                  "proposed",
+                  "legacy",
+                  "removed"
+                ]
+              }
+            }
+          }
+        },
+        "caption": {
+          "$ref": "#/$defs/md"
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        }
+      },
+      "examples": [
+        {
+          "type": "entities",
+          "tables": [
+            {
+              "name": "bookings",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "clinic_id",
+                  "type": "uuid",
+                  "key": "fk"
+                },
+                {
+                  "name": "paid_at",
+                  "type": "timestamp",
+                  "status": "new",
+                  "note": "set by the bank webhook"
+                },
+                {
+                  "name": "desk_payment",
+                  "type": "bool",
+                  "status": "removed"
+                }
+              ]
+            },
+            {
+              "name": "clinics",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "name",
+                  "type": "varchar"
+                }
+              ]
+            },
+            {
+              "name": "refunds",
+              "status": "proposed",
+              "note": "Waits for the refund decision.",
+              "columns": [
+                {
+                  "name": "id",
+                  "type": "uuid",
+                  "key": "pk"
+                },
+                {
+                  "name": "booking_id",
+                  "type": "uuid",
+                  "key": "fk"
+                },
+                {
+                  "name": "amount",
+                  "type": "numeric"
+                }
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "from": "bookings",
+              "from_column": "clinic_id",
+              "to": "clinics",
+              "to_column": "id",
+              "kind": "N:1"
+            },
+            {
+              "from": "refunds",
+              "from_column": "booking_id",
+              "to": "bookings",
+              "to_column": "id",
+              "kind": "N:1",
+              "status": "proposed"
+            }
+          ]
         }
       ]
     }

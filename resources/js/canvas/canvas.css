@@ -1617,6 +1617,118 @@ table.tbl {
 .flow svg {
     margin: 0 auto;
 }
+.dg .ent {
+    fill: #fff;
+    stroke: #1d1b1740;
+    stroke-width: 1.4;
+}
+.dg .ehead {
+    fill: var(--paper);
+}
+.dg .ehead.new {
+    fill: var(--mint-bg);
+}
+.dg .ehead.changed {
+    fill: var(--yellow-bg);
+}
+.dg .ehead.proposed {
+    fill: var(--blue-bg);
+}
+.dg .ehead.removed {
+    fill: var(--red-bg);
+}
+.dg .ent.new {
+    stroke: var(--mint);
+}
+.dg .ent.changed {
+    stroke: #c9a800;
+}
+.dg .ent.proposed {
+    stroke: var(--blue);
+    stroke-dasharray: 6 4;
+}
+.dg .ent.removed {
+    stroke: var(--red);
+    stroke-dasharray: 6 4;
+}
+.dg .etb.legacy text {
+    fill: var(--ink-3);
+}
+.dg .en {
+    font: 700 13px var(--mono);
+}
+.dg .ec {
+    font: 500 12px var(--mono);
+}
+.dg .et {
+    font: 400 11.5px var(--mono);
+    fill: var(--ink-3);
+}
+.dg .ek {
+    font: 700 9.5px var(--mono);
+    fill: var(--blue);
+}
+.dg .enote {
+    font-size: 11px;
+    fill: var(--ink-3);
+}
+.dg .esep {
+    stroke: var(--line);
+}
+.dg .eband.new {
+    fill: #dff3ea99;
+}
+.dg .eband.changed {
+    fill: #fff1a899;
+}
+.dg .eband.proposed {
+    fill: #d5e6ff80;
+}
+.dg .eband.removed {
+    fill: #fbe3e099;
+}
+.dg .er.removed .ec,
+.dg .er.legacy text {
+    fill: var(--ink-3);
+}
+.dg .etag {
+    font: 700 9.5px var(--mono);
+    fill: var(--ink-2);
+}
+.dg .etag-bg {
+    fill: var(--line);
+}
+.dg .etag-bg.new {
+    fill: var(--mint);
+}
+.dg .etag-bg.changed {
+    fill: var(--yellow);
+}
+.dg .etag-bg.proposed {
+    fill: var(--blue);
+}
+.dg .etag-bg.removed {
+    fill: var(--red);
+}
+.dg .etag.new,
+.dg .etag.proposed,
+.dg .etag.removed {
+    fill: #fff;
+}
+.dg .e.rel {
+    stroke-width: 1.6;
+}
+.dg .e.rel.new {
+    stroke: var(--mint);
+}
+.dg .e.rel.proposed {
+    stroke: var(--blue);
+    stroke-dasharray: 6 5;
+}
+.dg .e.rel.removed {
+    stroke: var(--red);
+    stroke-dasharray: 6 5;
+}
 .dg figcaption {
     font-size: 13px;
     color: var(--ink-2);

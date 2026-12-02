@@ -241,3 +241,31 @@ async fn a_timeline_event_takes_a_time_of_day() {
     assert_eq!(invalid.errors.len(), 1, "{:?}", invalid.errors);
     assert!(invalid.errors[0].starts_with("$.frames[4].body[0].events[0].time"));
 }
+
+#[laravel::test]
+async fn an_item_takes_a_detail_with_body_and_refs() {
+    let mut document = with_block(json!({
+        "type": "flow",
+        "nodes": [
+            {
+                "id": "push",
+                "label": "Push job",
+                "detail": { "title": "Why it waits", "body": "It runs **after** the day closes.\n\nRetry up to 1 h.", "refs": "#34" },
+            },
+            { "id": "done", "label": "Done" },
+        ],
+        "edges": [{ "from": "push", "to": "done" }],
+    }));
+
+    let valid = validate(&Draft::new(document.clone())).await;
+    document["frames"][4]["body"][0]["nodes"][1]["detail"] = json!({ "refs": "#34" });
+    let missing_body = validate(&Draft::new(document.clone())).await;
+    document["frames"][4]["body"][0]["nodes"][1]["detail"] = json!({ "body": "ok", "image": "x.png" });
+    let unknown_key = validate(&Draft::new(document)).await;
+
+    assert_eq!(valid.errors, Vec::<String>::new());
+    assert_eq!(missing_body.errors.len(), 1, "{:?}", missing_body.errors);
+    assert!(missing_body.errors[0].starts_with("$.frames[4].body[0].nodes[1].detail"));
+    assert_eq!(unknown_key.errors.len(), 1, "{:?}", unknown_key.errors);
+    assert!(unknown_key.errors[0].starts_with("$.frames[4].body[0].nodes[1].detail"));
+}

@@ -141,6 +141,29 @@
       "type": "string",
       "description": "Id in people, or 'none'. Connects the item to the owner filter."
     },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body"
+      ],
+      "description": "More context for the item, shown in the panel when the reader clicks it in Explore mode. Use it for what does not fit on the canvas: the reasoning, the full quote, the code path, the history. Items without detail are not clickable in Explore mode.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "md. Default: the item label."
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "md. A blank line starts a new paragraph."
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        }
+      }
+    },
     "color": {
       "type": "string",
       "description": "Palette name (ink, red, mint, navy, blue, yellow, purple, orange, teal, gray, pink, brown), person id or #hex."
@@ -689,6 +712,9 @@
         },
         "owner": {
           "$ref": "#/$defs/owner"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
         }
       },
       "examples": [
@@ -748,6 +774,9 @@
               },
               "owner": {
                 "$ref": "#/$defs/owner"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -823,6 +852,9 @@
               },
               "owner": {
                 "$ref": "#/$defs/owner"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -876,6 +908,9 @@
                   },
                   "from": {
                     "type": "string"
+                  },
+                  "detail": {
+                    "$ref": "#/$defs/detail"
                   }
                 }
               }
@@ -1142,6 +1177,9 @@
         },
         "hot": {
           "type": "boolean"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
         }
       }
     },
@@ -1216,6 +1254,9 @@
               },
               "owner": {
                 "$ref": "#/$defs/owner"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1282,6 +1323,9 @@
               },
               "color": {
                 "$ref": "#/$defs/color"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1338,6 +1382,9 @@
               },
               "hot": {
                 "type": "boolean"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1406,6 +1453,9 @@
               },
               "refs": {
                 "$ref": "#/$defs/refs"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1502,6 +1552,9 @@
               },
               "color": {
                 "$ref": "#/$defs/color"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1553,6 +1606,9 @@
               },
               "text": {
                 "$ref": "#/$defs/md"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1632,6 +1688,9 @@
               },
               "owner": {
                 "$ref": "#/$defs/owner"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1731,6 +1790,9 @@
                     },
                     "owner": {
                       "$ref": "#/$defs/owner"
+                    },
+                    "detail": {
+                      "$ref": "#/$defs/detail"
                     }
                   }
                 }
@@ -1807,6 +1869,9 @@
               },
               "color": {
                 "$ref": "#/$defs/color"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1856,6 +1921,9 @@
                   "b1",
                   "b2"
                 ]
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -1936,6 +2004,9 @@
               },
               "refs": {
                 "$ref": "#/$defs/refs"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -2144,6 +2215,9 @@
         "apex": {
           "type": "object",
           "description": "ApexCharts options merged over the generated ones. Use sparingly."
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
         }
       },
       "examples": [
@@ -2485,6 +2559,9 @@
               },
               "refs": {
                 "$ref": "#/$defs/refs"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -2586,6 +2663,9 @@
               },
               "owner": {
                 "$ref": "#/$defs/owner"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -2618,6 +2698,9 @@
               },
               "dashed": {
                 "type": "boolean"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -2816,9 +2899,15 @@
                         "legacy",
                         "removed"
                       ]
+                    },
+                    "detail": {
+                      "$ref": "#/$defs/detail"
                     }
                   }
                 }
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -2861,6 +2950,9 @@
                   "legacy",
                   "removed"
                 ]
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -2989,6 +3081,9 @@
               },
               "text": {
                 "$ref": "#/$defs/md"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }
@@ -3030,6 +3125,9 @@
               },
               "refs": {
                 "$ref": "#/$defs/refs"
+              },
+              "detail": {
+                "$ref": "#/$defs/detail"
               }
             }
           }

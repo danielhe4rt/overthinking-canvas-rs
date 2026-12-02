@@ -1,6 +1,6 @@
-import { NONE_OWNER, color, dayMonth, renderFrame } from './blocks';
+import { NONE_OWNER, color, dayMonth, esc, md, refsHtml, renderFrame } from './blocks';
 import type { RenderContext } from './blocks';
-import type { CanvasData, CanvasDocument, ResolvedPerson, TranscriptBlock } from './types';
+import type { CanvasData, CanvasDocument, Detail, DetailView, ResolvedPerson, TranscriptBlock } from './types';
 import { anchorLabel, pointerGet } from './anchors';
 import { uiHtml } from './ui';
 
@@ -46,6 +46,45 @@ function compilePatterns(document: CanvasDocument, warn: (message: string) => vo
             return [];
         }
     });
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isDetail = (value: unknown): value is Detail => isRecord(value) && typeof value.body === 'string';
+
+const pointerKey = (key: string) => key.replace(/~/g, '~0').replace(/\//g, '~1');
+
+const paragraphs = (body: string) =>
+    body
+        .split(/\n\s*\n/)
+        .map((paragraph) => paragraph.trim())
+        .filter((paragraph) => paragraph.length > 0)
+        .map((paragraph) => `<p>${paragraph.split('\n').map(md).join('<br>')}</p>`)
+        .join('');
+
+function renderDetails(document: CanvasDocument, ctx: RenderContext): Record<string, DetailView> {
+    const details: Record<string, DetailView> = {};
+    const walk = (node: unknown, pointer: string) => {
+        if (Array.isArray(node)) {
+            node.forEach((child, i) => walk(child, `${pointer}/${i}`));
+            return;
+        }
+        if (!isRecord(node)) return;
+        if (isDetail(node.detail)) {
+            const { title, body, refs } = node.detail;
+            details[pointer] = {
+                title: title ? md(title) : esc(anchorLabel(document, pointer)),
+                body: paragraphs(body),
+                refs: refsHtml(refs, ctx),
+            };
+        }
+        Object.entries(node)
+            .filter(([key]) => key !== 'detail')
+            .forEach(([key, child]) => walk(child, `${pointer}/${pointerKey(key)}`));
+    };
+    document.frames.forEach((frame, i) => walk(frame, `/frames/${i}`));
+    return details;
 }
 
 export function renderCanvas(document: CanvasDocument, options: RenderOptions = {}): RenderResult {
@@ -110,6 +149,7 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
         actions: ctx.actions,
         exports: ctx.exports,
         hasTranscript: Boolean(transcript),
+        details: renderDetails(document, ctx),
         document,
     };
 

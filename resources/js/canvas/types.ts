@@ -3,6 +3,19 @@ export type RefLink = { label: string; url: string };
 export type Refs = string | (string | RefLink)[];
 export type Tone = string;
 
+export interface Detail {
+    title?: Md;
+    body: Md;
+    refs?: Refs;
+}
+
+/** A detail rendered to HTML, keyed by the anchor of its item. */
+export interface DetailView {
+    title: string;
+    body: string;
+    refs: string;
+}
+
 export interface Person {
     name: string;
     full?: string;
@@ -513,6 +526,7 @@ export interface CanvasData {
     actions: ActionRecord[];
     exports: ExportList[];
     hasTranscript: boolean;
+    details: Record<string, DetailView>;
     document: CanvasDocument;
 }
 

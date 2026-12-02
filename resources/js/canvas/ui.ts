@@ -16,6 +16,7 @@ export function uiHtml({ brand, brandSmall, brandColors, hasTranscript, transcri
   <div class="pill brand-pill"><span class="brand"><i${brandStyle}></i><span class="bt">${esc(brand)}</span> <small>${esc(brandSmall)}</small></span></div>
   <div class="pill" id="filters" aria-label="Filter by owner" hidden></div>
   <span class="sp"></span>
+  <div class="pill" id="langs" role="group" aria-label="Language" hidden></div>
   <div class="pill" id="interact" role="group" aria-label="What a click on an item does" hidden>
     <button class="btn" data-interact="explore" aria-pressed="false" title="Click an item with a blue dot to read its details">Explore</button>
     <button class="btn" data-interact="ask" aria-pressed="false" title="Click an item to ask about it">Ask</button>

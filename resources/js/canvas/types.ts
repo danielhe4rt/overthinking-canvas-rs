@@ -44,6 +44,7 @@ export interface Meta {
     brand_colors?: string[];
     kind?: string;
     summary?: string;
+    lang?: string;
     tags?: string[];
     project?: string;
 }
@@ -84,6 +85,7 @@ export interface CanvasDocument {
     links?: Link[];
     layout?: { rows?: string[][]; gap?: number };
     tour?: TourStop[];
+    translations?: Record<string, Record<string, string>>;
 }
 
 export type TranscriptLine = [string, string];
@@ -539,6 +541,7 @@ export interface CanvasPayload {
     document: CanvasDocument;
     transcript?: TranscriptBlock[] | null;
     badges?: Record<string, number>;
+    lang?: string;
 }
 
 export interface AskInfo {

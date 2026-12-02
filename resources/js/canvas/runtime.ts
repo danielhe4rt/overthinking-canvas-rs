@@ -28,6 +28,15 @@ export interface MountOptions {
     onPickCancel?: () => void;
     warnings?: string[];
     check?: boolean;
+    languages?: string[];
+    lang?: string;
+    onLang?: (lang: string) => void;
+    view?: CanvasView;
+}
+
+export interface CanvasView {
+    cam: Camera;
+    scroll: number;
 }
 
 export interface Rect {
@@ -53,6 +62,7 @@ export interface CanvasHandle {
     setBadges: (badges: Record<string, number>) => void;
     pick: (active: boolean) => void;
     openTranscript: (ts: string) => void;
+    view: () => CanvasView;
     report: () => CheckReport;
     destroy: () => void;
     bounds: () => Rect;
@@ -1456,6 +1466,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             if (isList()) frameOf(hash.target).scrollIntoView({ block: 'start' });
             else focusFrame(hash.target, 0);
         }
+        restoreView();
         doc.documentElement.dataset.booted = '1';
         layoutBadges();
         if (pendingFocus) {
@@ -1465,6 +1476,39 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         }
         resolveReady();
     }
+
+    function restoreView() {
+        const view = options.view;
+        if (!view) return;
+        touched = true;
+        if (isList()) {
+            vp.scrollTop = view.scroll;
+            return;
+        }
+        Object.assign(cam, view.cam);
+        apply();
+    }
+
+    function currentView(): CanvasView {
+        return { cam: { ...cam }, scroll: vp.scrollTop };
+    }
+
+    const langs = options.languages ?? [];
+    if (langs.length > 1) {
+        const langBar = need('#langs');
+        langBar.hidden = false;
+        langBar.innerHTML = langs
+            .map((lang) => {
+                const on = lang === options.lang;
+                return `<button class="btn${on ? ' on' : ''}" data-lang="${esc(lang)}" aria-pressed="${on}">${esc(lang.toUpperCase())}</button>`;
+            })
+            .join('');
+        on<MouseEvent>(langBar, 'click', (e) => {
+            const lang = elementOf(e.target)?.closest<HTMLElement>('[data-lang]')?.dataset.lang;
+            if (lang && lang !== options.lang) options.onLang?.(lang);
+        });
+    }
+    if (options.lang) doc.documentElement.lang = options.lang;
 
     function destroy() {
         controller.abort();
@@ -1512,6 +1556,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         setBadges,
         pick: setPick,
         openTranscript: openTx,
+        view: currentView,
         report,
         destroy,
         bounds,

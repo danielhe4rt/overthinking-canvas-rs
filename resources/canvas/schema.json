@@ -95,6 +95,24 @@
       "items": {
         "$ref": "#/$defs/tourStop"
       }
+    },
+    "translations": {
+      "type": "object",
+      "description": "The same canvas in other languages. Each key is a two-letter language code, and each value maps a JSON Pointer of a text in the document (/frames/3/title, /frames/4/body/0/nodes/6/detail/body, /meta/title) to its translation. A text without a translation shows in the document language, and validate reports the coverage.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "examples": [
+        {
+          "en": {
+            "/meta/title": "Online booking v2 launch",
+            "/frames/0/title": "Summary"
+          }
+        }
+      ]
     }
   },
   "$defs": {
@@ -216,6 +234,11 @@
         "summary": {
           "type": "string",
           "description": "One sentence for the card on the server. The thesis of the canvas, not the agenda."
+        },
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2}$",
+          "description": "Language of the text in the document, as a two-letter code. Default: pt."
         },
         "tags": {
           "type": "array",

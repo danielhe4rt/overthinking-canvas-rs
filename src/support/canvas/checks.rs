@@ -1,3 +1,4 @@
+use super::translations::{translation_errors, translation_warnings};
 use serde_json::Value;
 
 use super::anchor::Anchor;
@@ -95,6 +96,7 @@ pub fn broken_references(document: &Value) -> Vec<String> {
     errors.extend(flow_references(document));
     errors.extend(entity_references(document));
     errors.extend(gate_rows(document));
+    errors.extend(translation_errors(document));
 
     errors
 }
@@ -279,6 +281,8 @@ pub fn warnings(document: &Value) -> Vec<String> {
             warnings.push(format!("{path}: image without width/height: the layout can shift"));
         }
     }
+
+    warnings.extend(translation_warnings(document));
 
     warnings
 }

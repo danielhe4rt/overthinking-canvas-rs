@@ -1,4 +1,4 @@
-import { NONE_OWNER, color, renderFrame } from './blocks';
+import { NONE_OWNER, color, dayMonth, renderFrame } from './blocks';
 import type { RenderContext } from './blocks';
 import type { CanvasData, CanvasDocument, ResolvedPerson, TranscriptBlock } from './types';
 import { anchorLabel, pointerGet } from './anchors';
@@ -88,7 +88,7 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
     }
 
     const meta = document.meta;
-    const displayDate = `${meta.date.slice(5, 7)}/${meta.date.slice(8, 10)}/${meta.date.slice(0, 4)}`;
+    const displayDate = `${dayMonth(meta.date)}/${meta.date.slice(0, 4)}`;
     const ui = uiHtml({
         brand: meta.brand ?? meta.title,
         brandSmall: meta.brand_small ?? displayDate,

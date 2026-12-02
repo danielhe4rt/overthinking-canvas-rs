@@ -162,6 +162,7 @@ const refsDiv = (refs: Refs | undefined, ctx: RenderContext) =>
 const refsInline = (refs: Refs | undefined, ctx: RenderContext) =>
     hasRefs(refs) ? `<span class="refs inline">${refsHtml(refs, ctx)}</span>` : '';
 const pad2 = (n: number) => String(n).padStart(2, '0');
+export const dayMonth = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export const plain = (value: string): string =>
     value
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -414,7 +415,7 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
     const x = (d: number) => left + d * px;
     const label = (iso: string) => {
         const dt = new Date(`${iso}T12:00:00`);
-        return `${WEEKDAYS[dt.getDay()]} ${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
+        return `${WEEKDAYS[dt.getDay()]} ${dayMonth(iso)}`;
     };
     let h = '';
     const tickEvery = Math.max(1, Math.ceil(36 / px));
@@ -423,7 +424,7 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
         const iso = dt.toISOString().slice(0, 10);
         h += `<div class="tl-day" style="left:${x(d)}px"></div>`;
         if (d % tickEvery === 0) {
-            h += `<div class="tl-tick${dt.getUTCDay() === 1 ? ' wk' : ''}" style="left:${x(d)}px">${iso.slice(5, 7)}/${iso.slice(8, 10)}</div>`;
+            h += `<div class="tl-tick${dt.getUTCDay() === 1 ? ' wk' : ''}" style="left:${x(d)}px">${dayMonth(iso)}</div>`;
         }
     }
     h += '<div class="tl-axis"></div>';

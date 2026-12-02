@@ -16,9 +16,9 @@ A meeting becomes a canvas when the canvas answers three things: what changed, w
 
 | What | How to recognize it | Where it goes |
 | --- | --- | --- |
-| decision | explicit acceptance; record the words ("Totally agreeing" is strong, a "Yeah" is weak) | `list` style `numbered` |
+| decision | explicit acceptance; record the words ("Totally agreeing" is strong, a "Yeah" is weak) | `decisions`: `when` with the time, `owner`, refs; a weak "Yeah" is `implicit`, a reversal is `superseded_by` |
 | working agreement | a rule for how the team will work | `list` style `squares` |
-| proposal | someone suggested it, nobody accepted it | `list` style `open` |
+| proposal | someone suggested it, nobody accepted it | `decisions` with status `open` or `recommended`, and your `pick` |
 | postponed | "depois", "não agora", "later", "next cycle" | `chips` |
 | action | "I'll", "can you", "vou", "fica comigo"; owner and deadline as they were said | `actions` (one per canvas) |
 | action without owner | something that must happen and nobody took | `actions` with owner `none`: often the most important finding |
@@ -37,10 +37,10 @@ Choose by what happened. A short stand-up fits in 6 to 8 frames. In reading orde
 | Summary | what is the thesis? | `hero`: title with `==highlight==`, chips (date, duration, people, project, "status lido às HH:MM"), 3 to 5 points, `counters` to the deadlines |
 | The next outside event | what arrives and what does not arrive by then? | `columns`: `list` checks (works today / does not arrive), `callout` red for a question without owner, ready `message` |
 | Decision queue | what waits for whom? | `stickies` grouped by urgency ("esta semana", "pode esperar"), with `pick` |
-| Critical path | what unblocks what? | `svg` with the deadline line, plus `cards` (forces, recommendation, blockers) |
+| Critical path | what unblocks what? | `flow` (tone `crit` on the blocker, `done` on what shipped), plus `cards` (forces, recommendation, blockers) |
 | Timeline | what happens when? | `timeline` with `ranges` (cycle, project) and `big` on the milestones |
 | Actionables | who does what by when? | `actions` with `owners`, `due`, and time refs |
-| Decisions | what was decided, agreed, proposed, and postponed? | `list` numbered, squares, and open, plus `chips` |
+| Decisions | what was decided, agreed, proposed, and postponed? | `decisions` (decided, open, superseded), `list` squares for agreements, plus `chips` |
 | Numbers | which data point changes the conversation? | `stats` or `bars`, plus `callout` |
 | Tracker × repository | does the state match what was said? | `table` with status and a Δ column, plus `risks` with label `Δ` |
 | Risks | what can go wrong and how to defuse it? | `risks` with `cols: 2` and `defuse` |

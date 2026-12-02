@@ -18,6 +18,8 @@
 | two `chart` side by side (`columns`) | 1300 to 1800 |
 | `imageboard` with 1 to 3 images | 1100 to 1600 |
 | `imageboard` with 4 or more, evidence board | 1600 to 2400 |
+| `decisions`, `gates` | 1100 to 1600 |
+| `flow`, `entities` | 1100 to 1800; past ~8 nodes in a row, use `direction: TB` or a wider frame |
 
 ### Chart and image board height
 
@@ -46,6 +48,10 @@ The cards spread by themselves into 4 bands. Many events on the same day run ove
 ### Broken image
 
 An image that does not load in 4 s becomes a placeholder and goes into `report.warnings`. Check that the `src` opens (`curl -fsSI <src>`) and upload it again with `canvas_upload_image` if the link died.
+
+### Shrunk diagram
+
+`flow` and `entities` are as wide as their layout and shrink to fit the frame. `canvas_check` warns when a diagram shrinks below 70%: widen the frame, switch `direction`, or split the graph in two frames.
 
 ### Unreadable SVG
 

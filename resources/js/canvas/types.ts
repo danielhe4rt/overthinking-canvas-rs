@@ -372,7 +372,23 @@ export interface LegendBlock {
     keys?: string[];
 }
 
+export interface DecisionItem extends Owned, WithRefs {
+    id?: string;
+    when?: string;
+    title: Md;
+    text?: Md;
+    status?: Status;
+    superseded_by?: string;
+    pick?: Md;
+}
+export interface DecisionsBlock {
+    type: 'decisions';
+    export?: string;
+    items: DecisionItem[];
+}
+
 export type Block =
+    | DecisionsBlock
     | LegendBlock
     | KickerBlock
     | TextBlock

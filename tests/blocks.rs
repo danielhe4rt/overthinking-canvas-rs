@@ -5,7 +5,7 @@ use common::standup;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const NEW_BLOCKS: [&str; 1] = ["legend"];
+const NEW_BLOCKS: [&str; 2] = ["legend", "decisions"];
 
 fn with_block(block: Value) -> Value {
     let mut document = standup();
@@ -84,5 +84,60 @@ async fn a_status_entry_needs_a_label_and_a_known_tone() {
             .errors
             .iter()
             .any(|error| error.starts_with("$.statuses.draft"))
+    );
+}
+
+#[laravel::test]
+async fn a_decision_takes_a_built_in_state_without_statuses() {
+    let document = with_block(json!({
+        "type": "decisions",
+        "items": [
+            { "title": "Ship on the 10th", "status": "recommended" },
+            { "title": "Hold edits on a closed day", "status": "open", "pick": "Hold them." },
+        ],
+    }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(validation.errors, Vec::<String>::new());
+    assert_eq!(validation.warnings, Vec::<String>::new());
+}
+
+#[laravel::test]
+async fn a_built_in_decision_state_outside_decisions_is_still_unknown() {
+    let document = with_block(json!({
+        "type": "table",
+        "columns": ["Topic", "State"],
+        "rows": [["Ship date", { "status": "open" }]],
+    }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(
+        validation.warnings,
+        ["status \"open\" is not in statuses: it shows as a gray pill"]
+    );
+}
+
+#[laravel::test]
+async fn superseded_by_must_name_a_decision_of_the_same_block() {
+    let document = with_block(json!({
+        "type": "decisions",
+        "items": [
+            { "id": "first", "title": "No deletes in v1", "superseded_by": "second" },
+            { "id": "first", "title": "Delete what we created" },
+            { "title": "Hold edits", "superseded_by": "missing" },
+        ],
+    }));
+
+    let validation = validate(&Draft::new(document)).await;
+
+    assert_eq!(
+        validation.errors,
+        [
+            "$.frames[4].body[0]: decision id \"first\" repeats",
+            "$.frames[4].body[0].items[0].superseded_by: decision \"second\" does not exist in this block",
+            "$.frames[4].body[0].items[2].superseded_by: decision \"missing\" does not exist in this block",
+        ]
     );
 }

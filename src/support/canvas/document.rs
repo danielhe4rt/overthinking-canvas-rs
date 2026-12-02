@@ -105,12 +105,18 @@ pub fn action_blocks(document: &Value) -> Vec<&Value> {
 /// Every `imageboard` block, including those nested in `columns`, with its JSON Pointer, in the
 /// order of the frames.
 pub fn imageboards(document: &Value) -> Vec<(String, &Value)> {
-    let mut boards = Vec::new();
+    blocks_of(document, "imageboard")
+}
+
+/// Every block of this type, including those nested in `columns`, with its JSON Pointer, in the
+/// order of the frames.
+pub fn blocks_of<'d>(document: &'d Value, block_type: &str) -> Vec<(String, &'d Value)> {
+    let mut blocks = Vec::new();
     for (index, frame) in frames(document).iter().enumerate() {
-        collect_blocks(frame, &format!("/frames/{index}"), "imageboard", &mut boards);
+        collect_blocks(frame, &format!("/frames/{index}"), block_type, &mut blocks);
     }
 
-    boards
+    blocks
 }
 
 /// Whether the value is a block of this type.

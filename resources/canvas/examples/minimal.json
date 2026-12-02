@@ -980,6 +980,51 @@
           ]
         }
       ]
+    },
+    {
+      "id": "decisions",
+      "title": "Pix at booking replaced the pay-at-desk plan",
+      "nav": "Decision log",
+      "band": "mint",
+      "width": 1300,
+      "body": [
+        {
+          "type": "decisions",
+          "export": "Decisions",
+          "items": [
+            {
+              "id": "desk",
+              "when": "2026-11-10",
+              "owner": "ana",
+              "title": "Charge at the front desk, as in v1",
+              "status": "superseded",
+              "superseded_by": "pix",
+              "refs": "AG-201"
+            },
+            {
+              "id": "pix",
+              "when": "2026-11-23 11:38",
+              "owner": "bruno",
+              "title": "Charge with Pix at booking",
+              "text": "Front desk keeps card payment as a fallback.",
+              "refs": "AG-221 #418"
+            },
+            {
+              "when": "2026-11-24",
+              "owner": "carla",
+              "title": "Train the clinics on Monday, 07/12",
+              "status": "implicit",
+              "text": "Nobody objected in the stand-up."
+            },
+            {
+              "when": "2026-11-30",
+              "title": "Refund rules for a cancelled booking",
+              "status": "open",
+              "pick": "Full refund up to 24 h before the slot."
+            }
+          ]
+        }
+      ]
     }
   ],
   "links": [
@@ -1038,6 +1083,9 @@
       [
         "charts",
         "evidence"
+      ],
+      [
+        "decisions"
       ]
     ],
     "gap": 150
@@ -1061,6 +1109,7 @@
     "actions",
     "risks",
     "questions",
-    "message"
+    "message",
+    "decisions"
   ]
 }

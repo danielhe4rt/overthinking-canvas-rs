@@ -1238,7 +1238,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     const lightbox = createLightbox(root, signal, (pointer) => focus(pointer));
     on<MouseEvent>(world, 'click', (e) => {
         const t = elementOf(e.target);
-        const jump = t?.closest<HTMLElement>('.shot-to[data-to]');
+        const jump = t?.closest<HTMLElement>('button[data-to]');
         if (jump) {
             e.preventDefault();
             focus(jump.dataset.to ?? '');

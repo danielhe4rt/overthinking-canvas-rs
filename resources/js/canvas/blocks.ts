@@ -11,6 +11,8 @@ import type {
     ColumnsBlock,
     Counter,
     CountersBlock,
+    DecisionItem,
+    DecisionsBlock,
     ExportList,
     Frame,
     FunnelBlock,
@@ -298,6 +300,72 @@ const legend: Renderer<LegendBlock> = (b, ctx, p) => {
         })
         .join('');
     return `<div class="legend"${root(p, 'legend')}>${b.title ? `<p class="kicker">${md(b.title)}</p>` : ''}<ul>${entries}</ul></div>`;
+};
+
+const DECISION_STATUSES: Record<string, StatusDef> = {
+    decided: { label: 'decided', tone: 'ok' },
+    recommended: { label: 'recommended', tone: 'info' },
+    implicit: { label: 'implicit', tone: 'info' },
+    conditional: { label: 'conditional', tone: 'warn' },
+    open: { label: 'open', tone: 'warn' },
+    superseded: { label: 'superseded', tone: 'mute' },
+    divergent: { label: 'divergent', tone: 'bad' },
+};
+
+function whenLabel(when: string): string {
+    const iso = when.match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d))?$/);
+    if (!iso) return when;
+    return `${iso[3]}/${iso[2]}${iso[4] ? ` ${iso[4]}` : ''}`;
+}
+
+const decisions: Renderer<DecisionsBlock> = (b, ctx, p) => {
+    const indexOf = new Map(b.items.flatMap((item, n) => (item.id ? [[item.id, n] as const] : [])));
+    const replacing = new Map(
+        b.items.flatMap((item, n) => (item.superseded_by ? [[item.superseded_by, n] as const] : [])),
+    );
+    const jump = (n: number, arrow: string) =>
+        `<button type="button" class="jump" data-to="${esc(`${p}/items/${n}`)}">${arrow} ${md(plain(b.items[n].title))}</button>`;
+    const states = b.items.map((item) => statusOf(item.status ?? 'decided', ctx, DECISION_STATUSES));
+    const entry = (item: DecisionItem, n: number) => {
+        const person = item.owner ? ctx.people[item.owner] : undefined;
+        const who = person
+            ? `<span class="who"><i style="background:${esc(person.color)}">${esc(person.initials)}</i>${esc(person.name)}</span>`
+            : '';
+        const replacedBy = item.superseded_by ? indexOf.get(item.superseded_by) : undefined;
+        if (item.superseded_by && replacedBy === undefined) {
+            ctx.warn(`decisions: superseded_by "${item.superseded_by}" is not an id in this block`);
+        }
+        const replaces = item.id ? replacing.get(item.id) : undefined;
+        const links = [
+            replacedBy === undefined ? '' : jump(replacedBy, 'replaced by'),
+            replaces === undefined ? '' : jump(replaces, 'replaces'),
+        ].join('');
+        const gone = replacedBy !== undefined ? ' gone' : '';
+        return `<li class="dec${gone}"${at(`${p}/items/${n}`)}${own(item.owner, ctx)}><div class="dw">${item.when ? `<span class="when">${esc(whenLabel(item.when))}</span>` : ''}${who}</div><div class="dm"><h4>${md(item.title)}</h4>${item.text ? `<p>${md(item.text)}</p>` : ''}${item.pick ? `<p class="pick"><b>Pick</b> ${md(item.pick)}</p>` : ''}${links ? `<div class="dl">${links}</div>` : ''}${refsDiv(item.refs, ctx)}</div><div class="ds"><span class="st ${esc(states[n].tone)}">${esc(states[n].label)}</span></div></li>`;
+    };
+    const counts = new Map<string, { label: string; tone: string; n: number }>();
+    states.forEach((state) => {
+        const seen = counts.get(state.label) ?? { ...state, n: 0 };
+        counts.set(state.label, { ...seen, n: seen.n + 1 });
+    });
+    const summary = [...counts.values()]
+        .map((c) => `<span class="st ${esc(c.tone)}">${c.n} ${esc(c.label)}</span>`)
+        .join('');
+    if (b.export) {
+        ctx.exports.push({
+            label: b.export,
+            items: b.items.map((item, n) =>
+                [
+                    item.when ? whenLabel(item.when) : '',
+                    item.owner ? ctx.people[item.owner]?.name : '',
+                    `${plain(item.title)} [${states[n].label}]`,
+                ]
+                    .filter((part) => Boolean(part))
+                    .join(' · '),
+            ),
+        });
+    }
+    return `<div class="dlog"${root(p, 'decisions')}><div class="dsum">${summary}</div><ol>${b.items.map(entry).join('')}</ol></div>`;
 };
 
 const svg: Renderer<SvgBlock> = (b, ctx, p) => {
@@ -603,6 +671,7 @@ export const BLOCKS: Renderers = {
     chips,
     table,
     legend,
+    decisions,
     svg,
     html,
     hero,

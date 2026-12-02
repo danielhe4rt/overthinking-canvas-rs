@@ -518,6 +518,9 @@
         },
         {
           "$ref": "#/$defs/block.legend"
+        },
+        {
+          "$ref": "#/$defs/block.decisions"
         }
       ]
     },
@@ -2407,6 +2410,99 @@
             "merged",
             "draft",
             "local"
+          ]
+        }
+      ]
+    },
+    "block.decisions": {
+      "x-kind": "component",
+      "x-use": "Decision log: when, who, what, where, and the state of each decision. status is decided (default), recommended, implicit, conditional, open, superseded, divergent, or a key of statuses. superseded_by names the id of the decision that replaced this one, and both show the link. pick is your recommendation for an open decision. export puts the items in Copy (.md).",
+      "type": "object",
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "decisions"
+        },
+        "export": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$",
+                "description": "Needed only to be named by superseded_by."
+              },
+              "when": {
+                "type": "string",
+                "description": "YYYY-MM-DD, YYYY-MM-DD HH:MM, or free text ('standup 01/12')."
+              },
+              "owner": {
+                "$ref": "#/$defs/owner",
+                "description": "Who decided: id in people."
+              },
+              "title": {
+                "$ref": "#/$defs/md"
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              },
+              "status": {
+                "$ref": "#/$defs/status"
+              },
+              "superseded_by": {
+                "type": "string",
+                "description": "id of the decision in this block that replaced this one."
+              },
+              "pick": {
+                "$ref": "#/$defs/md"
+              },
+              "refs": {
+                "$ref": "#/$defs/refs"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "type": "decisions",
+          "export": "Decisions",
+          "items": [
+            {
+              "id": "no-auto-delete",
+              "when": "2026-11-20",
+              "owner": "ana",
+              "title": "Do not delete in the partner system in v1",
+              "status": "superseded",
+              "superseded_by": "delete-own"
+            },
+            {
+              "id": "delete-own",
+              "when": "2026-11-20 19:03",
+              "owner": "ana",
+              "title": "Delete only the records we created",
+              "text": "Records without an origin are only unlinked.",
+              "refs": "ACM-1266"
+            },
+            {
+              "when": "2026-11-24",
+              "title": "Edits on a closed day are held",
+              "status": "open",
+              "pick": "Hold and send when the day reopens."
+            }
           ]
         }
       ]

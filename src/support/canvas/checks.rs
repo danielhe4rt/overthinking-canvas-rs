@@ -1,14 +1,24 @@
 use serde_json::Value;
 
 use super::anchor::Anchor;
-use super::document::{action_blocks, frame_ids, frames, has_person, imageboards, visit};
+use super::document::{action_blocks, blocks_of, frame_ids, frames, has_person, imageboards, is_block, visit};
 
 const DASH: char = '\u{2014}';
 const POINTS_TO_TARGETS: [&str; 3] = ["frame", "anchor", "url"];
+const DECISION_STATUSES: [&str; 7] = [
+    "decided",
+    "recommended",
+    "implicit",
+    "conditional",
+    "open",
+    "superseded",
+    "divergent",
+];
 
 /// Errors the schema can't express: repeated frame ids; links, tour stops, and layout rows that
-/// name a frame that doesn't exist; and image `points_to` without exactly one target, or with a
-/// frame or an anchor that doesn't exist. Run it on a document that already passed the schema.
+/// name a frame that doesn't exist; image `points_to` without exactly one target, or with a frame
+/// or an anchor that doesn't exist; and ids inside a block that repeat or point at nothing. Run it
+/// on a document that already passed the schema.
 pub fn broken_references(document: &Value) -> Vec<String> {
     let ids = frame_ids(document);
     let is_known = |id: &str| ids.contains(&id);
@@ -77,6 +87,40 @@ pub fn broken_references(document: &Value) -> Vec<String> {
             let resolves = Anchor::parse(pointer).is_some_and(|anchor| anchor.resolve(document).is_some());
             if !resolves {
                 errors.push(format!("{path}.anchor: \"{pointer}\" does not point to any item"));
+            }
+        }
+    }
+
+    errors.extend(decision_references(document));
+
+    errors
+}
+
+/// Decision ids that repeat in a block, and `superseded_by` that names no id of the block.
+fn decision_references(document: &Value) -> Vec<String> {
+    let mut errors = Vec::new();
+    for (pointer, block) in blocks_of(document, "decisions") {
+        let path = shown_path(&pointer);
+        let items = block
+            .get("items")
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice);
+        let ids: Vec<&str> = items
+            .iter()
+            .filter_map(|item| item.get("id").and_then(Value::as_str))
+            .collect();
+
+        for id in unique(later_repeats(&ids)) {
+            errors.push(format!("{path}: decision id \"{id}\" repeats"));
+        }
+        for (index, item) in items.iter().enumerate() {
+            let Some(target) = item.get("superseded_by").and_then(Value::as_str) else {
+                continue;
+            };
+            if !ids.contains(&target) {
+                errors.push(format!(
+                    "{path}.items[{index}].superseded_by: decision \"{target}\" does not exist in this block"
+                ));
             }
         }
     }
@@ -185,22 +229,50 @@ fn owners(document: &Value) -> Vec<&str> {
     unique(owners)
 }
 
-/// Every status key the frames use that `statuses` doesn't declare, once each.
+/// Every status key the frames use that `statuses` doesn't declare, once each. Inside a
+/// `decisions` block, the built-in decision states count as declared.
 fn unknown_statuses(document: &Value) -> Vec<&str> {
-    let mut keys = Vec::new();
+    let mut used = Vec::new();
     for frame in frames(document) {
-        visit(frame, &mut |node| {
-            keys.extend(node.get("status").and_then(Value::as_str))
-        });
+        collect_statuses(frame, false, &mut used);
     }
 
-    let is_declared = |key: &&str| {
+    let is_declared = |key: &str| {
         document
             .get("statuses")
-            .and_then(|statuses| statuses.get(*key))
+            .and_then(|statuses| statuses.get(key))
             .is_some()
     };
-    unique(keys).into_iter().filter(|key| !is_declared(key)).collect()
+    let keys = used
+        .into_iter()
+        .filter(|(key, in_decisions)| !is_declared(key) && !(*in_decisions && DECISION_STATUSES.contains(key)))
+        .map(|(key, _)| key)
+        .collect();
+
+    unique(keys)
+}
+
+fn collect_statuses<'v>(value: &'v Value, in_decisions: bool, used: &mut Vec<(&'v str, bool)>) {
+    match value {
+        Value::Object(fields) => {
+            let in_decisions = in_decisions || is_block(value, "decisions");
+            used.extend(
+                fields
+                    .get("status")
+                    .and_then(Value::as_str)
+                    .map(|key| (key, in_decisions)),
+            );
+            for child in fields.values() {
+                collect_statuses(child, in_decisions, used);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_statuses(item, in_decisions, used);
+            }
+        }
+        _ => {}
+    }
 }
 
 fn array<'d>(document: &'d Value, key: &str) -> &'d [Value] {

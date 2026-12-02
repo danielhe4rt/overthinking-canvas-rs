@@ -1,15 +1,23 @@
+mod api_token;
 mod canvas;
 mod canvas_export;
 mod canvas_version;
 mod image;
+mod project;
 mod question;
 mod reply;
+mod team;
+pub mod team_invitation;
 mod user;
 
+pub use api_token::{ApiToken, ApiTokenFactory};
 pub use canvas::{Canvas, CanvasFactory};
 pub use canvas_export::{CanvasExport, CanvasExportFactory};
 pub use canvas_version::{CanvasVersion, CanvasVersionFactory};
 pub use image::{Image, ImageFactory};
+pub use project::{Project, ProjectFactory};
 pub use question::{Question, QuestionFactory, QuestionStatus};
 pub use reply::{Author, Reply, ReplyFactory};
+pub use team::{Role, Team, TeamFactory, TeamMember, TeamMemberFactory, TeamPolicy};
+pub use team_invitation::{TeamInvitation, TeamInvitationFactory};
 pub use user::{User, UserFactory};

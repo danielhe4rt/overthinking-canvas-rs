@@ -162,8 +162,46 @@ fn block_of<'d>(document: &'d Value, pointer: &str) -> Option<&'d str> {
     }
 }
 
+/// Texts outside the frames that a reader sees: `(collection, field)`, where the collection is a
+/// map or a list of objects.
+const ROOT_TEXTS: [(&str, &str); 4] = [
+    ("statuses", "label"),
+    ("statuses", "text"),
+    ("people", "role"),
+    ("links", "label"),
+];
+const META_TEXTS: [&str; 3] = ["title", "summary", "brand"];
+
 fn is_translatable_place(pointer: &str) -> bool {
-    pointer.starts_with("/frames/") || pointer == "/meta/title" || pointer == "/meta/summary"
+    let segments: Vec<&str> = pointer.trim_start_matches('/').split('/').collect();
+    match segments.as_slice() {
+        ["frames", ..] => true,
+        ["meta", field] => META_TEXTS.contains(field),
+        ["tour", _, "label"] => true,
+        [collection, _, field] => ROOT_TEXTS.contains(&(*collection, *field)),
+        _ => false,
+    }
+}
+
+fn root_pointers(document: &Value) -> Vec<String> {
+    let meta = META_TEXTS.iter().map(|field| format!("/meta/{field}"));
+    let collections = ROOT_TEXTS
+        .iter()
+        .chain([("tour", "label")].iter())
+        .flat_map(|(collection, field)| {
+            let entries: Vec<String> = match document.get(*collection) {
+                Some(Value::Object(map)) => map.keys().map(|key| escape(key)).collect(),
+                Some(Value::Array(items)) => (0..items.len()).map(|index| index.to_string()).collect(),
+                _ => Vec::new(),
+            };
+            entries
+                .into_iter()
+                .map(move |entry| format!("/{collection}/{entry}/{field}"))
+        });
+
+    meta.chain(collections)
+        .filter(|pointer| document.pointer(pointer).and_then(Value::as_str).is_some_and(is_text))
+        .collect()
 }
 
 /// How much of the text each language covers, with the first pointers that still miss.
@@ -202,19 +240,11 @@ pub fn translation_warnings(document: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Every pointer to a string that a reader sees as text: the title and summary, and the text of
-/// the frames, without ids, dates, enum values, code identifiers and literal names.
+/// Every pointer to a string that a reader sees as text: the title, summary and brand, the labels
+/// of statuses, links and tour stops, the roles of people, and the text of the frames, without ids,
+/// dates, enum values, code identifiers and literal names.
 pub fn translatable_pointers(document: &Value) -> Vec<String> {
-    let mut pointers = Vec::new();
-    for key in ["title", "summary"] {
-        if document
-            .pointer(&format!("/meta/{key}"))
-            .and_then(Value::as_str)
-            .is_some_and(is_text)
-        {
-            pointers.push(format!("/meta/{key}"));
-        }
-    }
+    let mut pointers = root_pointers(document);
     if let Some(frames) = document.get("frames").and_then(Value::as_array) {
         for (index, frame) in frames.iter().enumerate() {
             walk(frame, &format!("/frames/{index}"), None, &mut pointers);
@@ -228,7 +258,8 @@ fn walk(node: &Value, pointer: &str, block: Option<&str>, pointers: &mut Vec<Str
         Value::Object(map) => {
             let block = map.get("type").and_then(Value::as_str).or(block);
             for (key, child) in map {
-                let kept = NOT_TEXT.contains(&key.as_str())
+                let is_inline_status = key == "status" && child.is_object();
+                let kept = (NOT_TEXT.contains(&key.as_str()) && !is_inline_status)
                     || block.is_some_and(|block| KEPT_IN_BLOCK.contains(&(block, key.as_str())));
                 if !kept {
                     walk(child, &format!("{pointer}/{}", escape(key)), block, pointers);

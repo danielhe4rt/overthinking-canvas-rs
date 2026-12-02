@@ -111,3 +111,23 @@ async fn a_translation_must_point_to_a_text_in_another_language() {
         assert!(validation.errors.iter().any(|e| e.contains(pointer)), "{pointer}");
     }
 }
+
+#[laravel::test]
+fn status_labels_roles_and_link_labels_are_text_too() {
+    let mut document = with_flow();
+    document["statuses"] = json!({ "draft": { "label": "rascunho", "tone": "warn", "text": "PR aberto" } });
+    document["frames"][4]["body"] = json!([{
+        "type": "table",
+        "columns": ["PR", "Delete"],
+        "rows": [["#1208", { "status": { "label": "ligado", "tone": "ok" } }, { "status": "draft" }]],
+    }]);
+
+    let pointers = translatable_pointers(&document);
+
+    assert!(pointers.contains(&"/links/0/label".to_owned()));
+    assert!(pointers.contains(&"/statuses/draft/label".to_owned()));
+    assert!(pointers.contains(&"/statuses/draft/text".to_owned()));
+    assert!(pointers.contains(&"/frames/4/body/0/rows/0/1/status/label".to_owned()));
+    assert!(!pointers.contains(&"/frames/4/body/0/rows/0/2/status".to_owned()));
+    assert!(!pointers.contains(&"/frames/4/body/0/rows/0/1/status/tone".to_owned()));
+}

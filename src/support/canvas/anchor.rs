@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 const LABEL_LIMIT: usize = 120;
-const LABEL_FIELDS: [&str; 6] = ["title", "text", "label", "name", "quote", "what"];
+const LABEL_FIELDS: [&str; 6] = ["title", "label", "name", "text", "quote", "what"];
 
 /// A JSON Pointer (RFC 6901) into a canvas document that starts at a frame, such as
 /// `/frames/3/body/1/items/2`. It is how a question remembers the item it was asked about.

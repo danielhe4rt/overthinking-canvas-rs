@@ -270,6 +270,20 @@ fn a_pin_labels_the_item_without_markdown() {
 }
 
 #[laravel::test]
+fn a_pin_prefers_the_label_of_a_node_to_its_text() {
+    let mut document = standup();
+    document["frames"][4]["body"] = json!([{
+        "type": "flow",
+        "nodes": [{ "id": "hook", "label": "Bank webhook", "text": "Retries until it gets a 200" }],
+        "edges": [],
+    }]);
+
+    let node = Pin::locate(&document, "/frames/4/body/0/nodes/0", None).unwrap();
+
+    assert_eq!(node.label, "Bank webhook");
+}
+
+#[laravel::test]
 fn a_pin_needs_an_anchor_inside_a_frame_that_resolves() {
     let document = standup();
 

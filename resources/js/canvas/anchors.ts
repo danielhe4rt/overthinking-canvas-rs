@@ -1,7 +1,7 @@
 import { plain } from './blocks';
 import type { CanvasDocument } from './types';
 
-const LABEL_KEYS = ['title', 'text', 'label', 'name', 'quote', 'what'];
+const LABEL_KEYS = ['title', 'label', 'name', 'text', 'quote', 'what'];
 const MAX_LABEL = 120;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

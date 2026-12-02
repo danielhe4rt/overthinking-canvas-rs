@@ -1,8 +1,9 @@
 import type { CanvasHandle } from './runtime';
-import type { AskInfo, HostMessage, PickedInfo } from './types';
+import type { AskInfo, DetailInfo, HostMessage, PickedInfo } from './types';
 
 export interface Bridge {
     onAsk: (ask: AskInfo) => void;
+    onDetail: (detail: DetailInfo) => void;
     onOpen: (anchor: string) => void;
     onImage: (file: File, target: string | null) => void;
     onPicked: (picked: PickedInfo) => void;
@@ -23,6 +24,9 @@ export function hostMessage(value: unknown): HostMessage | null {
     if (value.type === 'focus' && typeof value.anchor === 'string') {
         return { source: 'oc-host', type: 'focus', anchor: value.anchor };
     }
+    if (value.type === 'transcript' && typeof value.ts === 'string') {
+        return { source: 'oc-host', type: 'transcript', ts: value.ts };
+    }
     if (value.type === 'pick' || value.type === 'pick-cancel') return { source: 'oc-host', type: value.type };
     return null;
 }
@@ -37,6 +41,7 @@ export function createBridge(meta: { slug: string; version: number }): Bridge {
 
     return {
         onAsk: (ask) => post({ type: 'ask', anchor: ask.anchor, label: ask.label, frame_id: ask.frame_id }),
+        onDetail: (detail) => post({ type: 'detail', ...detail }),
         onOpen: (anchor) => post({ type: 'open', anchor }),
         onImage: (file, target) => post({ type: 'image', file, target }),
         onPicked: (picked) =>
@@ -48,6 +53,7 @@ export function createBridge(meta: { slug: string; version: number }): Bridge {
                 const message = hostMessage(event.data);
                 if (message?.type === 'badges') handle.setBadges(message.badges);
                 if (message?.type === 'focus') handle.focus(message.anchor);
+                if (message?.type === 'transcript') handle.openTranscript(message.ts);
                 if (message?.type === 'pick') handle.pick(true);
                 if (message?.type === 'pick-cancel') handle.pick(false);
             };

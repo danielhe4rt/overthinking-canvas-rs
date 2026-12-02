@@ -4,7 +4,16 @@ import { mountCharts } from './charts';
 import type { MountedCharts } from './charts';
 import { createLightbox, waitImages } from './gallery';
 import { attachIntake } from './intake';
-import type { AskInfo, CanvasData, ChartBlock, CheckReport, Link, ResolvedPerson, TranscriptBlock } from './types';
+import type {
+    AskInfo,
+    CanvasData,
+    ChartBlock,
+    CheckReport,
+    DetailInfo,
+    Link,
+    ResolvedPerson,
+    TranscriptBlock,
+} from './types';
 
 export interface MountOptions {
     data: CanvasData;
@@ -12,6 +21,7 @@ export interface MountOptions {
     embed?: boolean;
     badges?: Record<string, number>;
     onAsk?: (ask: AskInfo) => void;
+    onDetail?: (detail: DetailInfo) => void;
     onOpen?: (anchor: string) => void;
     onImage?: (file: File, target: string | null) => void;
     onPicked?: (picked: AskInfo) => void;
@@ -42,6 +52,7 @@ export interface CanvasHandle {
     focus: (anchor: string) => boolean;
     setBadges: (badges: Record<string, number>) => void;
     pick: (active: boolean) => void;
+    openTranscript: (ts: string) => void;
     report: () => CheckReport;
     destroy: () => void;
     bounds: () => Rect;
@@ -58,6 +69,7 @@ export interface HashState {
 }
 
 type Mode = 'list' | 'canvas';
+type Interact = 'explore' | 'ask';
 type Point = [number, number];
 
 interface Store {
@@ -78,6 +90,23 @@ const ZMIN = 0.05;
 const IMAGE_TIMEOUT = 4000;
 const ZMAX = 2.5;
 const FLASH_MS = 1800;
+const INTERACT_KEY = 'oc.interact';
+
+function loadInteract(): Interact {
+    try {
+        return localStorage.getItem(INTERACT_KEY) === 'ask' ? 'ask' : 'explore';
+    } catch {
+        return 'explore';
+    }
+}
+
+function saveInteract(interact: Interact) {
+    try {
+        localStorage.setItem(INTERACT_KEY, interact);
+    } catch {
+        // The mode still works for this visit.
+    }
+}
 
 export function readHash(): HashState {
     let raw = location.hash.slice(1);
@@ -214,6 +243,8 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     pill.textContent = 'ask';
     pill.hidden = true;
     let picking = false;
+    let interact: Interact = loadInteract();
+    const explores = () => embed && interact === 'explore' && !picking;
     layer.append(ring, pill);
     world.appendChild(layer);
 
@@ -1010,6 +1041,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     let hovered: HTMLElement | null = null;
     function showHover(el: HTMLElement) {
         hovered = el;
+        pill.textContent = picking ? 'point here' : explores() && detailOf(el) ? 'details' : 'ask';
         const r = worldRect(el);
         ring.style.left = `${r.x}px`;
         ring.style.top = `${r.y}px`;
@@ -1052,18 +1084,57 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         flash(el);
     }
 
+    const detailOf = (el: HTMLElement | null) => (el ? data.details[el.dataset.anchor ?? ''] : undefined);
+
+    function detailTarget(from: Element | null): HTMLElement | null {
+        let el = from?.closest<HTMLElement>('[data-anchor]') ?? null;
+        while (el && !detailOf(el)) el = el.parentElement?.closest<HTMLElement>('[data-anchor]') ?? null;
+        return el && world.contains(el) ? el : null;
+    }
+
+    function openDetail(el: HTMLElement) {
+        const view = detailOf(el);
+        if (!view) return;
+        const anchor = el.dataset.anchor ?? '';
+        options.onDetail?.({
+            anchor,
+            label: anchorLabel(data.document, anchor),
+            frame_id: frameIdOf(data.document, anchor),
+            ...view,
+        });
+        hideHover();
+        flash(el);
+    }
+
     function setPick(active: boolean) {
         if (picking === active) return;
         picking = active;
         root.classList.toggle('oc-picking', active);
-        pill.textContent = active ? 'point here' : 'ask';
         hideHover();
         if (active) toast('Click the item to point to it · Esc cancels');
+    }
+
+    function layoutMarks() {
+        layer.querySelectorAll('.oc-mark').forEach((m) => m.remove());
+        if (!booted || !embed || interact !== 'explore') return;
+        Object.keys(data.details).forEach((anchor) => {
+            const found = $$(`[data-anchor="${CSS.escape(anchor)}"]`);
+            found.forEach((el) => el.classList.add('has-detail'));
+            const el = found.find(visible);
+            if (!el) return;
+            const r = worldRect(el);
+            const mark = doc.createElement('span');
+            mark.className = 'oc-mark';
+            mark.style.left = `${r.x}px`;
+            mark.style.top = `${r.y}px`;
+            layer.appendChild(mark);
+        });
     }
 
     let badgeMap = sanitizeBadges(options.badges);
     function layoutBadges() {
         layer.querySelectorAll('.oc-badge').forEach((b) => b.remove());
+        layoutMarks();
         if (!booted) return;
         const grouped = new Map<HTMLElement, { anchor: string; n: number }>();
         Object.entries(badgeMap).forEach(([anchor, n]) => {
@@ -1162,14 +1233,34 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     }
 
     if (embed) {
-        const help = $('#help');
         const touchOnly = matchMedia('(hover: none)').matches;
-        if (help) {
-            help.insertAdjacentHTML(
-                'beforeend',
-                touchOnly ? ' · press and hold an item to ask' : ' · <kbd>Alt</kbd>+click to ask',
-            );
-        }
+        $('#help')?.insertAdjacentHTML('beforeend', '<span id="help-interact"></span>');
+        const interactBar = need('#interact');
+        interactBar.hidden = false;
+        const setInteract = (next: Interact) => {
+            interact = next;
+            saveInteract(next);
+            root.classList.toggle('oc-explore', next === 'explore');
+            interactBar.querySelectorAll<HTMLElement>('[data-interact]').forEach((b) => {
+                const on = b.dataset.interact === next;
+                b.classList.toggle('on', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            const askHint = touchOnly ? 'press and hold an item to ask' : '<kbd>Alt</kbd>+click to ask';
+            const hint =
+                next === 'explore'
+                    ? ` · click an item with a blue dot for details · ${askHint}`
+                    : ` · click an item to ask`;
+            const helpInteract = $('#help-interact');
+            if (helpInteract) helpInteract.innerHTML = hint;
+            hideHover();
+            layoutMarks();
+        };
+        setInteract(interact);
+        on<MouseEvent>(interactBar, 'click', (e) => {
+            const button = elementOf(e.target)?.closest<HTMLElement>('[data-interact]');
+            if (button) setInteract(button.dataset.interact === 'ask' ? 'ask' : 'explore');
+        });
         attachLongPress();
         on<PointerEvent>(root, 'pointermove', (e) => {
             if (e.pointerType === 'touch' || thumb) return;
@@ -1179,7 +1270,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             }
             const t = elementOf(e.target);
             if (!t || t.closest('.oc-pill')) return;
-            const el = t.closest<HTMLElement>('[data-anchor]');
+            const el = (explores() ? detailTarget(t) : null) ?? t.closest<HTMLElement>('[data-anchor]');
             if (el === hovered) return;
             if (el && world.contains(el)) showHover(el);
             else hideHover();
@@ -1193,7 +1284,9 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         attachIntake(root, { signal, onImage: (file, target) => options.onImage?.(file, target), toast });
         on<MouseEvent>(pill, 'click', (e) => {
             e.stopPropagation();
-            if (hovered) ask(hovered);
+            if (!hovered) return;
+            if (explores() && detailOf(hovered)) openDetail(hovered);
+            else ask(hovered);
         });
         let swallowClick = false;
         on<PointerEvent>(
@@ -1224,8 +1317,19 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
                     swallowClick = false;
                     return;
                 }
-                if (!e.altKey) return;
-                const el = elementOf(e.target)?.closest<HTMLElement>('[data-anchor]');
+                const t = elementOf(e.target);
+                const onControl = t?.closest('a,button,input,label,select,textarea,summary,.ui,.oc-layer') != null;
+                if (!t || (!e.altKey && (onControl || dragged(e)))) return;
+                if (!e.altKey && explores()) {
+                    const target = detailTarget(t);
+                    if (!target) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openDetail(target);
+                    return;
+                }
+                if (!e.altKey && interact !== 'ask') return;
+                const el = t.closest<HTMLElement>('[data-anchor]');
                 if (!el || !world.contains(el)) return;
                 e.preventDefault();
                 e.stopPropagation();
@@ -1406,6 +1510,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         focus,
         setBadges,
         pick: setPick,
+        openTranscript: openTx,
         report,
         destroy,
         bounds,

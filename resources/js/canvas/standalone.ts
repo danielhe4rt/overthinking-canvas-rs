@@ -49,6 +49,7 @@ function start() {
         embed: Boolean(payload.embed),
         badges: payload.badges ?? {},
         onAsk: bridge?.onAsk,
+        onDetail: bridge?.onDetail,
         onOpen: bridge?.onOpen,
         onImage: bridge?.onImage,
         onPicked: bridge?.onPicked,

@@ -547,6 +547,8 @@ export interface AskInfo {
     frame_id: string;
 }
 
+export type DetailInfo = AskInfo & DetailView;
+
 export interface CheckReport {
     booted: boolean;
     viewport: { w: number; h: number };
@@ -572,5 +574,6 @@ export type CanvasMessage =
 export type HostMessage =
     | { source: 'oc-host'; type: 'badges'; badges: Record<string, number> }
     | { source: 'oc-host'; type: 'focus'; anchor: string }
+    | { source: 'oc-host'; type: 'transcript'; ts: string }
     | { source: 'oc-host'; type: 'pick' }
     | { source: 'oc-host'; type: 'pick-cancel' };

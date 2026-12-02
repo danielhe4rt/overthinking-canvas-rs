@@ -2255,6 +2255,21 @@ html:not([data-booted]) #world {
     }
 }
 
+.oc-mark {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    border: 2px solid var(--card);
+    background: var(--blue);
+    box-shadow: 0 2px 6px -2px #1d1b1766;
+    transform: scale(var(--iz)) translate(-30%, -30%);
+    pointer-events: none;
+}
+.oc-explore .has-detail {
+    cursor: pointer;
+}
+
 .oc.thumb .oc-layer {
     display: none;
 }

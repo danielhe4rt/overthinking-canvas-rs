@@ -58,12 +58,10 @@
 @layer base {
     :root {
         color-scheme: light;
-        --tint-floor: 0;
     }
 
     :root[data-theme='dark'] {
         color-scheme: dark;
-        --tint-floor: 0.72;
         --color-paper: #130d1f;
         --color-card: #1d152d;
         --color-raised: #271d3b;
@@ -92,7 +90,7 @@
         --color-yellow: #f6ec4b;
         --color-yellow-bg: #41381a;
         --color-yellow-ink: #f6ec4b;
-        --color-highlight: #4a4118;
+        --color-highlight: #332b22;
     }
 
     html,

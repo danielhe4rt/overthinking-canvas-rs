@@ -1,4 +1,4 @@
-import { tint } from '@/components/bands';
+import { tint } from '@/lib/tint';
 import type { Person } from '@/types/canvas';
 
 export default function PersonDots({ people, max = 6 }: { people: Person[]; max?: number }) {

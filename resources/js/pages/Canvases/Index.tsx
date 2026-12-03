@@ -1,7 +1,7 @@
 import { Link, usePoll, useRemember } from '@inertiajs/react';
 import { useMemo } from 'react';
 
-import { bandFor, tint } from '@/components/bands';
+import { bandFor } from '@/components/bands';
 import AccountMenu from '@/components/AccountMenu';
 import Brand from '@/components/Brand';
 import CanvasThumb from '@/components/CanvasThumb';
@@ -13,6 +13,7 @@ import TeamSwitcher from '@/components/TeamSwitcher';
 import PaperLayout from '@/layouts/PaperLayout';
 import type { CanvasIndexProps, CanvasSummary, Person } from '@/types/canvas';
 import { useTeamPath } from '@/lib/team';
+import { tint } from '@/lib/tint';
 
 type Facet = 'kind' | 'project' | 'tag' | 'person';
 

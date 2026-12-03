@@ -1,6 +1,7 @@
 import { useId } from 'react';
 
-import { palette, tint } from '@/components/bands';
+import { palette } from '@/components/bands';
+import { tint } from '@/lib/tint';
 import type { CanvasSummary } from '@/types/canvas';
 
 const width = 160;

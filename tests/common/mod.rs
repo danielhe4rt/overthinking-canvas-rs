@@ -12,6 +12,12 @@ use serde_json::Value;
 /// The URL prefix of the team every test publishes to.
 pub const STUDIO: &str = "/t/studio";
 
+/// The partial that both root views include.
+pub const THEME_VIEW: (&str, &[u8]) = (
+    "resources/views/theme.html",
+    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/resources/views/theme.html")),
+);
+
 pub fn fixture_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name)
 }

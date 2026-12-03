@@ -2,7 +2,7 @@ mod common;
 
 use app::actions::canvases::{self, ExportUploadError};
 use app::models::{Canvas, CanvasExport};
-use common::{member, publish, standup, temporary_base_path};
+use common::{THEME_VIEW, member, publish, standup, temporary_base_path};
 use laravel::http::Method;
 use laravel::http::client::{self, HttpFake};
 use laravel::testing::prelude::*;
@@ -33,7 +33,7 @@ fn app_without_build() -> Application {
 
     app_on(temporary_base_path(
         "exports-without-build",
-        &[("resources/views/app.html", &root_view)],
+        &[THEME_VIEW, ("resources/views/app.html", &root_view)],
     ))
 }
 
@@ -46,6 +46,7 @@ fn app_with_build() -> Application {
     app_on(temporary_base_path(
         "exports-with-build",
         &[
+            THEME_VIEW,
             ("resources/views/app.html", &root_view),
             ("resources/views/canvas.html", &template),
             ("public/build/manifest.json", manifest),

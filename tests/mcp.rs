@@ -2,7 +2,7 @@ mod common;
 
 use app::actions::canvases;
 use app::models::{Question, QuestionStatus, Reply};
-use common::{fixture_path, publish, standup, temporary_base_path};
+use common::{THEME_VIEW, fixture_path, publish, standup, temporary_base_path};
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
@@ -538,6 +538,7 @@ fn app_with_build() -> Application {
     app_on(temporary_base_path(
         "mcp-with-build",
         &[
+            THEME_VIEW,
             ("resources/views/canvas.html", &template),
             ("public/build/manifest.json", manifest),
             ("public/build/assets/engine.js", b"console.log('motor');"),

@@ -2,7 +2,7 @@ mod common;
 
 use app::actions::canvases;
 use app::models::{Canvas, Question};
-use common::{engine_payload, member, publish, standup, temporary_base_path};
+use common::{THEME_VIEW, engine_payload, member, publish, standup, temporary_base_path};
 use laravel::model::update;
 use laravel::testing::prelude::*;
 
@@ -31,6 +31,7 @@ fn app_with_build() -> Application {
     app_on(temporary_base_path(
         "with-build",
         &[
+            THEME_VIEW,
             ("resources/views/canvas.html", &template),
             ("public/build/manifest.json", ENGINE_MANIFEST.as_bytes()),
             (
@@ -51,6 +52,7 @@ fn app_with_thumbnails() -> Application {
     app_on(temporary_base_path(
         "thumbnails",
         &[
+            THEME_VIEW,
             ("resources/views/app.html", &root_view),
             ("storage/app/thumbs/1/2026-12-01-standup.png", b"\x89PNG fake"),
             ("storage/app/secret.png", b"\x89PNG secret"),
@@ -255,6 +257,7 @@ async fn the_export_inlines_the_built_engine(app: Application) {
     assert!(html.contains("<style>body { background: #f3efe6; }</style>"));
     assert!(html.contains(r#"<script type="module">console.log("<\/script>");</script>"#));
     assert!(!html.contains("/build/assets/"));
+    assert!(html.contains("window.ocTheme"));
     assert_eq!(payload["version"], 1);
     assert_eq!(payload["latest"], 1);
     assert_eq!(payload["embed"], false);

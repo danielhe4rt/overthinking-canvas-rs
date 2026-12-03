@@ -1,0 +1,42 @@
+<meta name="theme-color" content="#f3efe6">
+<script>
+  (() => {
+    const KEY = 'oc.theme';
+    const PAPER = { light: '#f3efe6', dark: '#130d1f' };
+    const root = document.documentElement;
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const isCheck = new URLSearchParams(location.search).get('check') === '1';
+    const stored = () => {
+      try {
+        return localStorage.getItem(KEY);
+      } catch {
+        return null;
+      }
+    };
+    const resolve = () => {
+      if (isCheck) return 'light';
+      const choice = stored();
+      if (choice === 'light' || choice === 'dark') return choice;
+      return system.matches ? 'dark' : 'light';
+    };
+    const apply = (theme) => {
+      if (root.dataset.theme === theme) return;
+      root.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = PAPER[theme];
+      window.dispatchEvent(new CustomEvent('oc:theme', { detail: theme }));
+    };
+    window.ocTheme = {
+      set(theme) {
+        try {
+          localStorage.setItem(KEY, theme);
+        } catch {}
+        apply(theme);
+      },
+    };
+    addEventListener('storage', (event) => {
+      if (event.key === KEY) apply(resolve());
+    });
+    system.addEventListener('change', () => apply(resolve()));
+    apply(resolve());
+  })();
+</script>

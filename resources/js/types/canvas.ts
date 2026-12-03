@@ -19,6 +19,7 @@ export type CanvasSummary = {
     current_version: number;
     open_questions: number;
     thumb_url: string | null;
+    thumb_dark_url: string | null;
     updated_at: string;
 };
 

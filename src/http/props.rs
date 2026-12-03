@@ -26,6 +26,7 @@ pub struct CanvasSummary {
     pub current_version: i64,
     pub open_questions: i64,
     pub thumb_url: Option<String>,
+    pub thumb_dark_url: Option<String>,
     pub updated_at: Timestamp,
 }
 
@@ -37,6 +38,11 @@ impl CanvasSummary {
                 team.slug, canvas.slug, canvas.current_version
             )
         });
+        let thumb_dark_url = canvas
+            .thumb_dark_path
+            .as_ref()
+            .and(thumb_url.as_ref())
+            .map(|url| format!("{url}&theme=dark"));
 
         Self {
             slug: canvas.slug.clone(),
@@ -55,6 +61,7 @@ impl CanvasSummary {
             current_version: canvas.current_version,
             open_questions,
             thumb_url,
+            thumb_dark_url,
             updated_at: canvas.updated_at,
         }
     }

@@ -145,7 +145,7 @@ async fn a_clean_report_passes_and_refreshes_the_thumbnail(app: Application) -> 
     assert_eq!(result["screenshots"]["frames"], json!({}));
 
     assert_eq!(runs_with(&processes, "--dump-dom"), 1);
-    assert_eq!(runs_with(&processes, "--screenshot="), 3);
+    assert_eq!(runs_with(&processes, "--screenshot="), 4);
     processes.assert_ran_where(|process| {
         let arguments: Vec<_> = process
             .arguments()
@@ -169,6 +169,15 @@ async fn a_clean_report_passes_and_refreshes_the_thumbnail(app: Application) -> 
         Some("storage/app/thumbs/1/2026-12-01-clean.png")
     );
     assert!(storage().join("storage/app/thumbs/1/2026-12-01-clean.png").exists());
+    assert_eq!(
+        canvas.thumb_dark_path.as_deref(),
+        Some("storage/app/thumbs/1/2026-12-01-clean.dark.png")
+    );
+    assert!(
+        storage()
+            .join("storage/app/thumbs/1/2026-12-01-clean.dark.png")
+            .exists()
+    );
 
     Ok(())
 }
@@ -246,7 +255,7 @@ async fn frames_get_one_screenshot_each(app: Application) {
     assert_eq!(ids, ["abertura", "acoes", "fila", "mensagem", "quinta", "riscos"]);
     let folder = storage().join(format!("storage/app/checks/1/{slug}/v1/frames"));
     assert_eq!(frames["riscos"], folder.join("riscos.png").to_string_lossy().as_ref());
-    assert_eq!(runs_with(&processes, "--screenshot="), 9);
+    assert_eq!(runs_with(&processes, "--screenshot="), 10);
     processes.assert_ran_where(|process| {
         process
             .arguments()

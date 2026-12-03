@@ -25,6 +25,7 @@ pub struct Canvas {
     pub has_transcript: bool,
     pub current_version: i64,
     pub thumb_path: Option<String>,
+    pub thumb_dark_path: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -49,6 +50,11 @@ impl Canvas {
     /// Where the thumbnail of this canvas lives, relative to the base path.
     pub fn thumbnail_path(&self) -> String {
         format!("storage/app/thumbs/{}.png", self.storage_key())
+    }
+
+    /// Where the thumbnail of this canvas in the dark theme lives, relative to the base path.
+    pub fn dark_thumbnail_path(&self) -> String {
+        format!("storage/app/thumbs/{}.dark.png", self.storage_key())
     }
 
     /// The team that owns this canvas.

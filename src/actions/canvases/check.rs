@@ -34,6 +34,8 @@ const MOBILE: Viewport = Viewport {
     height: 844,
 };
 
+const DARK_THUMB_HASH: &str = "thumb&dark";
+
 static PROFILES: AtomicU64 = AtomicU64::new(0);
 
 /// What the headless browser saw on a version: the problems that block it, the warnings to read,
@@ -72,7 +74,9 @@ pub async fn check(canvas: &mut Canvas, version: &CanvasVersion, frames: bool) -
         Shot::new("overview.png", DESKTOP, None, &folder),
         Shot::new("thumb.png", THUMB, Some("thumb"), &folder),
         Shot::new("mobile.png", MOBILE, Some("lista"), &folder),
+        Shot::new("thumb-dark.png", THUMB, Some(DARK_THUMB_HASH), &folder),
     ];
+    let fixed_shots = shots.len();
     if frames {
         tokio::fs::create_dir_all(folder.join("frames")).await?;
         for id in frame_ids(&version.document) {
@@ -115,14 +119,14 @@ pub async fn check(canvas: &mut Canvas, version: &CanvasVersion, frames: bool) -
     let thumb = folder.join("thumb.png");
     let is_latest = version.number == canvas.current_version;
     if is_latest && tokio::fs::try_exists(&thumb).await.unwrap_or(false) {
-        store_thumbnail(canvas, &thumb).await?;
+        store_thumbnails(canvas, &thumb, &folder.join("thumb-dark.png")).await?;
     }
 
     let screenshots = Screenshots {
         overview: display(&shots[0].file),
         thumb: display(&shots[1].file),
         mobile: display(&shots[2].file),
-        frames: shots[3..]
+        frames: shots[fixed_shots..]
             .iter()
             .filter_map(|shot| Some((shot.hash.clone()?, display(&shot.file))))
             .collect(),
@@ -149,21 +153,26 @@ pub async fn refresh_thumbnail(canvas_id: i64) -> laravel::Result<()> {
         return Ok(());
     };
 
-    let file = absolute(
+    let folder = absolute(
         laravel::config()
             .app
-            .storage_path(format!("app/checks/{}/thumb.png", canvas.storage_key())),
+            .storage_path(format!("app/checks/{}", canvas.storage_key())),
     )?;
-    if let Some(folder) = file.parent() {
-        tokio::fs::create_dir_all(folder).await?;
-    }
-    let target = with_hash(&view_url(&canvas, &version).await?, Some("thumb"));
-    let capture = chromium(&target, THUMB, Output::Screenshot(&file)).await;
-    if let Some(failure) = capture.failure {
+    tokio::fs::create_dir_all(&folder).await?;
+    let light = folder.join("thumb.png");
+    let dark = folder.join("thumb-dark.png");
+    let url = view_url(&canvas, &version).await?;
+    let light_url = with_hash(&url, Some("thumb"));
+    let dark_url = with_hash(&url, Some(DARK_THUMB_HASH));
+    let (light_capture, dark_capture) = task::join!(
+        chromium(&light_url, THUMB, Output::Screenshot(&light)),
+        chromium(&dark_url, THUMB, Output::Screenshot(&dark)),
+    );
+    if let Some(failure) = light_capture.failure.or(dark_capture.failure) {
         return Err(laravel::Error::msg(format!("thumbnail of {slug}: {failure}")));
     }
 
-    store_thumbnail(&mut canvas, &file).await
+    store_thumbnails(&mut canvas, &light, &dark).await
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -427,17 +436,31 @@ fn entity_char(name: &str) -> Option<char> {
     char::from_u32(number)
 }
 
-async fn store_thumbnail(canvas: &mut Canvas, screenshot: &Path) -> laravel::Result<()> {
-    let thumbnail = canvas.thumbnail_path();
+async fn store_thumbnails(canvas: &mut Canvas, light: &Path, dark: &Path) -> laravel::Result<()> {
+    let thumb_path = copy_thumbnail(light, canvas.thumbnail_path()).await?;
+    let thumb_dark_path = copy_thumbnail(dark, canvas.dark_thumbnail_path()).await?;
+
+    update!(canvas {
+        thumb_path,
+        thumb_dark_path
+    })
+    .await?;
+
+    Ok(())
+}
+
+async fn copy_thumbnail(screenshot: &Path, thumbnail: String) -> laravel::Result<Option<String>> {
+    if !tokio::fs::try_exists(screenshot).await.unwrap_or(false) {
+        return Ok(None);
+    }
+
     let destination = laravel::config().app.base_path.join(&thumbnail);
     if let Some(folder) = destination.parent() {
         tokio::fs::create_dir_all(folder).await?;
     }
     tokio::fs::copy(screenshot, &destination).await?;
 
-    update!(canvas { thumb_path: thumbnail }).await?;
-
-    Ok(())
+    Ok(Some(thumbnail))
 }
 
 async fn reset_folder(folder: &Path) -> laravel::Result<()> {

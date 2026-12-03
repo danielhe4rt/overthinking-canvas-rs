@@ -1,6 +1,7 @@
 import { useId } from 'react';
 
 import { palette } from '@/components/bands';
+import { useTheme } from '@/lib/theme';
 import { tint } from '@/lib/tint';
 import type { CanvasSummary } from '@/types/canvas';
 
@@ -55,14 +56,17 @@ function sketch(canvas: CanvasSummary) {
 
 export default function CanvasThumb({ canvas }: { canvas: CanvasSummary }) {
     const pattern = useId();
+    const { dark } = useTheme();
+
+    const darkThumb = dark ? canvas.thumb_dark_url : null;
 
     if (canvas.thumb_url) {
         return (
             <img
-                src={canvas.thumb_url}
+                src={darkThumb ?? canvas.thumb_url}
                 alt=""
                 loading="lazy"
-                className="thumb-shot aspect-[16/10] w-full bg-paper object-cover object-top"
+                className={`aspect-[16/10] w-full bg-paper object-cover object-top ${darkThumb ? '' : 'thumb-shot'}`}
             />
         );
     }

@@ -5,8 +5,19 @@ use laravel::prelude::*;
 
 use crate::models::Canvas;
 
-pub async fn show(canvas: Canvas) -> laravel::Result<File> {
-    let thumbnail = match &canvas.thumb_path {
+#[laravel::query]
+pub struct ThumbnailParams {
+    theme: Option<String>,
+}
+
+pub async fn show(canvas: Canvas, Query(params): Query<ThumbnailParams>) -> laravel::Result<File> {
+    let wants_dark = params.theme.as_deref() == Some("dark");
+    let stored = if wants_dark {
+        &canvas.thumb_dark_path
+    } else {
+        &canvas.thumb_path
+    };
+    let thumbnail = match stored {
         Some(path) => inside_thumbnails(Path::new(path)).await,
         None => None,
     };

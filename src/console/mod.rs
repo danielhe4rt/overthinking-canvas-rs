@@ -1,3 +1,4 @@
+mod canvases;
 mod inspire;
 mod teams;
 

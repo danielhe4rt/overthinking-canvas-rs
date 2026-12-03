@@ -55,6 +55,7 @@ fn app_with_thumbnails() -> Application {
             THEME_VIEW,
             ("resources/views/app.html", &root_view),
             ("storage/app/thumbs/1/2026-12-01-standup.png", b"\x89PNG fake"),
+            ("storage/app/thumbs/1/2026-12-01-standup.dark.png", b"\x89PNG dark"),
             ("storage/app/secret.png", b"\x89PNG secret"),
         ],
     ))
@@ -325,6 +326,41 @@ async fn the_thumbnail_is_served_only_from_the_thumbs_folder(app: Application) -
         .acting_as(&member().await)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_thumbnails)]
+async fn the_dark_thumbnail_is_offered_only_when_it_exists(app: Application) -> laravel::Result<()> {
+    let mut canvas: Canvas = publish(standup()).await.canvas;
+    let light = canvas.thumbnail_path();
+    update!(canvas { thumb_path: light }).await?;
+
+    app.get("/t/studio")
+        .acting_as(&member().await)
+        .await
+        .assert_inertia()
+        .equals("canvases.0.thumb_dark_url", json!(null));
+    app.get("/t/studio/c/2026-12-01-standup/thumb.png?theme=dark")
+        .acting_as(&member().await)
+        .await
+        .assert_not_found();
+
+    let dark = canvas.dark_thumbnail_path();
+    update!(canvas { thumb_dark_path: dark }).await?;
+    app.get("/t/studio")
+        .acting_as(&member().await)
+        .await
+        .assert_inertia()
+        .equals(
+            "canvases.0.thumb_dark_url",
+            "/t/studio/c/2026-12-01-standup/thumb.png?v=1&theme=dark",
+        );
+    app.get("/t/studio/c/2026-12-01-standup/thumb.png?theme=dark")
+        .acting_as(&member().await)
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/png");
 
     Ok(())
 }

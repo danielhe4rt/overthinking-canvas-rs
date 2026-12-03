@@ -162,7 +162,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                 )}
 
                 {current && (
-                    <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#2fae7c55] bg-mint-bg/60 p-2.5">
+                    <div className="grid grid-cols-1 gap-2 rounded-xl border border-mint/33 bg-mint-bg/60 p-2.5">
                         <span className="kicker">v{version} link</span>
                         <a
                             href={current.url}
@@ -173,11 +173,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                             {current.url}
                         </a>
                         <div className="flex flex-wrap gap-1.5">
-                            <button
-                                type="button"
-                                className="btn bg-white/70 px-2.5 py-1"
-                                onClick={() => copy(current.url)}
-                            >
+                            <button type="button" className="btn bg-veil px-2.5 py-1" onClick={() => copy(current.url)}>
                                 <CopyIcon width={14} height={14} />
                                 <span key={copied === current.url ? 'copied' : 'copy'} className="swap">
                                     {copied === current.url ? 'Copied' : 'Copy'}
@@ -187,7 +183,7 @@ export default function ExportMenu({ slug, version, exportUrl, exports }: Props)
                                 href={current.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="btn bg-white/70 px-2.5 py-1"
+                                className="btn bg-veil px-2.5 py-1"
                                 aria-label={`Open the v${version} link in a new tab`}
                             >
                                 Open ↗

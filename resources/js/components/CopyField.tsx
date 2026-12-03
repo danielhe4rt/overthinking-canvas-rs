@@ -30,7 +30,7 @@ export default function CopyField({
     }
 
     return (
-        <div className="flex min-w-0 items-stretch gap-1.5 rounded-xl border border-line-2 bg-white p-1.5">
+        <div className="flex min-w-0 items-stretch gap-1.5 rounded-xl border border-line-2 bg-raised p-1.5">
             <code
                 aria-label={label}
                 className={`min-w-0 flex-1 self-center overflow-x-auto px-2 font-mono text-xs whitespace-nowrap select-all ${secret ? 'text-mint-ink' : 'text-ink-2'}`}

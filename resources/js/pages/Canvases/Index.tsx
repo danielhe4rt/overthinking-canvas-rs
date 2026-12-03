@@ -1,7 +1,7 @@
 import { Link, usePoll, useRemember } from '@inertiajs/react';
 import { useMemo } from 'react';
 
-import { bandFor } from '@/components/bands';
+import { bandFor, tint } from '@/components/bands';
 import AccountMenu from '@/components/AccountMenu';
 import Brand from '@/components/Brand';
 import CanvasThumb from '@/components/CanvasThumb';
@@ -188,7 +188,7 @@ function FacetBar({
                             className="fchip shrink-0"
                             aria-pressed={filters[facet] === option.value}
                             onClick={() => onToggle(facet, option.value)}
-                            style={option.color ? { color: option.color } : undefined}
+                            style={option.color ? { color: tint(option.color) } : undefined}
                         >
                             {option.color && <span className="size-2 rounded-full bg-current" aria-hidden="true" />}
                             <span className={option.color ? 'text-ink' : undefined}>{option.label}</span>

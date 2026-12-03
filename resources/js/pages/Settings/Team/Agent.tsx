@@ -58,7 +58,7 @@ export default function Agent({ tokens, mcp_url }: { tokens: Token[]; mcp_url: s
                 </Form>
 
                 {created && (
-                    <div className="enter grid min-w-0 gap-3 rounded-2xl border border-[#2fae7c55] bg-mint-bg/60 p-4">
+                    <div className="enter grid min-w-0 gap-3 rounded-2xl border border-mint/33 bg-mint-bg/60 p-4">
                         <p className="text-sm">
                             <span className="font-semibold">{created.name}</span> is ready. Copy it now: it is not shown
                             again.

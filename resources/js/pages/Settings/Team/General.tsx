@@ -97,7 +97,7 @@ export default function General({ details }: Props) {
                                     </Field>
                                     <button
                                         type="submit"
-                                        className="btn h-[42px] justify-center bg-red text-white"
+                                        className="btn h-[42px] justify-center bg-red text-on-fill"
                                         disabled={processing || confirmation !== details.slug}
                                     >
                                         Delete team

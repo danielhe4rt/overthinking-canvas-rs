@@ -16,6 +16,14 @@
 
     --color-paper: #f3efe6;
     --color-card: #fffdf8;
+    --color-raised: #fff;
+    --color-on-ink: #fff;
+    --color-on-fill: #fff;
+    --color-veil: #ffffffb3;
+    --color-pill: #fffdf8ee;
+    --color-dots: #1d1b1726;
+    --color-edge: #fff;
+    --color-solid-hover: #34312b;
     --color-ink: #1d1b17;
     --color-ink-2: #55504a;
     --color-ink-3: #8b847a;
@@ -40,7 +48,7 @@
     --radius-pill: 14px;
 
     --shadow-pill: 0 10px 30px -18px #1d1b1777;
-    --shadow-frame: 0 1px 0 #fff inset, 0 18px 40px -22px #1d1b1755;
+    --shadow-frame: 0 1px 0 var(--color-edge) inset, 0 18px 40px -22px #1d1b1755;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -50,6 +58,41 @@
 @layer base {
     :root {
         color-scheme: light;
+        --tint-floor: 0;
+    }
+
+    :root[data-theme='dark'] {
+        color-scheme: dark;
+        --tint-floor: 0.72;
+        --color-paper: #130d1f;
+        --color-card: #1d152d;
+        --color-raised: #271d3b;
+        --color-on-ink: #170f26;
+        --color-on-fill: #170f26;
+        --color-veil: #e3d4ff1f;
+        --color-pill: #221934ee;
+        --color-dots: #b795ff3d;
+        --color-edge: #e3d4ff14;
+        --color-solid-hover: #d9cbf2;
+        --color-ink: #f2ecfb;
+        --color-ink-2: #c3b7d6;
+        --color-ink-3: #9a8cb3;
+        --color-line: #e3d4ff17;
+        --color-line-2: #e3d4ff2b;
+        --color-hover: #e3d4ff12;
+        --color-navy: #5a3fd0;
+        --color-night: #3a1f8f;
+        --color-mint: #3df0ae;
+        --color-mint-bg: #123a34;
+        --color-mint-ink: #6bf5c4;
+        --color-blue: #7db8ff;
+        --color-blue-bg: #1c2f5c;
+        --color-red: #ff7a90;
+        --color-red-bg: #4a1a35;
+        --color-yellow: #f6ec4b;
+        --color-yellow-bg: #41381a;
+        --color-yellow-ink: #f6ec4b;
+        --color-highlight: #4a4118;
     }
 
     html,
@@ -78,9 +121,13 @@
 }
 
 @layer components {
+    [data-theme='dark'] .thumb-shot {
+        filter: brightness(0.68);
+    }
+
     .paper {
         background-color: var(--color-paper);
-        background-image: radial-gradient(circle, #1d1b1726 1.2px, transparent 1.3px);
+        background-image: radial-gradient(circle, var(--color-dots) 1.2px, transparent 1.3px);
         background-size: 24px 24px;
     }
 
@@ -91,7 +138,7 @@
         padding: 6px;
         border: 1px solid var(--color-line-2);
         border-radius: var(--radius-pill);
-        background: #fffdf8ee;
+        background: var(--color-pill);
         backdrop-filter: blur(10px);
         box-shadow: var(--shadow-pill);
     }
@@ -129,7 +176,12 @@
     .btn[aria-current='page'],
     .btn.is-on {
         background: var(--color-ink);
-        color: #fff;
+        color: var(--color-on-ink);
+    }
+
+    .btn:is([aria-pressed='true'], [aria-current='page'], .is-on) .st-none {
+        background: color-mix(in srgb, currentColor 16%, transparent);
+        color: inherit;
     }
 
     .btn:disabled {
@@ -139,12 +191,12 @@
 
     .btn-solid {
         background: var(--color-ink);
-        color: #fff;
+        color: var(--color-on-ink);
     }
 
     @media (hover: hover) and (pointer: fine) {
         .btn-solid:hover {
-            background: #34312b;
+            background: var(--color-solid-hover);
         }
     }
 
@@ -199,7 +251,7 @@
 
     .fchip[aria-pressed='true'] {
         border-color: currentColor;
-        background: #fff;
+        background: var(--color-raised);
         color: var(--color-ink);
     }
 
@@ -211,7 +263,7 @@
         padding: 4px 7px;
         border: 1px solid var(--color-line-2);
         border-radius: 7px;
-        background: #fff;
+        background: var(--color-raised);
         font: 600 11px/1.2 var(--font-mono);
         color: var(--color-ink-2);
         text-align: left;
@@ -230,6 +282,11 @@
         color: var(--color-red);
     }
 
+    .st-none {
+        background: var(--color-line);
+        color: var(--color-ink-2);
+    }
+
     .st-answered {
         background: var(--color-blue-bg);
         color: var(--color-blue);
@@ -245,7 +302,7 @@
         padding: 10px 12px;
         border: 1px solid var(--color-line-2);
         border-radius: 12px;
-        background: #fff;
+        background: var(--color-raised);
         font: 400 14px/1.45 var(--font-sans);
         color: var(--color-ink);
         resize: vertical;
@@ -371,7 +428,7 @@
             padding: 3px 7px;
             border: 1px solid var(--color-line-2);
             border-radius: 7px;
-            background: #fff;
+            background: var(--color-raised);
             font: 600 11px/1.2 var(--font-mono);
             color: var(--color-ink-2);
             text-decoration: none;

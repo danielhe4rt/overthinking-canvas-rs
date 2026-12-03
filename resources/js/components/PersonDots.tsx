@@ -1,3 +1,4 @@
+import { tint } from '@/components/bands';
 import type { Person } from '@/types/canvas';
 
 export default function PersonDots({ people, max = 6 }: { people: Person[]; max?: number }) {
@@ -15,8 +16,8 @@ export default function PersonDots({ people, max = 6 }: { people: Person[]; max?
                 <span
                     key={person.id}
                     title={person.name}
-                    className="-ml-1 grid size-[22px] place-items-center rounded-full text-[10px] font-bold text-white ring-2 ring-card first:ml-0"
-                    style={{ backgroundColor: person.color }}
+                    className="-ml-1 grid size-[22px] place-items-center rounded-full text-[10px] font-bold text-on-fill ring-2 ring-card first:ml-0"
+                    style={{ backgroundColor: tint(person.color) }}
                 >
                     {person.name.slice(0, 1).toUpperCase()}
                 </span>

@@ -173,7 +173,7 @@ function QuestionRow({ question }: { question: QuestionWithCanvas }) {
     return (
         <Link
             href={teamPath(`/c/${question.canvas.slug}?v=${question.version_number}&q=${question.id}`)}
-            className="grid grid-cols-1 gap-2 rounded-2xl border border-line-2 bg-white p-4 transition-[border-color,scale] duration-150 ease-out hover:border-ink-3 motion-safe:active:scale-[0.99]"
+            className="grid grid-cols-1 gap-2 rounded-2xl border border-line-2 bg-raised p-4 transition-[border-color,scale] duration-150 ease-out hover:border-ink-3 motion-safe:active:scale-[0.99]"
         >
             <span className="flex items-center gap-2">
                 <StatusPill status={question.status} />

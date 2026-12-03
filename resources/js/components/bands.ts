@@ -4,6 +4,9 @@ export const palette = ['#2fae7c', '#3567d6', '#d6453d', '#e8c400', '#142447', '
 
 const calm = palette.filter((color) => color !== '#d6453d');
 
+/** The color, light enough to read on the dark paper. `--tint-floor` is 0 in the light theme. */
+export const tint = (color: string) => `oklch(from ${color} max(l, var(--tint-floor)) c h)`;
+
 export function colorFor(text: string): string {
     let hash = 0;
 
@@ -15,10 +18,10 @@ export function colorFor(text: string): string {
 }
 
 export function bandFor(people: Person[], fallback: string): string {
-    const colors = people.map((person) => person.color);
+    const colors = people.map((person) => tint(person.color));
 
     if (colors.length === 0) {
-        return colorFor(fallback);
+        return tint(colorFor(fallback));
     }
 
     return colors.length === 1 ? colors[0] : `linear-gradient(90deg, ${colors.join(', ')})`;

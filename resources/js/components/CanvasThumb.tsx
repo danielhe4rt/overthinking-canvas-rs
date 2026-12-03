@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { palette } from '@/components/bands';
+import { palette, tint } from '@/components/bands';
 import type { CanvasSummary } from '@/types/canvas';
 
 const width = 160;
@@ -61,7 +61,7 @@ export default function CanvasThumb({ canvas }: { canvas: CanvasSummary }) {
                 src={canvas.thumb_url}
                 alt=""
                 loading="lazy"
-                className="aspect-[16/10] w-full bg-paper object-cover object-top"
+                className="thumb-shot aspect-[16/10] w-full bg-paper object-cover object-top"
             />
         );
     }
@@ -70,10 +70,10 @@ export default function CanvasThumb({ canvas }: { canvas: CanvasSummary }) {
         <svg viewBox={`0 0 ${width} ${height}`} className="aspect-[16/10] w-full" aria-hidden="true">
             <defs>
                 <pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse">
-                    <circle cx="3" cy="3" r="0.45" fill="#1d1b1730" />
+                    <circle cx="3" cy="3" r="0.45" className="fill-dots" />
                 </pattern>
             </defs>
-            <rect width={width} height={height} fill="#f3efe6" />
+            <rect width={width} height={height} className="fill-paper" />
             <rect width={width} height={height} fill={`url(#${pattern})`} />
             {sketch(canvas).map((frame, index) => (
                 <g key={index}>
@@ -83,11 +83,17 @@ export default function CanvasThumb({ canvas }: { canvas: CanvasSummary }) {
                         width={frame.w}
                         height={frame.h}
                         rx="2.2"
-                        fill="#fffdf8"
-                        stroke="#1d1b1726"
+                        className="fill-card stroke-line-2"
                         strokeWidth="0.5"
                     />
-                    <rect x={frame.x} y={frame.y} width={frame.w} height="1.6" rx="0.8" fill={frame.band} />
+                    <rect
+                        x={frame.x}
+                        y={frame.y}
+                        width={frame.w}
+                        height="1.6"
+                        rx="0.8"
+                        style={{ fill: tint(frame.band) }}
+                    />
                     {Array.from({ length: frame.lines }, (_, line) => (
                         <rect
                             key={line}
@@ -96,7 +102,7 @@ export default function CanvasThumb({ canvas }: { canvas: CanvasSummary }) {
                             width={Math.max(frame.w * (line === 0 ? 0.55 : 0.75) - 5, 2)}
                             height="1"
                             rx="0.5"
-                            fill={line === 0 ? '#1d1b1766' : '#1d1b1726'}
+                            className={line === 0 ? 'fill-ink/40' : 'fill-ink/15'}
                         />
                     ))}
                 </g>

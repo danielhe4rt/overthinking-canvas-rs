@@ -25,7 +25,7 @@ export default function VersionsPanel({ slug, versions, opened, latest }: Props)
                             href={teamPath(`/c/${slug}?v=${version.number}`)}
                             aria-current={isOpened ? 'page' : undefined}
                             className={`grid grid-cols-[3rem_1fr] gap-3 rounded-2xl border p-3 text-left transition-colors ${
-                                isOpened ? 'border-ink bg-white shadow-pill' : 'border-line-2 hover:bg-white'
+                                isOpened ? 'border-ink bg-raised shadow-pill' : 'border-line-2 hover:bg-raised'
                             }`}
                         >
                             <span className="font-mono text-lg leading-tight font-semibold">v{version.number}</span>
@@ -40,7 +40,7 @@ export default function VersionsPanel({ slug, versions, opened, latest }: Props)
                                     </span>
                                     <TimeAgo value={version.created_at} />
                                     {version.number === latest && <span className="st st-resolved">latest</span>}
-                                    {isOpened && <span className="st bg-ink text-white">opened</span>}
+                                    {isOpened && <span className="st bg-ink text-on-ink">opened</span>}
                                 </span>
                                 <span className={`text-sm ${version.note ? '' : 'text-ink-3'}`}>
                                     {version.note ?? 'No note.'}

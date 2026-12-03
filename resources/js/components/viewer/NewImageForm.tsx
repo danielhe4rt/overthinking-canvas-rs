@@ -170,7 +170,7 @@ export default function NewImageForm({
     return (
         <form
             onSubmit={submit}
-            className="enter grid grid-cols-1 gap-3 rounded-2xl border border-[#2fae7c55] bg-mint-bg/60 p-3.5"
+            className="enter grid grid-cols-1 gap-3 rounded-2xl border border-mint/33 bg-mint-bg/60 p-3.5"
             aria-label="New image"
             aria-busy={form.processing}
         >
@@ -188,7 +188,7 @@ export default function NewImageForm({
             </div>
 
             <figure className="grid grid-cols-1 gap-1.5">
-                <div className="grid max-h-56 place-items-center overflow-hidden rounded-xl border border-line-2 bg-white">
+                <div className="grid max-h-56 place-items-center overflow-hidden rounded-xl border border-line-2 bg-[#fff]">
                     <img
                         ref={preview}
                         alt="Image preview"
@@ -252,7 +252,7 @@ export default function NewImageForm({
                         <label
                             key={option.value}
                             className={`fchip cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-blue ${
-                                pointsTo === option.value ? 'border-current bg-white text-ink' : ''
+                                pointsTo === option.value ? 'border-current bg-raised text-ink' : ''
                             }`}
                         >
                             <input
@@ -304,7 +304,7 @@ export default function NewImageForm({
                         {pick.picking ? (
                             <div
                                 role="status"
-                                className="flex items-center gap-2 rounded-xl border border-dashed border-mint bg-white px-3 py-2 text-sm"
+                                className="flex items-center gap-2 rounded-xl border border-dashed border-mint bg-raised px-3 py-2 text-sm"
                             >
                                 <span className="min-w-0 flex-1">
                                     Click an item on the canvas. <kbd className="font-mono text-xs">Esc</kbd> cancels.

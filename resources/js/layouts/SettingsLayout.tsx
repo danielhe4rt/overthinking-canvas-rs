@@ -88,10 +88,10 @@ function NavList({ items, current }: { items: Item[]; current: string }) {
                     <Link
                         href={item.href}
                         aria-current={current === item.href ? 'page' : undefined}
-                        className="group grid rounded-xl px-2.5 py-2 transition-colors duration-150 hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-white"
+                        className="group grid rounded-xl px-2.5 py-2 transition-colors duration-150 hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-on-ink"
                     >
                         <span className="text-sm font-semibold whitespace-nowrap">{item.label}</span>
-                        <span className="text-xs whitespace-nowrap text-ink-3 group-aria-[current=page]:text-white/60 max-lg:hidden">
+                        <span className="text-xs whitespace-nowrap text-ink-3 group-aria-[current=page]:text-on-ink/60 max-lg:hidden">
                             {item.hint}
                         </span>
                     </Link>

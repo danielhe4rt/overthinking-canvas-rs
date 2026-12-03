@@ -14,7 +14,7 @@ export default function SectionNav({ current, openQuestions }: { current: Sectio
             </Link>
             <Link href={teamPath('/questions')} className="btn gap-2" aria-current={pageFor('questions')}>
                 Questions
-                <span className={openQuestions > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
+                <span className={openQuestions > 0 ? 'st st-open' : 'st st-none'}>
                     {openQuestions}
                     <span className="sr-only"> open</span>
                 </span>

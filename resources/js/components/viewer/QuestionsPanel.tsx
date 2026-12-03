@@ -174,7 +174,7 @@ export default function QuestionsPanel({
 
 function Kbd({ children }: { children: string }) {
     return (
-        <kbd className="rounded-md border border-b-2 border-line-2 bg-white px-1.5 font-mono text-[10px] font-semibold text-ink-2">
+        <kbd className="rounded-md border border-b-2 border-line-2 bg-raised px-1.5 font-mono text-[10px] font-semibold text-ink-2">
             {children}
         </kbd>
     );

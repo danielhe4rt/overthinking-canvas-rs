@@ -100,7 +100,7 @@ function ProjectRow({ project, manages }: { project: Project; manages: boolean }
                             method="delete"
                             as="button"
                             preserveScroll
-                            className="btn bg-red px-2.5 text-white"
+                            className="btn bg-red px-2.5 text-on-fill"
                         >
                             Delete project
                         </Link>

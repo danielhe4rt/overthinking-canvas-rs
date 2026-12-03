@@ -54,7 +54,7 @@ export default function Show({ invitation, token, signed_in_as }: Props) {
 
             {signed_in_as !== null && !isInvitedAccount && (
                 <div className="grid gap-3">
-                    <p className="rounded-xl border border-[#e8c40066] bg-highlight px-3.5 py-3 text-sm text-pretty">
+                    <p className="rounded-xl border border-yellow/40 bg-highlight px-3.5 py-3 text-sm text-pretty">
                         You are logged in as <span className="font-mono">{signed_in_as}</span>. This invite is for{' '}
                         <span className="font-mono">{invitation.email}</span>.
                     </p>

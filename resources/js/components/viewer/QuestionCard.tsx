@@ -33,7 +33,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
     return (
         <article
             ref={card}
-            className={`rounded-2xl border bg-white transition-shadow ${
+            className={`rounded-2xl border bg-raised transition-shadow ${
                 expanded ? 'border-ink-3 shadow-pill' : 'border-line-2'
             }`}
         >
@@ -42,7 +42,7 @@ export default function QuestionCard({ slug, question, expanded, onToggle, onFoc
                 onClick={onToggle}
                 aria-expanded={expanded}
                 aria-controls={threadId}
-                className="grid grid-cols-1 w-full gap-2 rounded-2xl p-3.5 text-left hover:bg-[#1d1b1705]"
+                className="grid grid-cols-1 w-full gap-2 rounded-2xl p-3.5 text-left hover:bg-hover"
             >
                 <span className="flex items-center gap-2">
                     <span className={`anchor-tag min-w-0 ${located ? '' : 'border-dashed bg-transparent'}`}>

@@ -69,7 +69,7 @@ export default function Members({ members, invitations, sends_email }: Props) {
                     </Form>
 
                     {flash.invite && (
-                        <div className="enter grid min-w-0 gap-2 rounded-2xl border border-[#2fae7c55] bg-mint-bg/60 p-3.5">
+                        <div className="enter grid min-w-0 gap-2 rounded-2xl border border-mint/33 bg-mint-bg/60 p-3.5">
                             <p className="text-sm">
                                 <span className="font-semibold">{flash.invite.email}</span>{' '}
                                 {flash.invite.emailed
@@ -205,7 +205,7 @@ function MemberRow({
                             method="delete"
                             as="button"
                             preserveScroll
-                            className="btn bg-red px-2.5 text-white"
+                            className="btn bg-red px-2.5 text-on-fill"
                         >
                             {member.is_me ? 'Leave team' : 'Remove'}
                         </Link>

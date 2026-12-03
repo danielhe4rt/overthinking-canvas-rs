@@ -51,7 +51,7 @@ export default function SearchField({ value, onChange, placeholder, label }: Pro
                     <CloseIcon width={14} height={14} />
                 </button>
             ) : (
-                <kbd className="rounded-md border border-line-2 bg-white px-1.5 font-mono text-[10px] font-semibold text-ink-3 max-sm:hidden">
+                <kbd className="rounded-md border border-line-2 bg-raised px-1.5 font-mono text-[10px] font-semibold text-ink-3 max-sm:hidden">
                     /
                 </kbd>
             )}

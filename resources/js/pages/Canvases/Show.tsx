@@ -3,6 +3,7 @@ import { type ChangeEvent, type KeyboardEvent, type ReactNode, useEffect, useMem
 
 import { formatDay } from '@/components/format';
 import { BackIcon, CloseIcon, ImageIcon, PanelIcon } from '@/components/icons';
+import ThemeToggle from '@/components/ThemeToggle';
 import DetailsPanel, { type DetailView } from '@/components/viewer/DetailsPanel';
 import ExportMenu from '@/components/viewer/ExportMenu';
 import NewImageForm, { acceptedImages, type ImageDraft, type PickState } from '@/components/viewer/NewImageForm';
@@ -363,6 +364,7 @@ export default function Show({
                     <ImageIcon />
                     <span className="max-md:sr-only">Add image</span>
                 </button>
+                <ThemeToggle className="px-2.5" />
                 <ExportMenu slug={canvas.slug} version={version.number} exportUrl={export_url} exports={exports} />
                 <button
                     type="button"
@@ -378,13 +380,13 @@ export default function Show({
             </header>
 
             {newerArrived && (
-                <p className="enter flex shrink-0 items-center justify-center gap-3 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-sm text-mint-ink">
+                <p className="enter flex shrink-0 items-center justify-center gap-3 border-b border-mint/33 bg-mint-bg px-3 py-1.5 text-sm text-mint-ink">
                     <span>
                         <b>v{latest}</b> is here.
                     </span>
                     <Link
                         href={teamPath(`/c/${canvas.slug}?v=${latest}`)}
-                        className="btn bg-white/70 px-2.5 py-1 text-mint-ink"
+                        className="btn bg-veil px-2.5 py-1 text-mint-ink"
                     >
                         Load v{latest}
                     </Link>
@@ -394,18 +396,18 @@ export default function Show({
             {flash && (
                 <p
                     role="status"
-                    className="enter shrink-0 border-b border-[#2fae7c55] bg-mint-bg px-3 py-1.5 text-center text-sm text-mint-ink"
+                    className="enter shrink-0 border-b border-mint/33 bg-mint-bg px-3 py-1.5 text-center text-sm text-mint-ink"
                 >
                     {flash}
                 </p>
             )}
 
             {onOldVersion && (
-                <p className="enter flex shrink-0 items-center justify-center gap-3 border-b border-[#e8c40066] bg-yellow-bg px-3 py-1.5 text-sm text-yellow-ink">
+                <p className="enter flex shrink-0 items-center justify-center gap-3 border-b border-yellow/40 bg-yellow-bg px-3 py-1.5 text-sm text-yellow-ink">
                     <span>
                         You are viewing v{version.number} of {latest}.
                     </span>
-                    <Link href={teamPath(`/c/${canvas.slug}`)} className="btn bg-white/70 px-2.5 py-1 text-yellow-ink">
+                    <Link href={teamPath(`/c/${canvas.slug}`)} className="btn bg-veil px-2.5 py-1 text-yellow-ink">
                         See latest
                     </Link>
                 </p>
@@ -441,13 +443,13 @@ export default function Show({
                         </PanelTab>
                         <PanelTab id="questions" current={tab} onSelect={setTab}>
                             Questions
-                            <span className={openCount > 0 ? 'st st-open' : 'st bg-line text-ink-2'}>
+                            <span className={openCount > 0 ? 'st st-open' : 'st st-none'}>
                                 {openCount > 0 ? openCount : questions.length}
                             </span>
                         </PanelTab>
                         <PanelTab id="versions" current={tab} onSelect={setTab}>
                             Versions
-                            <span className="st bg-line text-ink-2">{versions.length}</span>
+                            <span className="st st-none">{versions.length}</span>
                         </PanelTab>
                         <button
                             type="button"

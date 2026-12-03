@@ -576,6 +576,9 @@
         },
         {
           "$ref": "#/$defs/block.gates"
+        },
+        {
+          "$ref": "#/$defs/block.agentlab"
         }
       ]
     },
@@ -3202,6 +3205,750 @@
                 "pass",
                 "wait",
                 "skip"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "labValues": {
+      "type": "object",
+      "description": "One row of the agent's output: column key to value.",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "labOption": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "values": {
+          "$ref": "#/$defs/labValues",
+          "description": "The row this answer writes. Without it, the answer writes nothing."
+        },
+        "note": {
+          "$ref": "#/$defs/md",
+          "description": "What this answer does, when it writes no row."
+        }
+      }
+    },
+    "labAsk": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "What the agent asks, as the person reads it."
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/labOption"
+          },
+          "description": "The answers the person can tap."
+        }
+      }
+    },
+    "labVariant": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "One version of the agent: a prompt, a flow, a set of cutoffs.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "text": {
+          "$ref": "#/$defs/md",
+          "description": "What makes this variant different."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "The real system prompt, as sent."
+        },
+        "cutoffs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "description": "Ids of the cutoffs this variant obeys. Without it, every row is written."
+        }
+      }
+    },
+    "labCase": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "messages"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "$ref": "#/$defs/md",
+          "description": "What this case tests."
+        },
+        "messages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string",
+                "maxLength": 8
+              }
+            }
+          },
+          "description": "What the person sends."
+        },
+        "context": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "text": {
+                "$ref": "#/$defs/md"
+              }
+            }
+          },
+          "description": "What else the agent receives."
+        },
+        "expected": {
+          "type": "object",
+          "required": [
+            "rows"
+          ],
+          "additionalProperties": false,
+          "description": "The answer key. Without it the case has no score.",
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/labValues"
+              },
+              "description": "The rows that must be written before any answer. A row only checks the columns it names."
+            },
+            "ask": {
+              "type": "boolean",
+              "description": "True when the agent should ask. Default: false."
+            }
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/md"
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        }
+      }
+    },
+    "labStep": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "kind": {
+          "enum": [
+            "llm",
+            "decisions",
+            "code"
+          ],
+          "description": "llm: a model call. decisions: a Decisions API call. code: a rule."
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "text": {
+          "$ref": "#/$defs/md"
+        },
+        "input": {
+          "type": "string",
+          "description": "The real text sent in this call."
+        },
+        "output": {
+          "description": "The raw answer: any JSON."
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_in": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_out": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "value": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    "labRun": {
+      "type": "object",
+      "required": [
+        "case",
+        "variant"
+      ],
+      "additionalProperties": false,
+      "description": "The recording of one variant on one case.",
+      "properties": {
+        "case": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "variant": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labStep"
+          },
+          "description": "Each call, in order."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "values"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "$ref": "#/$defs/labValues"
+              },
+              "signals": {
+                "type": "object",
+                "description": "Cutoff id to score, 0 to 100. A row below a cutoff of the variant becomes a question.",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "note": {
+                "$ref": "#/$defs/md"
+              },
+              "ask": {
+                "$ref": "#/$defs/labAsk",
+                "description": "The question when the row is held. Default: a yes or no confirmation."
+              }
+            }
+          },
+          "description": "The rows the agent drafted."
+        },
+        "asks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labAsk"
+          },
+          "description": "Questions the agent asks whatever the cutoffs are."
+        },
+        "reply": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "What the agent says when it asks nothing."
+        }
+      }
+    },
+    "block.agentlab": {
+      "x-kind": "component",
+      "x-use": "Lab of an agent that mixes LLM calls and the Decisions API: recorded messages on a phone, the path of each one to the output, the cutoffs, a score against the answer key, and what changed from one version to the next. It only replays recordings. Add cases, variants, runs and cutoffs with canvas_lab_append: each call is one version and one entry in the history. Frame width 1400 or more.",
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "title",
+        "columns",
+        "variants",
+        "cases"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "agentlab"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Stays the same in every version: the history follows this id."
+        },
+        "title": {
+          "$ref": "#/$defs/md"
+        },
+        "note": {
+          "$ref": "#/$defs/md",
+          "description": "What is real and what is invented."
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 640,
+          "maximum": 1400,
+          "description": "Height in px on the canvas. Default: 860."
+        },
+        "agent": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Who answers on the phone.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "place": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "initials": {
+              "type": "string",
+              "maxLength": 2
+            }
+          }
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              },
+              "suffix": {
+                "type": "string",
+                "maxLength": 10
+              }
+            }
+          },
+          "description": "The fields of an output row."
+        },
+        "cutoffs": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "value": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "description": "Thresholds the reader can move to see the decision change."
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/labVariant"
+          }
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 80,
+          "items": {
+            "$ref": "#/$defs/labCase"
+          }
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labRun"
+          }
+        },
+        "export_history": {
+          "type": "boolean",
+          "description": "True puts the history of the lab in the exported HTML, including prompts and cases that a later version removed. Default: false."
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "refs": {
+          "$ref": "#/$defs/refs"
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        }
+      },
+      "examples": [
+        {
+          "type": "agentlab",
+          "id": "booking-agent",
+          "title": "Booking agent",
+          "note": "Recorded on the pilot messages. No model is connected.",
+          "agent": {
+            "name": "Booking assistant",
+            "place": "North clinic",
+            "initials": "B"
+          },
+          "columns": [
+            {
+              "key": "service",
+              "label": "Service"
+            },
+            {
+              "key": "day",
+              "label": "Day"
+            },
+            {
+              "key": "hour",
+              "label": "Hour",
+              "align": "right"
+            }
+          ],
+          "cutoffs": [
+            {
+              "id": "confidence",
+              "label": "Confidence",
+              "value": 85
+            },
+            {
+              "id": "verifier",
+              "label": "Verifier",
+              "value": 50
+            }
+          ],
+          "variants": [
+            {
+              "id": "plain",
+              "label": "LLM only",
+              "text": "One call. Every row goes to the calendar.",
+              "prompt": "You book appointments from a patient message.\nReturn one row per appointment.\nIf no hour is given, use the first free slot."
+            },
+            {
+              "id": "checked",
+              "label": "LLM + Decisions",
+              "text": "Same draft. The Decisions API checks each row against the message.",
+              "prompt": "You book appointments from a patient message.\nReturn one row per appointment, with a confidence.\nIf no hour is given, leave it empty and ask.",
+              "cutoffs": [
+                "confidence",
+                "verifier"
+              ]
+            }
+          ],
+          "cases": [
+            {
+              "id": "clear",
+              "title": "Service, day and hour are there",
+              "messages": [
+                {
+                  "text": "Cleaning on Friday at 14:00, please.",
+                  "time": "16:05"
+                }
+              ],
+              "context": [
+                {
+                  "label": "Services",
+                  "text": "Cleaning, Whitening, Check-up"
+                }
+              ],
+              "expected": {
+                "rows": [
+                  {
+                    "service": "Cleaning",
+                    "day": "Fri",
+                    "hour": "14:00"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "no-hour",
+              "title": "No hour in the message",
+              "messages": [
+                {
+                  "text": "Can I get a check-up on Monday?",
+                  "time": "16:07"
+                }
+              ],
+              "context": [
+                {
+                  "label": "Free on Monday",
+                  "text": "09:00, 15:00"
+                }
+              ],
+              "expected": {
+                "rows": [],
+                "ask": true
+              }
+            }
+          ],
+          "runs": [
+            {
+              "case": "clear",
+              "variant": "plain",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2100,
+                  "tokens_in": 640,
+                  "tokens_out": 48,
+                  "input": "MESSAGE\nCleaning on Friday at 14:00, please.",
+                  "output": {
+                    "rows": [
+                      {
+                        "service": "Cleaning",
+                        "day": "Fri",
+                        "hour": "14:00"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Cleaning",
+                    "day": "Fri",
+                    "hour": "14:00"
+                  }
+                }
+              ],
+              "reply": "Booked: cleaning on Friday at 14:00."
+            },
+            {
+              "case": "clear",
+              "variant": "checked",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2300,
+                  "tokens_in": 690,
+                  "tokens_out": 56
+                },
+                {
+                  "title": "Check each row",
+                  "kind": "decisions",
+                  "ms": 380,
+                  "signals": [
+                    {
+                      "label": "Is the hour in the message?",
+                      "value": 98
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Cleaning",
+                    "day": "Fri",
+                    "hour": "14:00"
+                  },
+                  "signals": {
+                    "confidence": 97,
+                    "verifier": 98
+                  }
+                }
+              ],
+              "reply": "Booked: cleaning on Friday at 14:00."
+            },
+            {
+              "case": "no-hour",
+              "variant": "plain",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2200,
+                  "tokens_in": 655,
+                  "tokens_out": 50
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Check-up",
+                    "day": "Mon",
+                    "hour": "09:00"
+                  }
+                }
+              ],
+              "reply": "Booked: check-up on Monday at 09:00."
+            },
+            {
+              "case": "no-hour",
+              "variant": "checked",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2500,
+                  "tokens_in": 702,
+                  "tokens_out": 61
+                },
+                {
+                  "title": "Check each row",
+                  "kind": "decisions",
+                  "ms": 410,
+                  "signals": [
+                    {
+                      "label": "Is the hour in the message?",
+                      "value": 12
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Check-up",
+                    "day": "Mon",
+                    "hour": "09:00"
+                  },
+                  "signals": {
+                    "confidence": 71,
+                    "verifier": 12
+                  },
+                  "ask": {
+                    "text": "Monday works. Which hour do you prefer?",
+                    "options": [
+                      {
+                        "label": "09:00",
+                        "values": {
+                          "service": "Check-up",
+                          "day": "Mon",
+                          "hour": "09:00"
+                        }
+                      },
+                      {
+                        "label": "15:00",
+                        "values": {
+                          "service": "Check-up",
+                          "day": "Mon",
+                          "hour": "15:00"
+                        }
+                      },
+                      {
+                        "label": "Neither",
+                        "note": "Nothing is booked."
+                      }
+                    ]
+                  }
+                }
               ]
             }
           ]

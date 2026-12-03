@@ -44,11 +44,23 @@ const NOT_TEXT: [&str; 31] = [
 ];
 
 /// Keys that hold names or literal words inside one block type: they stay as written.
-const KEPT_IN_BLOCK: [(&str, &str); 4] = [
+const KEPT_IN_BLOCK: [(&str, &str); 16] = [
     ("entities", "name"),
     ("entities", "type"),
     ("people", "name"),
     ("quotes", "text"),
+    ("agentlab", "case"),
+    ("agentlab", "variant"),
+    ("agentlab", "key"),
+    ("agentlab", "cutoffs"),
+    ("agentlab", "messages"),
+    ("agentlab", "prompt"),
+    ("agentlab", "input"),
+    ("agentlab", "output"),
+    ("agentlab", "values"),
+    ("agentlab", "rows"),
+    ("agentlab", "asks"),
+    ("agentlab", "reply"),
 ];
 
 static ENUM_VALUES: LazyLock<HashSet<String>> = LazyLock::new(|| {

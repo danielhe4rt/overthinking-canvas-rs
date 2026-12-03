@@ -5,7 +5,7 @@ use common::standup;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const NEW_BLOCKS: [&str; 5] = ["legend", "decisions", "flow", "entities", "gates"];
+const NEW_BLOCKS: [&str; 6] = ["legend", "decisions", "flow", "entities", "gates", "agentlab"];
 
 fn with_block(block: Value) -> Value {
     let mut document = standup();
@@ -268,4 +268,77 @@ async fn an_item_takes_a_detail_with_body_and_refs() {
     assert!(missing_body.errors[0].starts_with("$.frames[4].body[0].nodes[1].detail"));
     assert_eq!(unknown_key.errors.len(), 1, "{:?}", unknown_key.errors);
     assert!(unknown_key.errors[0].starts_with("$.frames[4].body[0].nodes[1].detail"));
+}
+
+fn lab() -> Value {
+    app::support::canvas::schema()["$defs"]["block.agentlab"]["examples"][0].clone()
+}
+
+async fn errors_of(block: Value) -> Vec<String> {
+    validate(&Draft::new(with_block(block))).await.errors
+}
+
+#[laravel::test]
+async fn a_lab_refuses_what_it_does_not_declare() {
+    let mut block = lab();
+    block["variants"][1]["cutoffs"] = json!(["ghost"]);
+    block["runs"][0]["case"] = json!("nowhere");
+    block["runs"][1]["rows"][0]["values"] = json!({ "room": "2" });
+    block["runs"][1]["rows"][0]["signals"] = json!({ "luck": 10 });
+    block["cases"][0]["expected"]["rows"][0] = json!({ "floor": 1 });
+
+    let errors = errors_of(block).await.join("\n");
+
+    for expected in [
+        "variants[1].cutoffs: cutoff \"ghost\" does not exist",
+        "runs[0].case: case \"nowhere\" does not exist",
+        "runs[1]: value \"room\" is not in columns",
+        "signals: cutoff \"luck\" does not exist",
+        "cases[0].expected: value \"floor\" is not in columns",
+    ] {
+        assert!(errors.contains(expected), "{expected} not in {errors}");
+    }
+}
+
+#[laravel::test]
+async fn a_lab_refuses_repeated_ids_and_a_second_run_of_the_same_case() {
+    let mut block = lab();
+    let case = block["cases"][0].clone();
+    let run = block["runs"][0].clone();
+    block["cases"].as_array_mut().unwrap().push(case);
+    block["runs"].as_array_mut().unwrap().push(run);
+
+    let errors = errors_of(block).await.join("\n");
+
+    assert!(errors.contains("case \"clear\" repeats"), "{errors}");
+    assert!(
+        errors.contains("case \"clear\" already has a run of variant \"plain\""),
+        "{errors}"
+    );
+}
+
+#[laravel::test]
+async fn what_an_agent_recorded_is_not_read_as_canvas_owners_or_translations() {
+    let mut block = lab();
+    block["columns"] = json!([{ "key": "owner", "label": "Owner" }, { "key": "status", "label": "Status" }]);
+    block["cases"][0]["expected"] = json!({ "rows": [{ "owner": "Nobody", "status": "lost" }] });
+    block["cases"][1]["expected"] = json!({ "rows": [] });
+    for run in block["runs"].as_array_mut().unwrap() {
+        run["rows"] = json!([{ "values": { "owner": "Nobody", "status": "lost" } }]);
+    }
+    let document = with_block(block);
+
+    let validation = validate(&Draft::new(document.clone())).await;
+    let texts = app::support::canvas::translatable_pointers(&document);
+
+    assert_eq!(validation.errors, Vec::<String>::new());
+    assert_eq!(validation.warnings, Vec::<String>::new());
+    assert!(texts.contains(&"/frames/4/body/0/cases/0/title".to_owned()));
+    let recorded = ["/prompt", "/messages/", "/values/", "/reply"];
+    assert!(
+        texts
+            .iter()
+            .all(|pointer| recorded.iter().all(|part| !pointer.contains(part))),
+        "{texts:?}"
+    );
 }

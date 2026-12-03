@@ -96,6 +96,7 @@ pub fn broken_references(document: &Value) -> Vec<String> {
     errors.extend(flow_references(document));
     errors.extend(entity_references(document));
     errors.extend(gate_rows(document));
+    errors.extend(lab_references(document));
     errors.extend(translation_errors(document));
 
     errors
@@ -230,6 +231,131 @@ fn gate_rows(document: &Value) -> Vec<String> {
     errors
 }
 
+/// Lab ids that repeat in the document, ids that repeat inside a lab, and runs, cutoffs, and values
+/// that name something the lab doesn't declare.
+fn lab_references(document: &Value) -> Vec<String> {
+    let labs = blocks_of(document, "agentlab");
+    let lab_ids: Vec<&str> = labs.iter().filter_map(|(_, lab)| lab.get("id")?.as_str()).collect();
+    let mut errors: Vec<String> = unique(later_repeats(&lab_ids))
+        .into_iter()
+        .map(|id| format!("agentlab id \"{id}\" repeats: the history follows this id"))
+        .collect();
+
+    for (pointer, lab) in &labs {
+        let path = shown_path(pointer);
+        let columns = field_values(lab, "columns", "key");
+        let cutoffs = field_values(lab, "cutoffs", "id");
+        let variants = field_values(lab, "variants", "id");
+        let cases = field_values(lab, "cases", "id");
+        for (kind, ids) in [
+            ("column", &columns),
+            ("cutoff", &cutoffs),
+            ("variant", &variants),
+            ("case", &cases),
+        ] {
+            for id in unique(later_repeats(ids)) {
+                errors.push(format!("{path}: {kind} \"{id}\" repeats"));
+            }
+        }
+
+        for (index, variant) in items_of(lab, "variants").iter().enumerate() {
+            for cutoff in items_of(variant, "cutoffs").iter().filter_map(Value::as_str) {
+                if !cutoffs.contains(&cutoff) {
+                    errors.push(format!(
+                        "{path}.variants[{index}].cutoffs: cutoff \"{cutoff}\" does not exist"
+                    ));
+                }
+            }
+        }
+
+        let mut recorded = Vec::new();
+        for (index, run) in items_of(lab, "runs").iter().enumerate() {
+            let field = |key: &str| run.get(key).and_then(Value::as_str).unwrap_or_default();
+            let (case, variant) = (field("case"), field("variant"));
+            if !cases.contains(&case) {
+                errors.push(format!("{path}.runs[{index}].case: case \"{case}\" does not exist"));
+            }
+            if !variants.contains(&variant) {
+                errors.push(format!(
+                    "{path}.runs[{index}].variant: variant \"{variant}\" does not exist"
+                ));
+            }
+            if recorded.contains(&(case, variant)) {
+                errors.push(format!(
+                    "{path}.runs[{index}]: case \"{case}\" already has a run of variant \"{variant}\""
+                ));
+            }
+            recorded.push((case, variant));
+
+            for (row_index, row) in items_of(run, "rows").iter().enumerate() {
+                for cutoff in keys_of(row.get("signals")) {
+                    if !cutoffs.contains(&cutoff) {
+                        errors.push(format!(
+                            "{path}.runs[{index}].rows[{row_index}].signals: cutoff \"{cutoff}\" does not exist"
+                        ));
+                    }
+                }
+            }
+        }
+
+        for (index, run) in items_of(lab, "runs").iter().enumerate() {
+            for key in written_keys(run) {
+                if !columns.contains(&key) {
+                    errors.push(format!("{path}.runs[{index}]: value \"{key}\" is not in columns"));
+                }
+            }
+        }
+        for (index, case) in items_of(lab, "cases").iter().enumerate() {
+            let expected = case.pointer("/expected/rows").and_then(Value::as_array);
+            for key in expected.into_iter().flatten().flat_map(|row| keys_of(Some(row))) {
+                if !columns.contains(&key) {
+                    errors.push(format!(
+                        "{path}.cases[{index}].expected: value \"{key}\" is not in columns"
+                    ));
+                }
+            }
+        }
+    }
+
+    errors
+}
+
+/// The columns a run can write: in its rows and in the answers to its questions.
+fn written_keys(run: &Value) -> Vec<&str> {
+    let rows = items_of(run, "rows");
+    let row_asks = rows.iter().filter_map(|row| row.get("ask"));
+    let options = items_of(run, "asks")
+        .iter()
+        .chain(row_asks)
+        .flat_map(|ask| items_of(ask, "options"));
+
+    rows.iter()
+        .chain(options)
+        .flat_map(|holder| keys_of(holder.get("values")))
+        .collect()
+}
+
+/// The document without what agents recorded in a lab: a column named `owner` or `status` there
+/// says nothing about the people and the statuses of the canvas.
+fn without_lab_recordings(document: &Value) -> Value {
+    let mut stripped = document.clone();
+    for (pointer, _) in blocks_of(document, "agentlab") {
+        if let Some(lab) = stripped.pointer_mut(&pointer).and_then(Value::as_object_mut) {
+            lab.remove("runs");
+            lab.remove("cases");
+        }
+    }
+
+    stripped
+}
+
+fn keys_of(object: Option<&Value>) -> Vec<&str> {
+    object
+        .and_then(Value::as_object)
+        .map(|fields| fields.keys().map(String::as_str).collect())
+        .unwrap_or_default()
+}
+
 fn items_of<'b>(block: &'b Value, key: &str) -> &'b [Value] {
     block.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
@@ -246,14 +372,15 @@ fn field_values<'b>(block: &'b Value, key: &str, field: &str) -> Vec<&'b str> {
 /// missing from `statuses`, em dashes in the text, and more than one `actions` block.
 pub fn warnings(document: &Value) -> Vec<String> {
     let mut warnings = Vec::new();
+    let written_by_hand = without_lab_recordings(document);
 
-    for owner in owners(document) {
+    for owner in owners(&written_by_hand) {
         if owner != "none" && !has_person(document, owner) {
             warnings.push(format!("owner \"{owner}\" does not exist in people"));
         }
     }
 
-    for key in unknown_statuses(document) {
+    for key in unknown_statuses(&written_by_hand) {
         warnings.push(format!("status \"{key}\" is not in statuses: it shows as a gray pill"));
     }
 

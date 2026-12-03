@@ -6,37 +6,43 @@
     const root = document.documentElement;
     const system = matchMedia('(prefers-color-scheme: dark)');
     const isCheck = new URLSearchParams(location.search).get('check') === '1';
-    const stored = () => {
+    const checksDark = location.hash.split('&').includes('dark');
+    let unsaved = null;
+    const choice = () => {
       try {
-        return localStorage.getItem(KEY);
+        const saved = localStorage.getItem(KEY) ?? unsaved;
+        return saved === 'light' || saved === 'dark' ? saved : 'system';
       } catch {
-        return null;
+        return unsaved ?? 'system';
       }
     };
     const resolve = () => {
-      if (isCheck) return 'light';
-      const choice = stored();
-      if (choice === 'light' || choice === 'dark') return choice;
+      if (isCheck) return checksDark ? 'dark' : 'light';
+      const chosen = choice();
+      if (chosen !== 'system') return chosen;
       return system.matches ? 'dark' : 'light';
     };
-    const apply = (theme) => {
-      if (root.dataset.theme === theme) return;
+    const apply = () => {
+      const theme = resolve();
       root.dataset.theme = theme;
       document.querySelector('meta[name="theme-color"]').content = PAPER[theme];
       window.dispatchEvent(new CustomEvent('oc:theme', { detail: theme }));
     };
     window.ocTheme = {
-      set(theme) {
+      choice,
+      set(chosen) {
+        unsaved = chosen === 'system' ? null : chosen;
         try {
-          localStorage.setItem(KEY, theme);
+          if (unsaved) localStorage.setItem(KEY, unsaved);
+          else localStorage.removeItem(KEY);
         } catch {}
-        apply(theme);
+        apply();
       },
     };
     addEventListener('storage', (event) => {
-      if (event.key === KEY) apply(resolve());
+      if (event.key === KEY || event.key === null) apply();
     });
-    system.addEventListener('change', () => apply(resolve()));
-    apply(resolve());
+    system.addEventListener('change', apply);
+    apply();
   })();
 </script>

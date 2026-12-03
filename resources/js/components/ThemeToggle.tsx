@@ -1,14 +1,14 @@
 import { MoonIcon, SunIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 
-export default function ThemeToggle({ className = '', ...props }: { className?: string; role?: 'menuitem' }) {
-    const { next, toggle } = useTheme();
-    const NextIcon = next === 'dark' ? MoonIcon : SunIcon;
+export default function ThemeToggle() {
+    const { dark, choose } = useTheme();
+    const NextIcon = dark ? SunIcon : MoonIcon;
 
     return (
-        <button type="button" {...props} className={`btn ${className}`} onClick={toggle}>
+        <button type="button" className="btn px-2.5" onClick={() => choose(dark ? 'light' : 'dark')}>
             <NextIcon />
-            {next === 'dark' ? 'Dark theme' : 'Light theme'}
+            <span className="max-md:sr-only">{dark ? 'Light theme' : 'Dark theme'}</span>
         </button>
     );
 }

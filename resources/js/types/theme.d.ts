@@ -1,3 +1,5 @@
+type ThemeChoice = 'system' | 'light' | 'dark';
+
 interface Window {
-    ocTheme?: { set: (theme: 'light' | 'dark') => void };
+    ocTheme?: { choice: () => ThemeChoice; set: (choice: ThemeChoice) => void };
 }

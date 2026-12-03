@@ -364,7 +364,7 @@ export default function Show({
                     <ImageIcon />
                     <span className="max-md:sr-only">Add image</span>
                 </button>
-                <ThemeToggle className="px-2.5" />
+                <ThemeToggle />
                 <ExportMenu slug={canvas.slug} version={version.number} exportUrl={export_url} exports={exports} />
                 <button
                     type="button"

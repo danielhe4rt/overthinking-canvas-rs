@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { LogoutIcon, SettingsIcon } from '@/components/icons';
-import ThemeToggle from '@/components/ThemeToggle';
+import ThemeChoices from '@/components/ThemeChoices';
 import { usePopover } from '@/lib/popover';
 import { useShared } from '@/lib/team';
 
@@ -52,7 +52,7 @@ export default function AccountMenu() {
                     <SettingsIcon />
                     Account settings
                 </Link>
-                <ThemeToggle role="menuitem" className="w-full justify-start gap-2.5 px-2.5 py-2" />
+                <ThemeChoices />
                 <Link
                     href="/logout"
                     method="post"

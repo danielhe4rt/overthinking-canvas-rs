@@ -26,6 +26,7 @@ export function uiHtml({ brand, brandSmall, brandColors, hasTranscript, transcri
     <button class="btn" id="b-nav" title="Show or hide the index">Index</button>
     <button class="btn" id="b-fit"><span class="l">Overview</span><span class="s">All</span> <kbd>F</kbd></button>
     <button class="btn" id="b-tour"><span class="l">Present</span><span class="s">Tour</span> <kbd>T</kbd></button>
+    <button class="btn" id="b-theme" hidden><span class="l" id="b-theme-l"></span><span class="s" id="b-theme-s"></span></button>
     <button class="btn" id="b-copy" hidden><span class="l">Copy actions (.md)</span><span class="s">Copy</span></button>
     <button class="btn" id="b-reset" title="Move the frames back to their original position">Reset layout</button>
   </div>

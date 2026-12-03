@@ -4,6 +4,7 @@ import { mountCharts } from './charts';
 import type { MountedCharts } from './charts';
 import { createLightbox, waitImages } from './gallery';
 import { attachIntake } from './intake';
+import { currentTheme, toggleTheme, token } from './theme';
 import type {
     AskInfo,
     CanvasData,
@@ -742,16 +743,19 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         const ox = (W - bw * s) / 2 - (b.x - m) * s;
         const oy = (H - bh * s) / 2 - (b.y - m) * s;
         mmMap = { s, ox, oy };
+        const cardFill = token('card');
+        const cardStroke = token('stroke');
+        const red = token('red');
         frames.forEach((f, id) => {
             const r = rectOf(id);
             const band = f.querySelector('.band');
-            mctx.fillStyle = '#fffdf8';
-            mctx.strokeStyle = '#1d1b1733';
+            mctx.fillStyle = cardFill;
+            mctx.strokeStyle = cardStroke;
             mctx.fillRect(ox + r.x * s, oy + r.y * s, r.w * s, r.h * s);
             mctx.strokeRect(ox + r.x * s + 0.5, oy + r.y * s + 0.5, r.w * s, r.h * s);
             if (band) {
                 const bg = getComputedStyle(band).backgroundColor;
-                mctx.fillStyle = bg !== 'rgba(0, 0, 0, 0)' ? bg : '#2fae7c';
+                mctx.fillStyle = bg !== 'rgba(0, 0, 0, 0)' ? bg : token('mint');
                 mctx.fillRect(ox + r.x * s, oy + r.y * s, r.w * s, 3);
             }
         });
@@ -759,10 +763,10 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         const vy = -cam.y / cam.z;
         const vw = innerWidth / cam.z;
         const vh = innerHeight / cam.z;
-        mctx.strokeStyle = '#d6453d';
+        mctx.strokeStyle = red;
         mctx.lineWidth = 1.5;
         mctx.strokeRect(ox + vx * s, oy + vy * s, vw * s, vh * s);
-        mctx.fillStyle = '#d6453d14';
+        mctx.fillStyle = `${red}14`;
         mctx.fillRect(ox + vx * s, oy + vy * s, vw * s, vh * s);
     }
 
@@ -812,7 +816,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         const filters = need('#filters');
         filters.hidden = false;
         filters.innerHTML =
-            '<button class="fchip on" data-f="all" style="color:#1d1b17">All</button>' +
+            '<button class="fchip on" data-f="all" style="color:var(--ink)">All</button>' +
             ownerOrder
                 .map(
                     (k) =>
@@ -882,7 +886,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
                 `<div class="blk" data-i="${i}"><h5>${esc(b.t)}</h5>${b.lines
                     .map(
                         ([speaker, said]) =>
-                            `<p>${speaker ? `<b style="color:${esc(PEOPLE[speaker]?.color ?? '#55504a')}">${esc(PEOPLE[speaker]?.name ?? speaker)}</b>` : ''}${esc(said)}</p>`,
+                            `<p>${speaker ? `<b style="color:${esc(PEOPLE[speaker]?.color ?? 'var(--ink-2)')}">${esc(PEOPLE[speaker]?.name ?? speaker)}</b>` : ''}${esc(said)}</p>`,
                     )
                     .join('')}</div>`,
         ).join('');
@@ -1509,6 +1513,18 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         });
     }
     if (options.lang) doc.documentElement.lang = options.lang;
+
+    const themeButton = need('#b-theme');
+    themeButton.hidden = embed;
+    const nextTheme = currentTheme() === 'dark' ? 'Light' : 'Dark';
+    need('#b-theme-l').textContent = `${nextTheme} theme`;
+    need('#b-theme-s').textContent = nextTheme;
+    on(themeButton, 'click', toggleTheme);
+
+    const lamp = need('#lamp');
+    on<PointerEvent>(vp, 'pointermove', (e) => {
+        lamp.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    });
 
     function destroy() {
         controller.abort();

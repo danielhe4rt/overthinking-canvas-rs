@@ -1,4 +1,4 @@
-import { NONE_OWNER, color, dayMonth, esc, md, refsHtml, renderFrame } from './blocks';
+import { color, dayMonth, esc, md, noneOwner, refsHtml, renderFrame } from './blocks';
 import type { RenderContext } from './blocks';
 import type { CanvasData, CanvasDocument, Detail, DetailView, ResolvedPerson, TranscriptBlock } from './types';
 import { anchorLabel, pointerGet } from './anchors';
@@ -16,7 +16,7 @@ export interface RenderResult {
 }
 
 const LINK_LAYER =
-    '<svg id="links" width="1" height="1"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b847a" stroke="none"/></marker></defs><g id="linkg"></g></svg>';
+    '<svg id="links" width="1" height="1"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)" stroke="none"/></marker></defs><g id="linkg"></g></svg>';
 
 const localToday = () => {
     const now = new Date();
@@ -141,7 +141,7 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
         slug: `${meta.date}-${meta.slug}`,
         title: meta.title,
         people,
-        noneOwner: NONE_OWNER,
+        noneOwner: noneOwner(),
         links: document.links ?? [],
         rows: document.layout?.rows ?? null,
         gap: document.layout?.gap ?? 150,
@@ -153,6 +153,6 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
         document,
     };
 
-    const html = `<div id="viewport"><div id="world">${LINK_LAYER}\n${framesHtml}\n</div></div>\n${ui}`;
+    const html = `<div id="viewport"><div id="lamp"></div><div id="world">${LINK_LAYER}\n${framesHtml}\n</div></div>\n${ui}`;
     return { html, data, warnings: [...new Set(warnings)] };
 }

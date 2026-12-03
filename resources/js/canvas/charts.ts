@@ -11,17 +11,12 @@ import 'apexcharts/radialBar';
 import 'apexcharts/features/legend';
 import 'apexcharts/features/annotations';
 import type { ApexOptions } from 'apexcharts';
-import { PALETTE, color, plain } from './blocks';
+import { color, plain } from './blocks';
+import { currentTheme, palette, token } from './theme';
 import type { ChartBlock, ChartPoint, ResolvedPerson } from './types';
 
-const SERIES_ORDER = ['blue', 'orange', 'teal', 'purple', 'pink', 'mint', 'brown', 'red', 'navy'].map(
-    (c) => PALETTE[c],
-);
-const INK = '#1d1b17';
-const INK_2 = '#55504a';
-const INK_3 = '#8b847a';
-const CARD = '#fffdf8';
-const GRID = 'rgba(29,27,23,0.09)';
+const SERIES_ORDER = ['blue', 'orange', 'teal', 'purple', 'pink', 'mint', 'brown', 'red', 'navy'];
+const seriesColor = (index: number) => palette()[SERIES_ORDER[index % SERIES_ORDER.length]];
 const SANS = 'Geist, ui-sans-serif, system-ui, sans-serif';
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
 const RADIAL = new Set(['pie', 'donut', 'radialBar']);
@@ -80,7 +75,7 @@ const yOf = (point: ChartPoint): number | null => {
 
 function seriesColors(block: ChartBlock, people: Record<string, ResolvedPerson>): string[] {
     let next = 0;
-    const free = () => SERIES_ORDER[next++ % SERIES_ORDER.length];
+    const free = () => seriesColor(next++);
     return block.series.map((s) => (s.color ? color(s.color, people) : free()));
 }
 
@@ -91,8 +86,8 @@ function annotations(block: ChartBlock, people: Record<string, ResolvedPerson>):
         borderWidth: 1,
         borderRadius: 6,
         style: {
-            background: CARD,
-            color: tint === INK_3 ? INK_2 : tint,
+            background: token('card'),
+            color: tint === token('ink-3') ? token('ink-2') : tint,
             fontFamily: MONO,
             fontSize: '11px',
             fontWeight: 600,
@@ -103,7 +98,7 @@ function annotations(block: ChartBlock, people: Record<string, ResolvedPerson>):
     const marks: NonNullable<ApexOptions['annotations']>['xaxis'] = [];
     (block.annotations ?? []).forEach((a) => {
         if (a.y != null) {
-            const tint = color(a.color, people, PALETTE.red);
+            const tint = color(a.color, people, palette().red);
             const line = { borderColor: tint, strokeDashArray: 6, borderWidth: 2, label: label(a.label, tint) };
             if (block.horizontal) marks.push({ x: a.y, ...line, label: { ...line.label, orientation: 'horizontal' } });
             else
@@ -114,7 +109,7 @@ function annotations(block: ChartBlock, people: Record<string, ResolvedPerson>):
                 });
         }
         if (a.x != null) {
-            const tint = color(a.color, people, INK_3);
+            const tint = color(a.color, people, token('ink-3'));
             const line = { borderColor: tint, strokeDashArray: 4, borderWidth: 1.5, label: label(a.label, tint) };
             if (block.horizontal) values.push({ y: a.x, ...line });
             else marks.push({ x: a.x, ...line, label: { ...line.label, orientation: 'horizontal', offsetY: -6 } });
@@ -127,7 +122,7 @@ function radialOptions(block: ChartBlock, colors: string[], format: (v: unknown)
     const first = block.series[0];
     const values = first.data.map((p) => yOf(p) ?? 0);
     const labels = (block.categories ?? first.data.map((_, i) => `${i + 1}`)).map(String);
-    const sliceColors = labels.length === 1 ? [colors[0]] : labels.map((_, i) => SERIES_ORDER[i % SERIES_ORDER.length]);
+    const sliceColors = labels.length === 1 ? [colors[0]] : labels.map((_, i) => seriesColor(i));
     if (block.chart === 'radialBar') {
         return {
             series: values,
@@ -136,14 +131,14 @@ function radialOptions(block: ChartBlock, colors: string[], format: (v: unknown)
             plotOptions: {
                 radialBar: {
                     hollow: { size: '52%' },
-                    track: { background: 'rgba(29,27,23,0.07)', strokeWidth: '100%' },
+                    track: { background: token('line'), strokeWidth: '100%' },
                     dataLabels: {
-                        name: { fontFamily: SANS, fontSize: '13px', color: INK_2, offsetY: -4 },
+                        name: { fontFamily: SANS, fontSize: '13px', color: token('ink-2'), offsetY: -4 },
                         value: {
                             fontFamily: MONO,
                             fontSize: '22px',
                             fontWeight: 600,
-                            color: INK,
+                            color: token('ink'),
                             offsetY: 6,
                             formatter: format,
                         },
@@ -158,10 +153,10 @@ function radialOptions(block: ChartBlock, colors: string[], format: (v: unknown)
         series: values,
         labels,
         colors: sliceColors,
-        stroke: { colors: [CARD], width: 2 },
+        stroke: { colors: [token('card')], width: 2 },
         dataLabels: {
             enabled: true,
-            style: { fontFamily: MONO, fontSize: '12px', fontWeight: 600, colors: ['#fff'] },
+            style: { fontFamily: MONO, fontSize: '12px', fontWeight: 600, colors: [token('on-fill')] },
             dropShadow: { enabled: false },
         },
         plotOptions: {
@@ -171,14 +166,20 @@ function radialOptions(block: ChartBlock, colors: string[], format: (v: unknown)
                     size: '62%',
                     labels: {
                         show: block.chart === 'donut',
-                        name: { fontFamily: SANS, fontSize: '13px', color: INK_2 },
-                        value: { fontFamily: MONO, fontSize: '22px', fontWeight: 600, color: INK, formatter: format },
+                        name: { fontFamily: SANS, fontSize: '13px', color: token('ink-2') },
+                        value: {
+                            fontFamily: MONO,
+                            fontSize: '22px',
+                            fontWeight: 600,
+                            color: token('ink'),
+                            formatter: format,
+                        },
                         total: {
                             show: true,
                             label: 'Total',
                             fontFamily: SANS,
                             fontSize: '13px',
-                            color: INK_3,
+                            color: token('ink-3'),
                             formatter: () => format(total),
                         },
                     },
@@ -207,7 +208,7 @@ function axisOptions(block: ChartBlock, colors: string[], format: (v: unknown) =
         };
     });
     const isBar = block.chart === 'bar' || block.series.some((s) => s.type === 'bar');
-    const axisLabel = { style: { colors: INK_3, fontFamily: MONO, fontSize: '11px' } };
+    const axisLabel = { style: { colors: token('ink-3'), fontFamily: MONO, fontSize: '11px' } };
     const valueAxis = { ...axisLabel, formatter: format };
     const xType = block.x_type ?? (block.chart === 'scatter' ? 'numeric' : undefined);
     const lineWidth = (type: string | undefined) => (type === 'bar' ? 0 : 2.5);
@@ -218,8 +219,8 @@ function axisOptions(block: ChartBlock, colors: string[], format: (v: unknown) =
             ...(categories && block.chart !== 'heatmap' ? { categories } : {}),
             ...(xType ? { type: xType } : {}),
             labels: block.horizontal ? valueAxis : { ...axisLabel, datetimeUTC: false, hideOverlappingLabels: true },
-            axisBorder: { color: GRID },
-            axisTicks: { color: GRID },
+            axisBorder: { color: token('line') },
+            axisTicks: { color: token('line') },
             tooltip: { enabled: false },
         },
         yaxis: {
@@ -228,7 +229,7 @@ function axisOptions(block: ChartBlock, colors: string[], format: (v: unknown) =
             ...(block.y_max != null ? { max: block.y_max } : {}),
             forceNiceScale: true,
         },
-        grid: { borderColor: GRID, strokeDashArray: 0, padding: { left: 8, right: 12 } },
+        grid: { borderColor: token('line'), strokeDashArray: 0, padding: { left: 8, right: 12 } },
         stroke: {
             curve: 'straight',
             width: mixed
@@ -238,11 +239,11 @@ function axisOptions(block: ChartBlock, colors: string[], format: (v: unknown) =
                       ? 2
                       : 0
                   : 2.5,
-            ...(block.chart === 'heatmap' ? { colors: [CARD] } : {}),
+            ...(block.chart === 'heatmap' ? { colors: [token('card')] } : {}),
         },
         markers: {
             size: block.chart === 'line' || block.chart === 'radar' ? 4 : block.chart === 'scatter' ? 7 : 0,
-            strokeColors: CARD,
+            strokeColors: token('card'),
             strokeWidth: 2,
             hover: { sizeOffset: 2 },
         },
@@ -277,14 +278,24 @@ function axisOptions(block: ChartBlock, colors: string[], format: (v: unknown) =
     }
     if (block.chart === 'radar') {
         options.plotOptions = {
-            radar: { polygons: { strokeColors: GRID, connectorColors: GRID, fill: { colors: ['transparent'] } } },
+            radar: {
+                polygons: {
+                    strokeColors: token('line'),
+                    connectorColors: token('line'),
+                    fill: { colors: ['transparent'] },
+                },
+            },
         };
         options.fill = { opacity: 0.12 };
         options.yaxis = { show: false };
         options.xaxis = {
             categories,
             labels: {
-                style: { colors: Array(categories?.length ?? 0).fill(INK_2), fontFamily: SANS, fontSize: '12px' },
+                style: {
+                    colors: Array(categories?.length ?? 0).fill(token('ink-2')),
+                    fontFamily: SANS,
+                    fontSize: '12px',
+                },
             },
         };
     }
@@ -305,7 +316,7 @@ export function chartOptions(
             type: block.chart,
             height: block.height ?? 300,
             fontFamily: SANS,
-            foreColor: INK_2,
+            foreColor: token('ink-2'),
             background: 'transparent',
             stacked: Boolean(block.stacked),
             toolbar: { show: false },
@@ -320,12 +331,13 @@ export function chartOptions(
         legend: {
             fontFamily: SANS,
             fontSize: '13px',
-            labels: { colors: INK_2 },
+            labels: { colors: token('ink-2') },
             markers: { size: 6, strokeWidth: 0 },
             itemMargin: { horizontal: 10, vertical: 2 },
         },
         tooltip: { enabled: interactive, theme: 'light', style: { fontFamily: SANS, fontSize: '12px' } },
         title: { text: undefined },
+        theme: { mode: currentTheme() },
     };
     let merged = deepMerge(base as Plain, shape as Plain);
     if (!RADIAL.has(block.chart)) merged = deepMerge(merged, { annotations: annotations(block, people) });

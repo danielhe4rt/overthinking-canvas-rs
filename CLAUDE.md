@@ -16,7 +16,7 @@ A local daemon for infinite canvases. The product is in `PRODUCT.md`; the contra
 | Part | Path |
 | --- | --- |
 | Block schema | `resources/canvas/schema.json` (embedded in the binary) |
-| Example with all 30 blocks | `resources/canvas/examples/minimal.json` |
+| Example with all 31 blocks | `resources/canvas/examples/minimal.json` |
 | Canvas engine (TS) | `resources/js/canvas/` (entry `standalone.ts`) |
 | Pages | `resources/js/pages/Canvases/*`, `resources/js/pages/Questions/Index.tsx` |
 | Validator, transcript, anchors | `src/support/canvas/` |
@@ -25,6 +25,7 @@ A local daemon for infinite canvases. The product is in `PRODUCT.md`; the contra
 | Images and WaifuVault | `src/actions/images/`, `src/support/waifuvault.rs`, `src/actions/canvases/export_upload.rs` (bucket in `WAIFUVAULT_BUCKET_ID` in `.env`) |
 | Diagram layout (dagre) for `flow` and `entities` | `resources/js/canvas/graph.ts` |
 | Charts, image board and lightbox | `resources/js/canvas/charts.ts`, `gallery.ts`, `intake.ts` |
+| Agent lab (score, diff, screen, history) | `resources/js/canvas/lab.ts`, `labview.ts`, `src/support/canvas/labs.rs`, `src/actions/canvases/labs.rs` |
 | Agent skill | `skill/canvas/` (symlink at `~/.claude/skills/canvas`) |
 | Daemon | `scripts/install.sh`, unit `~/.config/systemd/user/overthinking-canvas.service`, binary `~/.local/bin/overthinking-canvas` |
 

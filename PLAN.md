@@ -295,6 +295,7 @@ Streamable HTTP transport, with JSON responses only (no SSE):
 | `canvas_catalog` | `{ blocks?: string[] }` | Compact catalog (like `--catalog`). With `blocks`, the full `$defs["block.<name>"]` of each one, with `examples`. |
 | `canvas_validate` | `{ path? , document?, base_dir? }` | `{ ok, errors[], warnings[] }`. Writes nothing. |
 | `canvas_publish` | `{ path? , document?, base_dir?, note? }` | `{ slug, version, url, warnings[] }`, or `isError` with `errors[]` |
+| `canvas_lab_append` | `{ slug, lab, add, note, base_version? }` | Adds to an `agentlab` block and publishes the next version. Same output as `canvas_publish` |
 | `canvas_list` | `{ query?, kind?, project? }` | List of `CanvasSummary` |
 | `canvas_get` | `{ slug, version?, write_to? }` | The document (or the written path, with `write_to`), plus the versions |
 | `canvas_questions` | `{ slug?, status?: 'open'\|'answered'\|'resolved'\|'all' }` | Questions with `anchor`, `frame_id`, `frame_title`, `label`, `item`, `version_number`, `replies` and `url` |

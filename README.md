@@ -16,9 +16,15 @@ One Rust binary (Laravel for Rust + Inertia + React), SQLite, port 8090. The why
 
 ## What a canvas looks like
 
-![A canvas with all 25 block types, seen from the overview](.github/showcase-overview.png)
+![A canvas with all 31 block types, seen from the overview](.github/showcase-overview.png)
 
-This is a showcase canvas about the project itself. It uses all 25 block types: hero, timeline, actions, charts, an image board, sticky notes, a transcript with a redacted passage, and the rest. Every frame says in its badge which blocks it uses. For the smallest document with every block, see `resources/canvas/examples/minimal.json`.
+This is a showcase canvas about the project itself. It uses all 31 block types: hero, timeline, actions, charts, an image board, a decision log, a data model, a transcript with a redacted passage, and the rest. Every frame says in its badge which blocks it uses. For the smallest document with every block, see `resources/canvas/examples/minimal.json`.
+
+### The agent lab
+
+![The history of an agent lab in the dark theme: a prompt change took the score from 2/4 to 4/4](.github/showcase-agent-lab.png)
+
+The `agentlab` block is where I test an agent that mixes LLM calls and the Decisions API. The agent runs the models outside and sends the recordings with `canvas_lab_append`. The daemon never calls a model. Every addition is a new version of the canvas, so the lab shows which prompt fixed a case and which one broke it. The data in the picture is illustrative.
 
 ## Install
 

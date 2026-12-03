@@ -4,13 +4,17 @@ import { mountCharts } from './charts';
 import type { MountedCharts } from './charts';
 import { createLightbox, waitImages } from './gallery';
 import { attachIntake } from './intake';
+import { NO_HISTORY, mountLab } from './labview';
+import type { MountedLab } from './labview';
 import { currentTheme, toggleTheme, token } from './theme';
 import type {
+    AgentLabBlock,
     AskInfo,
     CanvasData,
     ChartBlock,
     CheckReport,
     DetailInfo,
+    LabHistory,
     Link,
     ResolvedPerson,
     TranscriptBlock,
@@ -21,6 +25,7 @@ export interface MountOptions {
     transcript?: TranscriptBlock[] | null;
     embed?: boolean;
     badges?: Record<string, number>;
+    labs?: Record<string, LabHistory>;
     onAsk?: (ask: AskInfo) => void;
     onDetail?: (detail: DetailInfo) => void;
     onOpen?: (anchor: string) => void;
@@ -597,7 +602,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     let drag: { f: HTMLElement; id: string; sx: number; sy: number; ox: number; oy: number } | null = null;
     let moved = 0;
     const interactive = (target: EventTarget | null) =>
-        elementOf(target)?.closest('input,button,a,label,.item,.ui,pre,.anc,.shot-img') != null;
+        elementOf(target)?.closest('input,button,a,label,.item,.ui,pre,.anc,.shot-img,.lab') != null;
 
     on<PointerEvent>(vp, 'pointerdown', (e) => {
         if (isList() || interactive(e.target)) return;
@@ -679,11 +684,36 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     on<PointerEvent>(vp, 'pointerup', endPtr);
     on<PointerEvent>(vp, 'pointercancel', endPtr);
 
+    let activeLab: Element | null = null;
+    on<PointerEvent>(
+        root,
+        'pointerdown',
+        (e) => {
+            activeLab = elementOf(e.target)?.closest('.lab') ?? null;
+        },
+        { capture: true },
+    );
+    /** The wheel scrolls inside a lab once the reader clicked it, or when it fills the screen. */
+    function scrollsInLab(e: WheelEvent): boolean {
+        const zooms = e.ctrlKey || e.metaKey;
+        const lab = elementOf(e.target)?.closest('.lab');
+        if (zooms || !lab) return false;
+        const fillsTheScreen = lab.getBoundingClientRect().width > innerWidth * 0.5;
+        if (lab !== activeLab && !fillsTheScreen) return false;
+        let el = elementOf(e.target);
+        while (el && el !== lab) {
+            const scrolls = el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === 'auto';
+            if (scrolls) return true;
+            el = el.parentElement;
+        }
+        return false;
+    }
+
     on<WheelEvent>(
         vp,
         'wheel',
         (e) => {
-            if (isList()) return;
+            if (isList() || scrollsInLab(e)) return;
             e.preventDefault();
             cancelAnimationFrame(anim);
             hideHover();
@@ -992,7 +1022,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
             closeTx();
             return;
         }
-        if (elementOf(e.target)?.matches('input,textarea') || isList()) return;
+        if (elementOf(e.target)?.closest('input,textarea,.lab') || isList()) return;
         const k = e.key;
         if (k === 'f' || k === 'F' || k === '0') fitAll(keyboardFlyMs);
         else if (k === 't' || k === 'T') {
@@ -1374,12 +1404,37 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         lightbox.open(shot);
     });
 
+    const labs: MountedLab[] = [];
+    function mountLabs() {
+        $$('.lab[data-anchor]').forEach((el) => {
+            const pointer = el.dataset.anchor ?? '';
+            const lab = pointerGet(data.document, pointer) as AgentLabBlock | undefined;
+            if (!lab) return;
+            labs.push(
+                mountLab(el, {
+                    lab,
+                    pointer,
+                    history: options.labs?.[lab.id] ?? NO_HISTORY,
+                    signal,
+                    later,
+                    instant: reduce || thumb || Boolean(options.check),
+                    onRender: () => {
+                        if (!booted) return;
+                        hideHover();
+                        layoutBadges();
+                    },
+                }),
+            );
+        });
+    }
+
     let pendingFocus: string | null = null;
     function focus(anchor: string): boolean {
         if (!booted) {
             pendingFocus = anchor;
             return true;
         }
+        labs.forEach((lab) => lab.reveal(anchor));
         const el = findAnchor(anchor);
         if (!el) return false;
         const id = el.closest<HTMLElement>('section.frame')?.dataset.id ?? '';
@@ -1572,6 +1627,7 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
         if (chartFigures.length) redraw = redraw.then(() => (signal.aborted ? undefined : drawCharts()));
     });
 
+    mountLabs();
     hydrateDates();
     progress();
     void Promise.all([fontsReady, imagesReady, chartsReady]).then(boot, boot);

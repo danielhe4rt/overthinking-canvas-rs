@@ -1342,6 +1342,283 @@
           ]
         }
       ]
+    },
+    {
+      "id": "agent-lab",
+      "title": "The booking agent asks when the hour is missing",
+      "nav": "Agent lab",
+      "band": [
+        "purple",
+        "mint"
+      ],
+      "width": 1500,
+      "body": [
+        {
+          "type": "agentlab",
+          "id": "booking-agent",
+          "title": "Booking agent",
+          "note": "Recorded on the pilot messages. No model is connected.",
+          "agent": {
+            "name": "Booking assistant",
+            "place": "North clinic",
+            "initials": "B"
+          },
+          "columns": [
+            {
+              "key": "service",
+              "label": "Service"
+            },
+            {
+              "key": "day",
+              "label": "Day"
+            },
+            {
+              "key": "hour",
+              "label": "Hour",
+              "align": "right"
+            }
+          ],
+          "cutoffs": [
+            {
+              "id": "confidence",
+              "label": "Confidence",
+              "value": 85
+            },
+            {
+              "id": "verifier",
+              "label": "Verifier",
+              "value": 50
+            }
+          ],
+          "variants": [
+            {
+              "id": "plain",
+              "label": "LLM only",
+              "text": "One call. Every row goes to the calendar.",
+              "prompt": "You book appointments from a patient message.\nReturn one row per appointment.\nIf no hour is given, use the first free slot."
+            },
+            {
+              "id": "checked",
+              "label": "LLM + Decisions",
+              "text": "Same draft. The Decisions API checks each row against the message.",
+              "prompt": "You book appointments from a patient message.\nReturn one row per appointment, with a confidence.\nIf no hour is given, leave it empty and ask.",
+              "cutoffs": [
+                "confidence",
+                "verifier"
+              ]
+            }
+          ],
+          "cases": [
+            {
+              "id": "clear",
+              "title": "Service, day and hour are there",
+              "messages": [
+                {
+                  "text": "Cleaning on Friday at 14:00, please.",
+                  "time": "16:05"
+                }
+              ],
+              "context": [
+                {
+                  "label": "Services",
+                  "text": "Cleaning, Whitening, Check-up"
+                }
+              ],
+              "expected": {
+                "rows": [
+                  {
+                    "service": "Cleaning",
+                    "day": "Fri",
+                    "hour": "14:00"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "no-hour",
+              "title": "No hour in the message",
+              "messages": [
+                {
+                  "text": "Can I get a check-up on Monday?",
+                  "time": "16:07"
+                }
+              ],
+              "context": [
+                {
+                  "label": "Free on Monday",
+                  "text": "09:00, 15:00"
+                }
+              ],
+              "expected": {
+                "rows": [],
+                "ask": true
+              }
+            }
+          ],
+          "runs": [
+            {
+              "case": "clear",
+              "variant": "plain",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2100,
+                  "tokens_in": 640,
+                  "tokens_out": 48,
+                  "input": "MESSAGE\nCleaning on Friday at 14:00, please.",
+                  "output": {
+                    "rows": [
+                      {
+                        "service": "Cleaning",
+                        "day": "Fri",
+                        "hour": "14:00"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Cleaning",
+                    "day": "Fri",
+                    "hour": "14:00"
+                  }
+                }
+              ],
+              "reply": "Booked: cleaning on Friday at 14:00."
+            },
+            {
+              "case": "clear",
+              "variant": "checked",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2300,
+                  "tokens_in": 690,
+                  "tokens_out": 56
+                },
+                {
+                  "title": "Check each row",
+                  "kind": "decisions",
+                  "ms": 380,
+                  "signals": [
+                    {
+                      "label": "Is the hour in the message?",
+                      "value": 98
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Cleaning",
+                    "day": "Fri",
+                    "hour": "14:00"
+                  },
+                  "signals": {
+                    "confidence": 97,
+                    "verifier": 98
+                  }
+                }
+              ],
+              "reply": "Booked: cleaning on Friday at 14:00."
+            },
+            {
+              "case": "no-hour",
+              "variant": "plain",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2200,
+                  "tokens_in": 655,
+                  "tokens_out": 50
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Check-up",
+                    "day": "Mon",
+                    "hour": "09:00"
+                  }
+                }
+              ],
+              "reply": "Booked: check-up on Monday at 09:00."
+            },
+            {
+              "case": "no-hour",
+              "variant": "checked",
+              "steps": [
+                {
+                  "title": "Draft",
+                  "kind": "llm",
+                  "model": "gpt-5.4",
+                  "ms": 2500,
+                  "tokens_in": 702,
+                  "tokens_out": 61
+                },
+                {
+                  "title": "Check each row",
+                  "kind": "decisions",
+                  "ms": 410,
+                  "signals": [
+                    {
+                      "label": "Is the hour in the message?",
+                      "value": 12
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                {
+                  "values": {
+                    "service": "Check-up",
+                    "day": "Mon",
+                    "hour": "09:00"
+                  },
+                  "signals": {
+                    "confidence": 71,
+                    "verifier": 12
+                  },
+                  "ask": {
+                    "text": "Monday works. Which hour do you prefer?",
+                    "options": [
+                      {
+                        "label": "09:00",
+                        "values": {
+                          "service": "Check-up",
+                          "day": "Mon",
+                          "hour": "09:00"
+                        }
+                      },
+                      {
+                        "label": "15:00",
+                        "values": {
+                          "service": "Check-up",
+                          "day": "Mon",
+                          "hour": "15:00"
+                        }
+                      },
+                      {
+                        "label": "Neither",
+                        "note": "Nothing is booked."
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "links": [
@@ -1395,7 +1672,8 @@
       [
         "risks",
         "questions",
-        "quotes"
+        "quotes",
+        "agent-lab"
       ],
       [
         "charts",

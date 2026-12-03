@@ -61,6 +61,7 @@ function start() {
             transcript,
             embed: Boolean(payload.embed),
             badges: payload.badges ?? {},
+            labs: payload.labs,
             onAsk: bridge?.onAsk,
             onDetail: bridge?.onDetail,
             onOpen: bridge?.onOpen,

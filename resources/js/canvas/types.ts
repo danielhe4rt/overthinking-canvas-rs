@@ -470,7 +470,97 @@ export interface GatesBlock {
     rows: GateRow[];
 }
 
+export type LabCell = string | number | boolean | null;
+export type LabValues = Record<string, LabCell>;
+export interface LabOption {
+    label: string;
+    values?: LabValues;
+    note?: Md;
+}
+export interface LabAsk {
+    text: string;
+    options?: LabOption[];
+}
+export interface LabColumn {
+    key: string;
+    label: string;
+    align?: 'left' | 'right';
+    suffix?: string;
+}
+export interface LabCutoff {
+    id: string;
+    label: string;
+    value: number;
+}
+export interface LabVariant {
+    id: string;
+    label: string;
+    text?: Md;
+    prompt?: string;
+    cutoffs?: string[];
+}
+export interface LabCase extends WithRefs {
+    id: string;
+    title: Md;
+    messages: { text: string; time?: string }[];
+    context?: { label: string; text: Md }[];
+    expected?: { rows: LabValues[]; ask?: boolean };
+    note?: Md;
+    detail?: Detail;
+}
+export interface LabStep {
+    title: string;
+    kind?: 'llm' | 'decisions' | 'code';
+    model?: string;
+    text?: Md;
+    input?: string;
+    output?: unknown;
+    ms?: number;
+    tokens_in?: number;
+    tokens_out?: number;
+    signals?: { label: string; value: number }[];
+}
+export interface LabRun {
+    case: string;
+    variant: string;
+    steps?: LabStep[];
+    rows?: { values: LabValues; signals?: Record<string, number>; note?: Md; ask?: LabAsk }[];
+    asks?: LabAsk[];
+    reply?: string;
+}
+export interface AgentLabBlock extends Owned, WithRefs {
+    type: 'agentlab';
+    id: string;
+    title: Md;
+    note?: Md;
+    height?: number;
+    agent?: { name: string; place?: string; initials?: string };
+    columns: LabColumn[];
+    cutoffs?: LabCutoff[];
+    variants: LabVariant[];
+    cases: LabCase[];
+    runs?: LabRun[];
+    export_history?: boolean;
+}
+
+export interface LabHistoryEntry {
+    version: number;
+    author: string;
+    note: string | null;
+    at: string;
+    settings: number;
+    variants: number[];
+    cases: number[];
+    runs: number[];
+}
+/** The versions in which a lab changed, oldest first. The entries point into `parts`. */
+export interface LabHistory {
+    parts: unknown[];
+    entries: LabHistoryEntry[];
+}
+
 export type Block =
+    | AgentLabBlock
     | GatesBlock
     | EntitiesBlock
     | FlowBlock
@@ -542,6 +632,7 @@ export interface CanvasPayload {
     transcript?: TranscriptBlock[] | null;
     badges?: Record<string, number>;
     lang?: string;
+    labs?: Record<string, LabHistory>;
 }
 
 export interface AskInfo {

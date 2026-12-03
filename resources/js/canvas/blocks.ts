@@ -1,6 +1,7 @@
 import type {
     ActionRecord,
     ActionsBlock,
+    AgentLabBlock,
     BarsBlock,
     Block,
     CalloutBlock,
@@ -50,6 +51,7 @@ import type {
     TimelineBlock,
     TranscriptBlock,
 } from './types';
+import { LAB_HEIGHT, labHtml } from './labview';
 import { MONO_EM, curve, layoutGraph, textWidth, wrap } from './graph';
 import type { Placed, Point } from './graph';
 import { funnelColor, stickyColor, themed } from './theme';
@@ -1093,6 +1095,9 @@ const imageboard: Renderer<ImageboardBlock> = (b, ctx, p) => {
     return `<div class="imgb ${mode}"${root(p, 'imageboard')}${own(b.owner, ctx)} style="--cols:${cols}">${shots}</div>`;
 };
 
+const agentlab: Renderer<AgentLabBlock> = (b, ctx, p) =>
+    `<div class="lab"${root(p, 'agentlab')}${own(b.owner, ctx)} style="--lab-h:${b.height ?? LAB_HEIGHT}px">${labHtml(b, p)}${refsDiv(b.refs, ctx)}</div>`;
+
 type Renderers = { [K in Block['type']]: Renderer<Extract<Block, { type: K }>> };
 
 export const BLOCKS: Renderers = {
@@ -1126,6 +1131,7 @@ export const BLOCKS: Renderers = {
     actions,
     chart,
     imageboard,
+    agentlab,
 };
 
 export function renderBlock(block: Block, ctx: RenderContext, pointer: string): string {

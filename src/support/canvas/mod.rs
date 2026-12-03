@@ -5,6 +5,7 @@ mod anchor;
 mod changes;
 mod checks;
 mod document;
+mod labs;
 mod page;
 mod payload;
 mod schema;
@@ -17,6 +18,7 @@ pub use checks::{broken_references, warnings};
 pub use document::{
     PersonSummary, Summary, action_blocks, frame_ids, frames, imageboards, is_block, palette_color, slug,
 };
+pub use labs::{LabHistory, LabSource, append_to_lab, exportable_lab_ids, lab_histories, lab_ids};
 pub use page::{ENGINE_ENTRY, EngineAssets, engine_view};
 pub use payload::EnginePayload;
 pub use schema::{schema, validate as validate_schema};

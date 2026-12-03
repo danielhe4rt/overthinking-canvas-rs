@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use super::labs::exportable_lab_history;
 use crate::models::{Canvas, CanvasVersion};
 use crate::support::canvas::{EngineAssets, EnginePayload, engine_view, is_lang_code};
 
@@ -33,6 +34,7 @@ pub async fn export(canvas: &Canvas, version: &CanvasVersion, lang: Option<&str>
         transcript: version.transcript.as_ref(),
         badges: BTreeMap::new(),
         lang: lang.filter(|lang| is_lang_code(lang)),
+        labs: exportable_lab_history(canvas, version).await?,
     };
 
     let html = engine_view(&version.document, &payload, Some(assets)).render()?;

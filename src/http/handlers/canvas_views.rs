@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use laravel::auth::Auth;
 
+use crate::actions::canvases;
 use crate::http::access;
 use crate::models::{Canvas, Question, Team, User};
 use crate::support::canvas::{EnginePayload, engine_view};
@@ -39,6 +40,7 @@ pub async fn show(
         transcript: version.transcript.as_ref(),
         badges: badges(&questions, &version.document),
         lang: None,
+        labs: canvases::lab_history(&canvas, &version).await?,
     };
 
     Ok(engine_view(&version.document, &payload, None).into_response())

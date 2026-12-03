@@ -11,6 +11,8 @@ pub struct Draft {
     pub base_dir: Option<PathBuf>,
     pub stored_transcript: Option<Vec<TranscriptBlock>>,
     pub inline_transcript: Option<String>,
+    /// The version the document was edited from. A publish is refused when it is not the latest.
+    pub base_version: Option<i64>,
 }
 
 impl Draft {
@@ -21,6 +23,7 @@ impl Draft {
             base_dir: None,
             stored_transcript: None,
             inline_transcript: None,
+            base_version: None,
         }
     }
 
@@ -45,6 +48,12 @@ impl Draft {
         self
     }
 
+    #[must_use]
+    pub fn with_base_version(mut self, number: i64) -> Self {
+        self.base_version = Some(number);
+        self
+    }
+
     /// Reads a `canvas.json` from disk. Its folder becomes the base dir.
     pub async fn from_file(path: impl AsRef<Path>) -> Result<Self, DocumentError> {
         let path = path.as_ref();
@@ -59,6 +68,7 @@ impl Draft {
             base_dir: path.parent().map(Path::to_path_buf),
             stored_transcript: None,
             inline_transcript: None,
+            base_version: None,
         })
     }
 }

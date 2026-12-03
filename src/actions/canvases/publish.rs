@@ -39,7 +39,7 @@ pub async fn publish(
     let warnings = validation.warnings;
     let note = note.filter(|note| !note.trim().is_empty());
 
-    let (canvas, version) = db::transaction(async |_| {
+    let stored = db::transaction(async |_| {
         let existing = team.canvases().filter(Canvas::slug.eq(&summary.slug)).first().await?;
         let project = match summary.project.as_deref() {
             Some(name) => project_named(team, name).await?,
@@ -49,6 +49,11 @@ pub async fn publish(
             Some(canvas) => canvas.find_version(None).await?,
             None => None,
         };
+        let current = existing.as_ref().map_or(0, |canvas| canvas.current_version);
+        let is_stale = draft.base_version.is_some_and(|base| base != current);
+        if is_stale {
+            return Ok(None);
+        }
         let number = existing.as_ref().map_or(1, |canvas| canvas.current_version + 1);
         let changes = FrameChanges::between(previous.as_ref().map(|version| &version.document), document);
 
@@ -65,9 +70,14 @@ pub async fn publish(
         })
         .await?;
 
-        Ok((canvas, version))
+        Ok(Some((canvas, version)))
     })
     .await?;
+    let Some((canvas, version)) = stored else {
+        return Err(DocumentError::Invalid(vec![
+            "another version was published meanwhile: read the latest one again".to_owned(),
+        ]));
+    };
 
     Ok(Published {
         canvas,

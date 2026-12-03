@@ -115,6 +115,7 @@ async fn the_ten_tools_are_listed_with_their_input_schemas(app: Application) {
             "canvas_catalog",
             "canvas_validate",
             "canvas_publish",
+            "canvas_lab_append",
             "canvas_list",
             "canvas_get",
             "canvas_questions",

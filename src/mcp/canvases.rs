@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::Caller;
 use super::tools::{ATTACHED_IMAGES, Arguments, ToolFailure, ToolResult, to_value};
-use crate::actions::canvases::{self, DocumentError, Draft, ExportError, ExportUploadError};
+use crate::actions::canvases::{self, DocumentError, Draft, ExportError, ExportUploadError, Published};
 use crate::http::handlers::{canvas_exports, canvases as canvas_pages};
 use crate::http::props::{CanvasSummary, VersionSummary};
 use crate::models::{Author, Canvas, CanvasVersion, Team};
@@ -66,7 +66,33 @@ pub async fn publish(arguments: &Arguments, caller: &Caller) -> ToolResult {
     let note = arguments.string("note")?;
     let existing = existing_canvas_warning(&caller.team, &draft.document).await?;
 
-    let published = match canvases::publish(&caller.team, &draft, note, Author::Agent).await {
+    let published = canvases::publish(&caller.team, &draft, note, Author::Agent).await;
+
+    published_answer(published, caller, existing.into_iter().collect())
+}
+
+pub async fn append_to_lab(arguments: &Arguments, caller: &Caller) -> ToolResult {
+    let canvas = find_canvas(arguments, caller).await?;
+    let lab = arguments.required_string("lab")?;
+    let note = arguments.required_string("note")?;
+    let base = arguments.integer("base_version")?;
+    let Some(additions) = arguments.get("add").and_then(Value::as_object) else {
+        return Err(ToolFailure::refuse(
+            "add must be an object with variants, cases, runs or cutoffs",
+        ));
+    };
+
+    let published = canvases::append_to_lab(&canvas, &lab, additions, note, base, Author::Agent).await;
+
+    published_answer(published, caller, Vec::new())
+}
+
+fn published_answer(
+    published: Result<Published, DocumentError>,
+    caller: &Caller,
+    mut warnings: Vec<String>,
+) -> ToolResult {
+    let published = match published {
         Ok(published) => published,
         Err(DocumentError::Invalid(errors)) => {
             return Err(ToolFailure::Refused(json!({ "ok": false, "errors": errors })));
@@ -74,8 +100,6 @@ pub async fn publish(arguments: &Arguments, caller: &Caller) -> ToolResult {
         Err(DocumentError::Failed(error)) => return Err(error.into()),
     };
     refresh_thumbnail_later(published.canvas.id);
-
-    let mut warnings: Vec<String> = existing.into_iter().collect();
     warnings.extend(published.warnings);
 
     Ok(json!({

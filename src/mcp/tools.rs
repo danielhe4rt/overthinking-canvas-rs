@@ -118,6 +118,7 @@ pub async fn call(name: &str, arguments: Value, caller: &Caller) -> Option<Value
         "canvas_catalog" => catalog_tool(&arguments),
         "canvas_validate" => canvases::validate(&arguments, caller).await,
         "canvas_publish" => canvases::publish(&arguments, caller).await,
+        "canvas_lab_append" => canvases::append_to_lab(&arguments, caller).await,
         "canvas_list" => canvases::list(&arguments, caller).await,
         "canvas_get" => canvases::get(&arguments, caller).await,
         "canvas_check" => canvases::check(&arguments, caller).await,
@@ -279,6 +280,18 @@ pub fn definitions(local_files: bool) -> Value {
             "Publishes the document as a new version of the canvas <meta.date>-<meta.slug>. Returns slug, version, url, warnings and changes. An invalid document comes back with isError and errors.",
             publish_input,
             &[],
+        ),
+        tool(
+            "canvas_lab_append",
+            "Adds variants, cases, runs, or cutoffs to an agentlab block of a published canvas and publishes the next version. One call is one entry in the history of the lab. An item with an id that exists (case plus variant for a run) is replaced, and its old value stays in the history. It removes nothing.",
+            json!({
+                "slug": { "type": "string" },
+                "lab": { "type": "string", "description": "The id of the agentlab block." },
+                "add": { "type": "object", "description": "{ variants?, cases?, runs?, cutoffs? }: lists with the shapes of the agentlab block." },
+                "note": { "type": "string", "description": "What was added and why. It is what the history shows." },
+                "base_version": { "type": "integer", "minimum": 1, "description": "The version you read. The call is refused when it is not the latest." },
+            }),
+            &["slug", "lab", "add", "note"],
         ),
         tool(
             "canvas_list",

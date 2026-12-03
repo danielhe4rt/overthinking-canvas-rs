@@ -4,7 +4,7 @@ import { renderCanvas } from './render';
 import { languages, localize, pickLang, saveLang } from './i18n';
 import { mountCanvas, readHash } from './runtime';
 import type { CanvasHandle, CanvasView } from './runtime';
-import { onThemeChange } from './theme';
+import { installDarkColors } from './theme';
 import type { CanvasPayload } from './types';
 
 declare global {
@@ -43,11 +43,9 @@ function start() {
     const check = wantsCheck(payload);
     const transcript = payload.transcript ?? null;
     const bridge = payload.embed ? createBridge({ slug: payload.slug, version: payload.version }) : null;
-    let shownLang = pickLang(payload.document, payload.lang);
     let mounted: { handle: CanvasHandle; nodes: ChildNode[]; detach: (() => void) | null } | null = null;
 
     function show(lang: string, view?: CanvasView) {
-        shownLang = lang;
         if (mounted) {
             mounted.detach?.();
             mounted.handle.destroy();
@@ -55,6 +53,7 @@ function start() {
         }
         const before = new Set(document.body.childNodes);
         const { html, data, warnings } = renderCanvas(localize(payload.document, lang), { transcript });
+        installDarkColors();
         document.body.insertAdjacentHTML('afterbegin', html);
         const nodes = [...document.body.childNodes].filter((node) => !before.has(node));
         const handle = mountCanvas(document.body, {
@@ -88,8 +87,7 @@ function start() {
         });
     }
 
-    show(shownLang);
-    onThemeChange(() => show(shownLang, mounted?.handle.view()));
+    show(pickLang(payload.document, payload.lang));
 }
 
 try {

@@ -12,7 +12,7 @@ import 'apexcharts/features/legend';
 import 'apexcharts/features/annotations';
 import type { ApexOptions } from 'apexcharts';
 import { color, plain } from './blocks';
-import { currentTheme, palette, token } from './theme';
+import { currentTheme, deepened, paintedColor, palette, token } from './theme';
 import type { ChartBlock, ChartPoint, ResolvedPerson } from './types';
 
 const SERIES_ORDER = ['blue', 'orange', 'teal', 'purple', 'pink', 'mint', 'brown', 'red', 'navy'];
@@ -76,7 +76,7 @@ const yOf = (point: ChartPoint): number | null => {
 function seriesColors(block: ChartBlock, people: Record<string, ResolvedPerson>): string[] {
     let next = 0;
     const free = () => seriesColor(next++);
-    return block.series.map((s) => (s.color ? color(s.color, people) : free()));
+    return block.series.map((s) => (s.color ? paintedColor(color(s.color, people)) : free()));
 }
 
 function annotations(block: ChartBlock, people: Record<string, ResolvedPerson>): ApexOptions['annotations'] {
@@ -98,7 +98,7 @@ function annotations(block: ChartBlock, people: Record<string, ResolvedPerson>):
     const marks: NonNullable<ApexOptions['annotations']>['xaxis'] = [];
     (block.annotations ?? []).forEach((a) => {
         if (a.y != null) {
-            const tint = color(a.color, people, palette().red);
+            const tint = paintedColor(color(a.color, people, palette().red));
             const line = { borderColor: tint, strokeDashArray: 6, borderWidth: 2, label: label(a.label, tint) };
             if (block.horizontal) marks.push({ x: a.y, ...line, label: { ...line.label, orientation: 'horizontal' } });
             else
@@ -109,7 +109,7 @@ function annotations(block: ChartBlock, people: Record<string, ResolvedPerson>):
                 });
         }
         if (a.x != null) {
-            const tint = color(a.color, people, token('ink-3'));
+            const tint = paintedColor(color(a.color, people, token('ink-3')));
             const line = { borderColor: tint, strokeDashArray: 4, borderWidth: 1.5, label: label(a.label, tint) };
             if (block.horizontal) values.push({ y: a.x, ...line });
             else marks.push({ x: a.x, ...line, label: { ...line.label, orientation: 'horizontal', offsetY: -6 } });
@@ -273,7 +273,7 @@ function axisOptions(block: ChartBlock, colors: string[], format: (v: unknown) =
     }
     if (block.chart === 'heatmap') {
         options.plotOptions = { heatmap: { radius: 4, shadeIntensity: 0.55, enableShades: true } };
-        options.colors = [colors[0]];
+        options.colors = [currentTheme() === 'dark' ? deepened(colors[0]) : colors[0]];
         options.legend = { show: false };
     }
     if (block.chart === 'radar') {

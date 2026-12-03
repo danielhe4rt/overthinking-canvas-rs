@@ -1516,9 +1516,12 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
 
     const themeButton = need('#b-theme');
     themeButton.hidden = embed;
-    const nextTheme = currentTheme() === 'dark' ? 'Light' : 'Dark';
-    need('#b-theme-l').textContent = `${nextTheme} theme`;
-    need('#b-theme-s').textContent = nextTheme;
+    function labelThemeButton() {
+        const next = currentTheme() === 'dark' ? 'Light' : 'Dark';
+        need('#b-theme-l').textContent = `${next} theme`;
+        need('#b-theme-s').textContent = next;
+    }
+    labelThemeButton();
     on(themeButton, 'click', toggleTheme);
 
     const lamp = need('#lamp');
@@ -1544,22 +1547,30 @@ export function mountCanvas(root: HTMLElement, options: MountOptions): CanvasHan
     const fontsReady = Promise.race([doc.fonts.ready.then(() => undefined), pause(1500)]);
     const imagesReady = waitImages($$<HTMLImageElement>('.shot img'), IMAGE_TIMEOUT, warnOnce, signal);
     const chartFigures = $$('figure.chart[data-anchor]');
-    const chartsReady = chartFigures.length
-        ? fontsReady
-              .then(() =>
-                  mountCharts(
-                      chartFigures,
-                      (anchor) => pointerGet(data.document, anchor) as ChartBlock | undefined,
-                      data.people,
-                      warnOnce,
-                      true,
-                  ),
-              )
-              .then((mounted) => {
-                  if (signal.aborted) mounted.destroy();
-                  else charts = mounted;
-              })
-        : Promise.resolve();
+    async function drawCharts() {
+        charts?.destroy();
+        charts = null;
+        const mounted = await mountCharts(
+            chartFigures,
+            (anchor) => pointerGet(data.document, anchor) as ChartBlock | undefined,
+            data.people,
+            warnOnce,
+            true,
+        );
+        if (signal.aborted) mounted.destroy();
+        else charts = mounted;
+    }
+    const chartsReady = chartFigures.length ? fontsReady.then(drawCharts) : Promise.resolve();
+
+    let drawnTheme = currentTheme();
+    let redraw = chartsReady;
+    on(window, 'oc:theme', () => {
+        if (currentTheme() === drawnTheme) return;
+        drawnTheme = currentTheme();
+        labelThemeButton();
+        requestMini();
+        if (chartFigures.length) redraw = redraw.then(() => (signal.aborted ? undefined : drawCharts()));
+    });
 
     hydrateDates();
     progress();

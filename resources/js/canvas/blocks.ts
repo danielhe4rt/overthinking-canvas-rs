@@ -52,15 +52,15 @@ import type {
 } from './types';
 import { MONO_EM, curve, layoutGraph, textWidth, wrap } from './graph';
 import type { Placed, Point } from './graph';
-import { funnelColors, palette, readable, stickyColors } from './theme';
+import { funnelColor, stickyColor, themed } from './theme';
 
-export const noneOwner = (): ResolvedPerson => ({
+export const NONE_OWNER: ResolvedPerson = {
     name: 'No owner',
     full: 'No owner',
-    color: palette().gray,
+    color: themed('gray'),
     initials: '?',
     role: 'needs someone',
-});
+};
 const STICKY_CYCLE = ['yellow', 'pink', 'blue', 'green'];
 const ROTATIONS = [-1.6, 1.2, -0.8, 1.6, 0.6, -1.3, 1, -0.5, 1.4, -1, 0.8, -1.5, 1.1];
 const LEVELS: Record<string, string> = { high: 'high', medium: 'medium', low: 'low', ok: 'ok', info: 'new' };
@@ -104,12 +104,12 @@ export function md(value: string | number | null | undefined): string {
 export function color(
     value: string | undefined,
     people: Record<string, ResolvedPerson>,
-    fallback = palette().gray,
+    fallback = themed('gray'),
 ): string {
     if (!value) return fallback;
     const person = people[value];
     if (person) return person.color;
-    return palette()[value] ?? readable(value);
+    return themed(value);
 }
 
 const at = (pointer: string) => ` data-anchor="${esc(pointer)}"`;
@@ -867,7 +867,7 @@ const bars: Renderer<BarsBlock> = (b, _ctx, p) => {
     return `<div class="bars"${root(p, 'bars')}>${b.items
         .map(
             (i, n) =>
-                `<div class="bar-row"${at(`${p}/items/${n}`)}><div class="name"><strong>${md(i.label)}</strong>${i.sub ? `<small>${md(i.sub)}</small>` : ''}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, (i.value / scale) * 100)).toFixed(1)}%;background:${esc(color(i.color, {}, palette().orange))}"></i></div><div class="val">${esc(i.display ?? i.value)}</div></div>`,
+                `<div class="bar-row"${at(`${p}/items/${n}`)}><div class="name"><strong>${md(i.label)}</strong>${i.sub ? `<small>${md(i.sub)}</small>` : ''}</div><div class="bar"><i style="width:${Math.max(0, Math.min(100, (i.value / scale) * 100)).toFixed(1)}%;background:${esc(color(i.color, {}, themed('orange')))}"></i></div><div class="val">${esc(i.display ?? i.value)}</div></div>`,
         )
         .join('')}</div>`;
 };
@@ -878,7 +878,7 @@ const stats: Renderer<StatsBlock> = (b, _ctx, p) =>
 const quotes: Renderer<QuotesBlock> = (b, ctx, p) =>
     `<div class="quotes"${root(p, 'quotes')} style="--cols:${b.cols ?? 4}">${b.items
         .map((q, n) => {
-            const c = color(q.color ?? q.owner, ctx.people, palette().ink);
+            const c = color(q.color ?? q.owner, ctx.people, themed('ink'));
             return `<div class="quote" style="--c:${esc(c)}"${at(`${p}/items/${n}`)}${own(q.owner, ctx)}><p>“${md(q.text)}”</p><span>${md(q.who)}</span>${q.note ? `<small>${md(q.note)}</small>` : ''}${refsDiv(q.refs, ctx)}</div>`;
         })
         .join('')}</div>`;
@@ -892,7 +892,7 @@ const funnel: Renderer<FunnelBlock> = (b, _ctx, p) => {
     const step = b.steps.length > 1 ? 40 / (b.steps.length - 1) : 0;
     return `<div class="funnel"${root(p, 'funnel')}>${b.steps
         .map((s, i) => {
-            const bg = color(s.color, {}, funnelColors()[i % funnelColors().length]);
+            const bg = color(s.color, {}, funnelColor(i));
             return `<div class="fstep"${at(`${p}/steps/${i}`)} style="width:${(100 - step * i).toFixed(1)}%;background:${esc(bg)}"><b>${pad2(i + 1)}</b><div><h4>${md(s.title)}</h4>${s.text ? `<p>${md(s.text)}</p>` : ''}</div>${s.tag ? `<span class="k">${md(s.tag)}</span>` : '<span></span>'}</div>`;
         })
         .join('')}</div>`;
@@ -918,7 +918,8 @@ const stickies: Renderer<StickiesBlock> = (b, ctx, p) => {
     let n = 0;
     const card = (s: Sticky, pointer: string) => {
         const i = n++;
-        const bg = (s.color ? stickyColors()[s.color] : undefined) ?? s.color ?? stickyColors()[STICKY_CYCLE[i % 4]];
+        const name = s.color ?? STICKY_CYCLE[i % 4];
+        const bg = stickyColor(name) ?? name;
         const number = b.numbered ? `${b.numbered}${i + 1}` : '';
         exported?.items.push(`${number ? `${number}. ` : ''}${s.title}${s.pick ? ` ${pickLabel} ${s.pick}` : ''}`);
         return `<div class="sticky"${at(pointer)} style="background:${esc(bg)};--note:${esc(bg)};--r:${ROTATIONS[i % ROTATIONS.length]}deg"${own(s.owner ?? b.owner, ctx)}>${number ? `<span class="qn">${esc(number)}</span>` : ''}<div class="q">${md(s.title)}</div>${
@@ -960,7 +961,7 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
     }
     h += '<div class="tl-axis"></div>';
     (b.ranges ?? []).forEach((r, i) => {
-        const bg = `${color(r.color, ctx.people, palette().mint)}40`;
+        const bg = `color-mix(in srgb, ${color(r.color, ctx.people, themed('mint'))} 25%, transparent)`;
         h += `<div class="tl-range"${at(`${p}/ranges/${i}`)} style="left:${x(day(r.from))}px;width:${(day(r.to) - day(r.from)) * px}px;background:${esc(bg)};top:${295 + i * 18}px">${r.label ? `<span style="top:${i ? 18 : -22}px">${md(r.label)}</span>` : ''}</div>`;
     });
     const occupied: Record<Lane, number> = { a1: -1e9, a2: -1e9, b1: -1e9, b2: -1e9 };
@@ -978,20 +979,20 @@ const timeline: Renderer<TimelineBlock> = (b, ctx, p) => {
             if (!free) ctx.warn(`timeline: event "${e.title}" overlaps another card; make the frame wider or set lane`);
         }
         occupied[lane] = Math.max(occupied[lane], cardLeft + width);
-        const c = color(e.color ?? e.owner, ctx.people, palette().gray);
+        const c = color(e.color ?? e.owner, ctx.people, themed('gray'));
         const top = LANES[lane];
         const above = lane.startsWith('a');
         const cardH = e.big ? 118 : 104;
         const stemTop = above ? top + cardH : 310;
         const stemBottom = above ? 296 : top;
-        h += `<div class="tl-stem" style="left:${cx}px;top:${stemTop}px;height:${Math.max(0, stemBottom - stemTop)}px;background:${esc(c)}55"></div>`;
+        h += `<div class="tl-stem" style="left:${cx}px;top:${stemTop}px;height:${Math.max(0, stemBottom - stemTop)}px;background:color-mix(in srgb, ${esc(c)} 33%, transparent)"></div>`;
         h += `<div class="tl-pin" style="left:${cx}px;background:${esc(c)}"></div>`;
         h += `<div class="tl-card${e.big ? ' big' : ''}"${at(`${p}/events/${index}`)} style="left:${cardLeft}px;top:${top}px;--c:${esc(c)}"${own(e.owner, ctx)}><div class="d">${esc(e.label ?? label(e.date, e.time))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</div>`;
     }
     const items = events
         .map(
             ({ e, index }) =>
-                `<li class="${e.big ? 'big' : ''}"${at(`${p}/events/${index}`)} data-date="${esc(e.date)}" style="--c:${esc(color(e.color ?? e.owner, ctx.people, palette().gray))}"><div class="d">${esc(e.label ?? label(e.date, e.time))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</li>`,
+                `<li class="${e.big ? 'big' : ''}"${at(`${p}/events/${index}`)} data-date="${esc(e.date)}" style="--c:${esc(color(e.color ?? e.owner, ctx.people, themed('gray')))}"><div class="d">${esc(e.label ?? label(e.date, e.time))}</div><h4>${md(e.title)}</h4>${e.text ? `<p>${md(e.text)}</p>` : ''}</li>`,
         )
         .join('');
     return `<div class="tlw"${root(p, 'timeline')}><div class="tl" data-start="${esc(b.start)}" data-days="${days}" data-px="${px}" data-left="${left}" data-today="${b.today === false ? 0 : 1}">${h}</div><ol class="tl-list">${items}</ol></div>`;
@@ -1002,7 +1003,7 @@ const actions: Renderer<ActionsBlock> = (b, ctx, p) => {
     const owners = b.owners ?? [...new Set(b.items.map((i) => i.owner || 'none'))];
     const declared = new Set(b.owners ?? []);
     const columnsHtml = owners.map((key, k) => {
-        const person = key === 'none' ? noneOwner() : ctx.people[key];
+        const person = key === 'none' ? NONE_OWNER : ctx.people[key];
         if (!person) ctx.warn(`actions: owner "${key}" does not exist in people`);
         const mine = indexed.filter(({ item }) => (item.owner || 'none') === key);
         const lis = mine
@@ -1020,7 +1021,7 @@ const actions: Renderer<ActionsBlock> = (b, ctx, p) => {
             })
             .join('');
         ctx.owners.add(key);
-        const tint = esc(person?.color ?? palette().gray);
+        const tint = esc(person?.color ?? themed('gray'));
         const colAnchor = declared.has(key) ? at(`${p}/owners/${k}`) : '';
         return `<div class="col"${colAnchor} data-owner="${esc(key)}"><div class="col-h"><span class="av" style="background:${tint}">${esc(person?.initials ?? '?')}</span><div><h3>${md(person?.full ?? person?.name ?? key)}</h3><small>${md(person?.role ?? '')}</small></div><span class="cnt" data-cnt="${esc(key)}">0/${mine.length}</span></div><div class="col-prog"><i data-prog="${esc(key)}" style="background:${tint}"></i></div><ul class="items">${lis}</ul></div>`;
     });

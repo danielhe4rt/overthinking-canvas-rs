@@ -1,4 +1,4 @@
-import { color, dayMonth, esc, md, noneOwner, refsHtml, renderFrame } from './blocks';
+import { NONE_OWNER, color, dayMonth, esc, md, refsHtml, renderFrame } from './blocks';
 import type { RenderContext } from './blocks';
 import type { CanvasData, CanvasDocument, Detail, DetailView, ResolvedPerson, TranscriptBlock } from './types';
 import { anchorLabel, pointerGet } from './anchors';
@@ -141,7 +141,7 @@ export function renderCanvas(document: CanvasDocument, options: RenderOptions = 
         slug: `${meta.date}-${meta.slug}`,
         title: meta.title,
         people,
-        noneOwner: noneOwner(),
+        noneOwner: NONE_OWNER,
         links: document.links ?? [],
         rows: document.layout?.rows ?? null,
         gap: document.layout?.gap ?? 150,

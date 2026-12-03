@@ -1,6 +1,6 @@
 export type Theme = 'light' | 'dark';
 
-const PALETTES: Record<Theme, Record<string, string>> = {
+export const PALETTES: Record<Theme, Record<string, string>> = {
     light: {
         ink: '#1d1b17',
         red: '#d6453d',
@@ -42,30 +42,91 @@ const FUNNELS: Record<Theme, string[]> = {
 };
 
 const DARK_MIN_LIGHTNESS = 0.68;
+const DARK_SHEET = 'oc-dark-colors';
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const customColors = new Set<string>();
 
 export const currentTheme = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 export const palette = () => PALETTES[currentTheme()];
-export const stickyColors = () => STICKIES[currentTheme()];
-export const funnelColors = () => FUNNELS[currentTheme()];
 export const token = (name: string): string =>
     getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 
-/** A `#hex` from the document, light enough to read on the dark paper. */
+/** A `#hex` light enough to read on the dark paper: the same HSL hue and saturation, with more lightness. */
 export function readable(value: string): string {
-    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value)?.[1];
-    if (!hex || currentTheme() === 'light') return value;
+    const name = Object.keys(PALETTES.light).find((key) => PALETTES.light[key] === value.toLowerCase());
+    if (name) return PALETTES.dark[name];
+    const hex = HEX.exec(value)?.[1];
+    if (!hex) return value;
     const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex;
     const channels = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
     const lightness = (Math.max(...channels) + Math.min(...channels)) / 2;
     if (lightness >= DARK_MIN_LIGHTNESS) return value;
-    const lift = (1 - DARK_MIN_LIGHTNESS) / (1 - lightness);
-    const lifted = channels.map((c) => Math.round((1 - (1 - c) * lift) * 255));
+    const room = (l: number) => 1 - Math.abs(2 * l - 1);
+    const stretch = room(lightness) > 0 ? room(DARK_MIN_LIGHTNESS) / room(lightness) : 0;
+    const lifted = channels.map((c) => Math.round((DARK_MIN_LIGHTNESS + (c - lightness) * stretch) * 255));
     return `#${lifted.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function onThemeChange(handler: () => void) {
-    window.addEventListener('oc:theme', handler);
+/** A color name or `#hex` as CSS that follows the theme. The light color is the fallback of the variable. */
+export function themed(value: string): string {
+    const light = PALETTES.light[value];
+    if (light) return `var(--c-${value},${light})`;
+    if (!HEX.test(value)) return value;
+    const hex = value.toLowerCase();
+    customColors.add(hex);
+    return `var(--x-${hex.slice(1)},${hex})`;
 }
+
+export function stickyColor(name: string): string | undefined {
+    const light = STICKIES.light[name];
+    return light && `var(--note-${name},${light})`;
+}
+
+export function funnelColor(index: number): string {
+    const i = index % FUNNELS.light.length;
+    return `var(--funnel-${i},${FUNNELS.light[i]})`;
+}
+
+export function darkSheet(): string {
+    const variables = [
+        ...Object.entries(PALETTES.dark).map(([name, hex]) => `--c-${name}:${hex}`),
+        ...Object.entries(STICKIES.dark).map(([name, hex]) => `--note-${name}:${hex}`),
+        ...FUNNELS.dark.map((hex, i) => `--funnel-${i}:${hex}`),
+        ...[...customColors].map((hex) => `--x-${hex.slice(1)}:${readable(hex)}`),
+    ];
+    return `:root[data-theme='dark']{${variables.join(';')}}`;
+}
+
+export function installDarkColors() {
+    const sheet = document.getElementById(DARK_SHEET) ?? document.createElement('style');
+    sheet.id = DARK_SHEET;
+    sheet.textContent = darkSheet();
+    document.head.append(sheet);
+}
+
+/** The hex the browser paints for a CSS color, for a library that cannot read variables. */
+export function paintedColor(css: string): string {
+    if (HEX.test(css)) return css;
+    const probe = document.createElement('span');
+    probe.style.color = css;
+    document.body.append(probe);
+    const channels = getComputedStyle(probe).color.match(/[\d.]+/g) ?? [];
+    probe.remove();
+    return `#${channels
+        .slice(0, 3)
+        .map((c) => Number(c).toString(16).padStart(2, '0'))
+        .join('')}`;
+}
+
+/** A fill deep enough for a light label on top. */
+export const deepened = (hex: string): string =>
+    `#${[1, 3, 5]
+        .map((i) =>
+            Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.62)
+                .toString(16)
+                .padStart(2, '0'),
+        )
+        .join('')}`;
 
 export function toggleTheme() {
     window.ocTheme?.set(currentTheme() === 'dark' ? 'light' : 'dark');

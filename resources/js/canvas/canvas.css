@@ -80,7 +80,7 @@
     --pill-bg: #221934ee;
     --head-bg: #2d2243;
     --big-bg: #373026;
-    --highlight: #4a4118;
+    --highlight: #332b22;
     --msg-bg: #3a1f8f;
     --msg-ink: #e9e0ff;
     --msg-ink-2: #bda9f5;
@@ -3076,19 +3076,21 @@ html:not([data-booted]) #world {
         transform: none;
     }
 }
-:root[data-theme='dark'] {
-    & .sticky {
-        box-shadow: 0 0 46px -10px var(--note);
-    }
-    & .hl,
-    & .tl-today span,
-    & .tl-list li.today span {
-        text-shadow: 0 0 18px color-mix(in srgb, currentColor 55%, transparent);
-    }
-    & .sticky :is(.qn, .who) {
-        color: #3d3a35;
-    }
-    & .sticky .hl {
-        text-shadow: none;
-    }
+:root[data-theme='dark'] .sticky {
+    box-shadow: 0 0 46px -10px var(--note);
+}
+:root[data-theme='dark'] .sticky :is(.qn, .who) {
+    color: #3d3a35;
+}
+:root[data-theme='dark'] :is(.hl, .tl-today span, .tl-list li.today span) {
+    text-shadow: 0 0 18px color-mix(in srgb, currentColor 55%, transparent);
+}
+:root[data-theme='dark'] .sticky .hl {
+    text-shadow: none;
+}
+:root[data-theme='dark'] .dg .etag.changed {
+    fill: var(--on-fill);
+}
+:root[data-theme='dark'] .lightbox {
+    background: #0a0612ed;
 }

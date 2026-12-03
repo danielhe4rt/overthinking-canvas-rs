@@ -56,7 +56,7 @@ Everything goes in `storage/app/`, which git ignores:
 | --- | --- |
 | Database (canvases, versions, questions, replies) | `storage/app/database.sqlite` |
 | `canvas_check` screenshots | `storage/app/checks/{slug}/v{n}/` |
-| List thumbnails | `storage/app/thumbs/{slug}.png` |
+| List thumbnails | `storage/app/thumbs/{slug}.png` and `{slug}.dark.png` |
 | Exported HTML | `storage/app/exports/` |
 
 ## Service

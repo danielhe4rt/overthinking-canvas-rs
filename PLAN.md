@@ -97,6 +97,7 @@ Agents work in parallel in the same folder, without git. **Only edit the files i
   has_transcript  bool
   current_version
   thumb_path  nullable
+  thumb_dark_path  nullable
   created_at · updated_at
 ```
 
@@ -153,7 +154,7 @@ The full HTML:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3efe6">
+  {% include "theme" %}
   <title>{meta.title}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -184,7 +185,7 @@ The full HTML:
 
 Hooks that the `runtime` keeps:
 
-- `#<frameId>` opens focused, `#lista` opens in reading mode and `#thumb` hides the UI.
+- `#<frameId>` opens focused, `#lista` opens in reading mode and `#thumb` hides the UI (`#thumb&dark` in the dark theme).
 - `localStorage` per `slug`.
 - `data-booted="1"` on `<html>` when it finishes.
 - `window.__canvas = { …, report() }`.
@@ -227,7 +228,7 @@ In `embed`, hovering an element with `data-anchor` (the innermost one under the 
 | `GET /c/{canvas}` `?v=N&q=ID` | `canvases::show` | `Canvases/Show` (404 if the version does not exist) |
 | `GET /c/{canvas}/view` `?v=N&embed=1` | `canvas_views::show` | Engine HTML (3.4) |
 | `GET /c/{canvas}/export` `?v=N` | `canvas_exports::show` | Self-contained HTML |
-| `GET /c/{canvas}/thumb.png` | `canvas_thumbnails::show` | PNG or 404 |
+| `GET /c/{canvas}/thumb.png` | `canvas_thumbnails::show` | PNG or 404. `?theme=dark` is the dark one |
 | `GET /questions` | `questions::index` | `Questions/Index` |
 | `POST /c/{canvas}/questions` | `questions::store` | redirect back |
 | `POST /questions/{question}/replies` | `question_replies::store` | redirect back (author `me`) |
@@ -246,7 +247,7 @@ type CanvasSummary = {
   people: { id: string; name: string; color: string }[];
   frame_count: number; action_count: number; has_transcript: boolean;
   current_version: number; open_questions: number;
-  thumb_url: string | null; updated_at: string;
+  thumb_url: string | null; thumb_dark_url: string | null; updated_at: string;
 };
 
 type Reply = { id: number; author: 'me' | 'agent'; body: string; version_number: number | null; created_at: string };
@@ -516,7 +517,7 @@ Feature: Canvas engine
 
 ### Stage 1C · Pages (agent C)
 
-**Context.** Today the front end has only `Welcome.tsx` and `Error.tsx`. The product needs three screens, with the **same look as the canvas**: cream paper with dots, Geist, Caveat for the hand-drawn accents, JetBrains Mono for the labels, light theme only and UI in English. Copy the tokens from `~/.claude/skills/canvas/shell/canvas.css`. No em dash (U+2014) and no emoji in the UI.
+**Context.** Today the front end has only `Welcome.tsx` and `Error.tsx`. The product needs three screens, with the **same look as the canvas**: cream paper with dots, Geist, Caveat for the hand-drawn accents, JetBrains Mono for the labels, light and dark themes (`resources/views/theme.html`) and UI in English. Copy the tokens from `~/.claude/skills/canvas/shell/canvas.css`. No em dash (U+2014) and no emoji in the UI.
 
 ```text
   Canvases/Index (/)
@@ -642,7 +643,7 @@ Scope:
 2. `canvas_check`: headless Chromium in parallel against `APP_URL/c/{slug}/view?v=N&check=1`.
    - Reads `data-report` with `--dump-dom`.
    - Makes the screenshots `overview` (1600×1000), `thumb` (1200×750, `#thumb`), `mobile` (390×844, `#lista`) and one per frame (`#<id>`), in `storage/app/checks/{slug}/v{n}/`.
-   - Copies the thumb to `storage/app/thumbs/{slug}.png` and writes it to `canvases.thumb_path`.
+   - Copies the thumbs to `storage/app/thumbs/{slug}.png` and `{slug}.dark.png` and writes them to `canvases.thumb_path` and `thumb_dark_path`. `canvases:thumbnails` takes them again for every canvas.
    - Catches the JS errors on stderr.
    - Problems: zoom < 0.12; aspect ratio outside 0.9 to 2.6; `overlaps`, `overflow` and `cut_labels`; a JS error.
    - After each `publish`, it makes only the thumb, in the background.

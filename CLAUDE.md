@@ -34,5 +34,5 @@ A local daemon for infinite canvases. The product is in `PRODUCT.md`; the contra
 - **Client content** only in the database and in `storage/app/` (ignored). No client names in `resources/`, `tests/` or `src/`.
 - **After you change code:** `scripts/install.sh` rebuilds and restarts the service. `laravel dev` conflicts with the daemon on 8090: stop the service or use `SERVER_PORT`.
 - **Framework docs:** the 0.1.2 crate does not ship `docs/`. Read them at `https://laravel.com/rust/docs/0.x/<page>.md`.
-- **Verification:** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `npm run types:check`, `npm run check`, `npm run build`.
+- **Verification:** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `npm run types:check`, `npm run check`, `npm test`, `npm run build`.
 - UI and messages in English, no em dash, no emoji.

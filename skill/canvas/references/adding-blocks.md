@@ -87,7 +87,8 @@ In `canvas.css`, with the tokens and the palette that already exist:
 
 - the block on the canvas;
 - the `body.list` rule (reading mode: fluid width, one or two columns);
-- mobile, inside `@media (max-width:760px)`.
+- mobile, inside `@media (max-width:760px)`;
+- both themes. A surface is `--raised` or `--card`, a line is `--line-2`, text on a filled color is `--on-fill` and on ink is `--on-ink`. A fixed hex breaks the dark theme. A color from the document comes from `color()`, which returns a CSS variable: mix it with `color-mix()`, never by adding alpha digits to it. A library that needs a hex gets it from `paintedColor()` and draws again on `oc:theme`.
 
 ## 4. Example
 
@@ -110,4 +111,4 @@ Then, through MCP:
 2. `canvas_publish { path: "<base>/resources/canvas/examples/minimal.json", note: "bloco <name>" }`;
 3. `canvas_check { slug: "<meta.date>-<meta.slug of the minimal>", frames: true }`, and read the screenshot of the frame that has the block.
 
-**Done when:** the check of the minimal comes out with `ok: true`, the screenshot shows the block as you designed it, and the canvas that asked for the block passes `canvas_validate`.
+**Done when:** the check of the minimal comes out with `ok: true`, the screenshot shows the block as you designed it, the block also reads well in the dark theme, and the canvas that asked for the block passes `canvas_validate`.

@@ -23,6 +23,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Lint Rust: `cargo clippy --all-targets`
 - Format Rust: `cargo fmt`
 - Typecheck frontend: `npm run types:check`
+- Test frontend: `npm test`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
 
@@ -53,4 +54,5 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - The canvas engine (`resources/js/canvas/`) runs inside an iframe (`/c/{slug}/view`) and talks to `Canvases/Show` through `postMessage` (`oc-canvas` / `oc-host`). Keep `/view` and `/export` on the same engine.
 - Embedded, the engine has two click modes (`oc.interact` in localStorage): **Explore** (default) sends an item's rendered `detail` to the Details tab, and **Ask** opens a question. Alt+click asks in both. Details are rendered once in `render.ts` (`data.details`, by anchor).
 - A document is written in `meta.lang` (default `pt`); `translations.<lang>` maps text pointers to their translation. `i18n.ts` applies the overlay before rendering, so anchors and questions are the same in every language. Which strings count as text lives in `src/support/canvas/translations.rs` (validate coverage and `missing_translations`).
+- The theme (`light` or `dark`) is `data-theme` on `<html>`, set by `resources/views/theme.html` before the first paint: `?check=1` is light (`#thumb&dark` is dark), then `oc.theme` in localStorage, then the system. A change fires `oc:theme`; the engine restyles through CSS variables and redraws only the charts and the minimap. Colors of a document go through `color()` (`themed()` in `canvas/theme.ts`), never straight into the HTML. `lib/tint.ts` mirrors those shades for the pages, and `npm test` compares the two.
 - New block types: schema entry in `resources/canvas/schema.json`, renderer in `resources/js/canvas/blocks.ts` with `data-anchor` on items, CSS in `resources/js/canvas/canvas.css`, and an instance in `resources/canvas/examples/minimal.json`.

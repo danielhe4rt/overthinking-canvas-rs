@@ -1019,3 +1019,302 @@ Feature: Spec review
 - Out without a reason is stored as `backlog`. A decision anchor is checked by format only. An unknown `?repo=` is a 404. A later `spec_check` with `product_name` renames the product.
 - `spec_scope` answers `{ product, freeze: { release, created_at, tags[] } | null, repos[]: { repo, commit, features[]: { spec, path } } }`.
 - The production server reads the Vite manifest at start: after `npm run build`, restart it (`scripts/install.sh` does both).
+
+## 9. Phase 4: spec timeline (2026-12-05)
+
+Daniel's request: see how the product was built, step by step. Which days brought which specs, which specs changed, and which days had which decisions. His decisions:
+
+- **The date is in the folder name, as in a Laravel migration:** `docs/specs/2026_12_01_181406_publish-canvas-version/`. `ls` sorts by date. The spec id (`CNV-01`) stays the anchor, so a renamed folder breaks no decision.
+- **A spec stays one living document.** A change adds a line under a new `## History` section. A spec never splits into delta folders.
+- **The timeline shows three kinds of event:** a spec created or changed, a decision, and a check (coverage). Freezes are left out.
+- **Backfill by code date:** each of the 45 specs gets the date and time of the commit that shipped its feature, not the day the spec was written. The specs module (SPC) was written before its code, so it keeps the date of `09c6df2`.
+- **The mockup is the visual contract:** `~/anyhow/obsidian/artifacts/overthinking-canvas-rs/2026-12-05-spec-timeline-mockup.html` (real data of this repo).
+
+Two facts drive the design:
+
+- `spec_decisions` keeps one row per anchor and `decide()` overwrites it. The day of a past verdict is lost today. The timeline needs an append-only log.
+- `spec_checks` is already append-only and dated, so coverage over time needs no new table.
+
+### 9.1 Architecture
+
+```text
+  REPO                                AGENT                         DAEMON
+  docs/specs/                         spec_check { files[] }        support::specs
+  2026_12_01_181406_publish-…/  ───►  (paths carry the date)  ───►  parse: created_at from the folder,
+    spec.md  (## History)                                           history[] from ## History
+    scenarios.feature                                                     │
+                                                                          ▼
+                                       spec_checks.document  (Spec gains created_at + history)
+  BROWSER                              spec_checks           (checked_at + coverage counts)
+  POST .../decisions  ──► decide() ──► spec_decisions        (current verdict, as today)
+                                   └─► spec_decision_events  (NEW: one row per change, never updated)
+                                                                          │
+  /t/{team}/specs/{product}?repo=&view=timeline  ◄── Specs/Show + timeline prop (lazy)
+```
+
+### 9.2 Folder name
+
+```text
+docs/specs/<YYYY>_<MM>_<DD>_<HHMMSS>_<slug>/
+            2026_12_01_181406_publish-canvas-version/
+```
+
+- The time is the local time of the author, as `php artisan make:migration` writes it. Two folders with the same time sort by slug.
+- The glob does not change: `**/docs/specs/*/spec.md` matches a dated folder.
+- A folder without the prefix is a **warning** (`docs/specs/canvas-list: the folder has no date prefix`), so a repo can roll out the standard one module at a time. Its spec has `created_at: null` and the timeline puts it in "Undated".
+- A prefix that is not a real date (`2026_13_40_…`) is an **error**.
+
+### 9.3 `## History`
+
+An optional last section of `spec.md`, after `Out of scope`:
+
+```markdown
+## History
+
+- **2026-12-01** Created. S1-S8.
+- **2026-12-01 22:17** Ask on touch by pressing and holding an item. S4.
+- **2026-12-02 09:57** Added the Explore mode. Ask moves to Alt+click. S1, S2, RN-01.
+```
+
+- One line per change: a bold date (`YYYY-MM-DD` or `YYYY-MM-DD HH:MM`), then the text. The `S<n>` and `RN-NN` at the end are the anchors it touched.
+- The first line is the creation and repeats the folder date.
+- Errors: a date that is not real, dates out of order, a date before the folder date.
+- Warnings: an `S<n>` or `RN-NN` that the spec no longer has (a removed scenario can still be cited, so this is never an error).
+
+### 9.4 Table `spec_decision_events`
+
+| Column | Notes |
+| --- | --- |
+| `id`, `spec_product_id` (cascade) | |
+| `anchor` | `CNV-01/S2` |
+| `verdict` nullable | `in`, `out`, `doubt`; null when the decision was cleared |
+| `reason` nullable, `note` nullable | as on the decision |
+| `kind` | `decided`, `cleared`, `answered` (the agent answered a doubt) |
+| `user_id` nullable | null for the agent (`spec_answer`) |
+| `created_at` | index (`spec_product_id`, `created_at`) |
+
+The migration copies one `decided` event per existing decision, with its `updated_at`, so the log does not start empty.
+
+### 9.5 Props
+
+`Specs/Show` gets `view: 'review' | 'scope' | 'repository' | 'timeline'` in the query and one lazy prop, sent only for the Timeline tab:
+
+```ts
+interface TimelineEvent {
+    at: string;                                   // ISO with offset
+    kind: 'created' | 'changed' | 'decided' | 'cleared' | 'answered' | 'checked';
+    spec: string | null;                          // CNV-01
+    anchor: string | null;                        // CNV-01/S2 for decisions
+    text: string | null;                          // history line or decision note
+    refs: string[];                               // anchors of a history line
+    verdict: 'in' | 'out' | 'doubt' | null;
+    reason: 'backlog' | 'discard' | null;
+    by: string | null;                            // user name, null for the agent
+    check: { id: number; commit: string; implemented: number; partial: number; missing: number } | null;
+}
+interface Props { /* 8.6 */ timeline?: { events: TimelineEvent[]; undated: string[] } }
+```
+
+`created` and `changed` come from the selected check (its document). `checked` comes from every check of the selected repo. `decided`, `cleared` and `answered` come from `spec_decision_events` of the product. The events are sorted by `at`.
+
+### 9.6 Page: Timeline tab
+
+```text
+  ┌───────────────────────────────────────────────────────────────────────────┐
+  │ Review  Scope  Repository  [Timeline]                    canvas @ b2ff94a │
+  ├───────────────────────────────────────────────────────────────────────────┤
+  │ Module (All) accounts assets …     │ Events (Specs)(Changes)(Checks)(Decisions)
+  │ ┌ 317 scenarios ┐ ┌ 4 days ┐ ┌ 88% implemented ┐ ┌ 1 decision ┐            │
+  │ ┌ Scenarios specified ─────────────────────────────── As of Wed 02 10:31 ┐ │
+  │ │ step line, one step per spec, crosshair + tooltip, scrubber (drag, ←/→) │ │
+  │ │ lanes under it: Changes ◇  Checks ■  Decisions ●                       │ │
+  │ └─────────────────────────────────────────────────────────────────────────┘ │
+  │ ┌ Day log ───────────────────────────────┐ ┌ By module (as of) ─────────┐ │
+  │ │ Tue 01 Dec  +24 specs · +177 scen.     │ │ engine   ████████   9 · 70  │ │
+  │ │  18:14:06 0460e60 feat: publish …      │ ├ docs/specs/ (as of) ────────┤ │
+  │ │    ● CNV-01 Publish a canvas version +7│ │ 2026_12_02_002220_team-acc… │ │
+  │ │  22:17:31 ◇ ENG-03 Ask on touch… S4    │ ├ History of ENG-03 ──────────┤ │
+  │ │ Fri 04 Dec  No spec, check or decision │ │ - **2026-12-01** Created.   │ │
+  │ └────────────────────────────────────────┘ └─────────────────────────────┘ │
+  └───────────────────────────────────────────────────────────────────────────┘
+```
+
+- The x axis is one column per day. A day without events is narrower and says so. Events in one day are spread in order, not by clock, because one commit can bring 3 specs at the same second.
+- A click on a day header or a log row moves the scrubber there. A click on a spec opens it in Review.
+- The chart has one series (scenarios), so no legend; the lanes carry their name. Decision dots use the verdict colors with the verdict in the tooltip and the log.
+- The arrow keys move the scrubber with no animation. A hidden table lists every event for screen readers.
+
+### 9.7 Steps
+
+Each step is one commit.
+
+#### Step 1: Parse the folder date and `## History`
+
+**Context.** `support::specs::validate::read_spec` takes the folder as is, and `markdown.rs` knows five sections (`SECTIONS`). The `Spec` struct (`src/support/specs/mod.rs:61`) has no date. Files: `src/support/specs/{mod,markdown,validate}.rs`, `resources/js/types/specs.ts`, `tests/spec_parser.rs`.
+
+```rust
+// before: src/support/specs/mod.rs
+pub struct Spec {
+    pub id: String,
+    pub folder: String,
+    // ...
+    pub out_of_scope: Vec<String>,
+}
+
+// after
+pub struct Spec {
+    pub id: String,
+    pub folder: String,
+    pub created_at: Option<String>,  // "2026-12-01T18:14:06", from the folder name
+    // ...
+    pub out_of_scope: Vec<String>,
+    pub history: Vec<HistoryEntry>,  // { at, text, refs }
+}
+```
+
+```rust
+// before: src/support/specs/markdown.rs
+const SECTIONS: [&str; 5] = ["Why", "Roles", "Rules", "Flow", "Out of scope"];
+
+// after
+const SECTIONS: [&str; 6] = ["Why", "Roles", "Rules", "Flow", "Out of scope", "History"];
+const OPTIONAL_SECTIONS: [&str; 2] = ["Out of scope", "History"];
+```
+
+**Expected behavior.**
+
+```gherkin
+Feature: Dated spec folders
+    In order to see when each spec entered the product
+    As the agent
+    I want the parser to read the date from the folder name
+
+    Scenario: A dated folder
+        Given the folder "docs/specs/2026_12_01_181406_publish-canvas-version"
+        When the agent sends a spec check
+        Then the spec CNV-01 has created_at "2026-12-01T18:14:06"
+
+    Scenario: A folder without a date still passes
+        Given the folder "docs/specs/canvas-list"
+        When the agent sends a spec check
+        Then the check is stored with the warning "docs/specs/canvas-list: the folder has no date prefix"
+        And the spec CNV-03 has no created_at
+
+    Scenario: A date that does not exist
+        Given the folder "docs/specs/2026_13_40_000000_canvas-list"
+        When the agent sends a spec check
+        Then the check is refused with an error that names the folder
+
+    Scenario: History out of order
+        Given the History of CNV-07 has "2026-12-03" before "2026-12-01"
+        When the agent sends a spec check
+        Then the check is refused with an error that names CNV-07
+
+    Scenario: History cites a removed scenario
+        Given the History of ENG-03 cites "S9" and ENG-03 has no S9
+        When the agent sends a spec check
+        Then the check is stored with a warning about ENG-03 and S9
+```
+
+#### Step 2: Date the 45 specs (docs only)
+
+**Context.** All 45 folders were written on 2026-12-05 in `docs/specs/`. The mapping from each spec to the commit that shipped its feature, and the 12 later commits that changed one, is in the scratchpad (`timeline_data.py`). Files: `git mv` of 45 folders, `## History` in the specs that changed, `docs/specs/README.md` (folder name and History), `docs/adr/0002-dated-spec-folders.md`, `skill/canvas/references/specs.md` (write a new spec with `date +%Y_%m_%d_%H%M%S`).
+
+```text
+before: docs/specs/explore-and-ask-click-modes/
+after:  docs/specs/2026_12_01_181406_explore-and-ask-click-modes/
+          spec.md  + ## History (created 12-01 18:14, touch 12-01 22:17, Explore 12-02 09:57)
+```
+
+**Expected behavior.**
+
+```gherkin
+Feature: Backfilled spec dates
+    Scenario: Every folder is dated
+        When the agent sends a spec check of this repo
+        Then the check has 45 specs, 0 errors and 0 warnings
+        And no spec has an empty created_at
+
+    Scenario: Anchors survive the rename
+        Given ACC-01/S1 was In before the rename
+        When the agent sends a spec check after the rename
+        Then ACC-01/S1 is still In
+```
+
+#### Step 3: Log every decision change
+
+**Context.** `src/actions/specs/decisions.rs::decide` updates or deletes the row, and `doubts.rs` writes the answer in place. New migration `2026_12_06_100000_create_spec_decision_events_table.rs`, model `SpecDecisionEvent` in `src/models/`, and one `record()` call in `decide` and in the answer action. `decide` gets the acting user.
+
+```rust
+// before: src/actions/specs/decisions.rs
+pub async fn decide(product: &SpecProduct, anchor: &str, verdict: Option<Verdict>, ...)
+
+// after
+pub async fn decide(product: &SpecProduct, user: &User, anchor: &str, verdict: Option<Verdict>, ...)
+// ... and at the end of each branch:
+record(product, anchor, EventKind::Decided, Some(verdict), reason, note, Some(user.id)).await?;
+```
+
+**Expected behavior.**
+
+```gherkin
+Feature: Decision log
+    Scenario: A changed verdict keeps the old one in the log
+        Given CNV-01/S2 is In since 2026-12-05
+        When I mark CNV-01/S2 Out with the reason "backlog" on 2026-12-06
+        Then the decision of CNV-01/S2 is Out
+        And the log of CNV-01/S2 has "decided In" on 2026-12-05 and "decided Out (backlog)" on 2026-12-06
+
+    Scenario: The agent answers a doubt
+        Given ENG-07/S3 is a Doubt
+        When the agent calls spec_answer for ENG-07/S3
+        Then the log has an "answered" event with no user
+
+    Scenario: Decisions from before the log
+        Given ACC-01/S1 was In before the migration
+        When the migration runs
+        Then the log has one "decided In" event for ACC-01/S1 at its updated_at
+```
+
+#### Step 4: Timeline tab
+
+**Context.** `Specs/Show` has three tabs (`components/specs/ViewTabs.tsx`). New `components/specs/Timeline.tsx` (chart, lanes, day log, by-module panel, folder list, History), the lazy `timeline` prop in `src/http/handlers/specs.rs`, the event builder in `src/actions/specs/timeline.rs`, and the pure functions (day columns, cumulative totals, as-of state) in `resources/js/lib/specs.ts` with tests in `specs.test.ts`.
+
+**Expected behavior.**
+
+```gherkin
+Feature: Spec timeline
+    In order to see how the product was built
+    As a Member
+    I want a timeline of specs, changes, checks and decisions
+
+    Scenario: The product as of a date
+        Given the check of "canvas" has 45 dated specs
+        When I open the Timeline and move the scrubber to Wed 02 Dec 10:31
+        Then the chart shows 263 scenarios in 37 specs
+        And "By module" shows labs with 0 specs
+        And the log rows after that time are dimmed
+
+    Scenario: A day without events
+        When I open the Timeline
+        Then Fri 04 Dec is a narrow column that says "No spec, check or decision"
+
+    Scenario: Filter by module
+        When I pick the module "engine"
+        Then the chart counts only engine scenarios
+        And checks still show, because a check covers every module
+
+    Scenario: Undated specs
+        Given 3 specs of the check have no date prefix
+        When I open the Timeline
+        Then they are listed under "Undated" and are not on the chart
+
+    Scenario: Keyboard
+        Given the chart has focus
+        When I press the right arrow
+        Then the scrubber moves one event with no animation
+```
+
+#### Step 5: Docs
+
+PLAN.md "As built", CLAUDE.md (Where things live: timeline), AGENTS.md domain line (dated folders, History, decision log), and the memory note of the spec standard.

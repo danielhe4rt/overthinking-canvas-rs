@@ -119,7 +119,9 @@ export default function Repository({ file, current }: { file: string | null; cur
                     aria-current={node.path === selected}
                     onClick={() => openFile(node.path)}
                 >
-                    {node.name}
+                    <span className="sp-node-name" title={node.name}>
+                        {node.name}
+                    </span>
                 </button>
             );
         }
@@ -138,7 +140,9 @@ export default function Repository({ file, current }: { file: string | null; cur
                     <span className="sp-chev" aria-hidden="true">
                         ›
                     </span>
-                    {node.name}/
+                    <span className="sp-node-name" title={`${node.name}/`}>
+                        {node.name}/
+                    </span>
                 </button>
                 {expanded && node.children.map((child) => renderNode(child, depth + 1))}
             </div>

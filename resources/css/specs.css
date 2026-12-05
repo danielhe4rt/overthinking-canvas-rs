@@ -9,6 +9,10 @@
         font-size: 14.5px;
         font-variant-numeric: tabular-nums;
         min-height: 100dvh;
+
+        & :where(pre, code, .sp-code, .sp-ln, .sp-viewer, .sp-gherkin, .sp-tree, .sp-diff) {
+            font-variant-ligatures: none;
+        }
         background: var(--color-paper);
         color: var(--color-ink);
     }
@@ -1512,6 +1516,12 @@
         text-align: left;
         white-space: nowrap;
         color: var(--color-ink-2);
+    }
+
+    .sp-node-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .sp-node.is-dir {

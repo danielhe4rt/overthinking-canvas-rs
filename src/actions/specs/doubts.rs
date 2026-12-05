@@ -2,7 +2,7 @@ use laravel::model::update;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{SpecCheck, SpecDecision, SpecProduct, Verdict};
+use crate::models::{SpecDecision, SpecProduct, Verdict};
 
 /// A scenario a member marked Doubt, with the titles from the latest check of the product.
 #[derive(Clone, Debug, Serialize)]
@@ -23,7 +23,7 @@ pub async fn doubts(product: &SpecProduct) -> laravel::Result<Vec<Doubt>> {
         .order_by(SpecDecision::anchor)
         .get()
         .await?;
-    let latest = product.checks().order_by(SpecCheck::id.desc()).first().await?;
+    let latest = product.latest_check(None).await?;
 
     Ok(decisions
         .into_iter()

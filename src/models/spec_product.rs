@@ -27,15 +27,29 @@ pub struct SpecProduct {
 impl SpecProduct {
     /// The latest check of each repo, the most recent first.
     pub async fn latest_checks(&self) -> laravel::Result<Vec<SpecCheck>> {
-        let checks = self.checks().order_by(SpecCheck::id.desc()).get().await?;
-        let mut latest: Vec<SpecCheck> = Vec::new();
-        for check in checks {
-            if !latest.iter().any(|seen| seen.repo == check.repo) {
+        let mut repos = self.checks().pluck(SpecCheck::repo).await?;
+        repos.sort();
+        repos.dedup();
+
+        let mut latest = Vec::with_capacity(repos.len());
+        for repo in repos {
+            if let Some(check) = self.latest_check(Some(&repo)).await? {
                 latest.push(check);
             }
         }
+        latest.sort_by_key(|check| std::cmp::Reverse(check.id));
 
         Ok(latest)
+    }
+
+    /// The latest check of `repo`, or the most recent check of any repo.
+    pub async fn latest_check(&self, repo: Option<&str>) -> laravel::Result<Option<SpecCheck>> {
+        let mut query = self.checks().order_by(SpecCheck::id.desc());
+        if let Some(repo) = repo {
+            query = query.filter(SpecCheck::repo.eq(repo));
+        }
+
+        query.first().await
     }
 
     pub async fn latest_freeze(&self) -> laravel::Result<Option<SpecFreeze>> {

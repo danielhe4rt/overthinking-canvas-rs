@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     api_tokens, canvas_export_uploads, canvas_exports, canvas_images, canvas_thumbnails, canvas_views, canvases, home,
     invitations, passwords, profile, projects, question_replies, question_resolutions, questions, registrations,
-    sessions, team_invitations, team_members, team_storage, teams,
+    sessions, spec_decisions, spec_freezes, specs, team_invitations, team_members, team_storage, teams,
 };
 use crate::http::middleware::ensure_team_member;
 
@@ -64,6 +64,11 @@ fn team_routes(route: &mut Router) {
         question_resolutions::destroy,
     );
     route.get("/questions", questions::index);
+
+    route.get("/specs", specs::index);
+    route.get("/specs/{spec_product}", specs::show);
+    route.post("/specs/{spec_product}/decisions", spec_decisions::store);
+    route.post("/specs/{spec_product}/freezes", spec_freezes::store);
 
     route.get("/settings", teams::edit);
     route.put("/settings", teams::update);

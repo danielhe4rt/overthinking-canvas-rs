@@ -2,9 +2,13 @@
 //! handlers call these same functions.
 
 mod check;
+mod decisions;
 mod doubts;
+mod freezes;
 mod scope;
 
 pub use check::{CheckError, CheckInput, Checked, check};
+pub use decisions::decide;
 pub use doubts::{Doubt, answer, doubts};
+pub use freezes::freeze;
 pub use scope::{FeatureFile, RepoFeatures, Scope, scope};

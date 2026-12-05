@@ -5,7 +5,7 @@ use base64::engine::general_purpose::STANDARD;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{Caller, canvases, catalog, images, questions};
+use super::{Caller, canvases, catalog, images, questions, specs};
 
 /// The key a tool's result may carry with the paths of PNG files to send back as images. It never
 /// reaches the agent as text.
@@ -126,6 +126,10 @@ pub async fn call(name: &str, arguments: Value, caller: &Caller) -> Option<Value
         "canvas_questions" => questions::index(&arguments, caller).await,
         "canvas_answer" => questions::answer(&arguments, caller).await,
         "canvas_upload_image" => images::upload(&arguments, caller).await,
+        "spec_check" => specs::check(&arguments, caller).await,
+        "spec_doubts" => specs::doubts(&arguments, caller).await,
+        "spec_answer" => specs::answer(&arguments, caller).await,
+        "spec_scope" => specs::scope(&arguments, caller).await,
         _ => return None,
     };
 
@@ -350,7 +354,91 @@ pub fn definitions(local_files: bool) -> Value {
             image_input,
             &[],
         ),
+        tool(
+            "spec_check",
+            "Sends the specs of one repo and the coverage you found in its code, for review on the Specs page. Send every docs/specs/<feature>/spec.md and scenarios.feature and docs/specs/roles.md, with repo-relative paths. A spec that breaks the format refuses the whole check with errors[], each naming the file and the spec id, and nothing is stored. Otherwise returns product, repo, check, specs, scenarios, warnings, url (the review page of this repo) and doubts (the open doubts of the product). The first check creates the product. Each call adds a check; none is overwritten. With dry_run, validates and stores nothing.",
+            spec_check_input(),
+            &["product", "repo", "commit", "files"],
+        ),
+        tool(
+            "spec_doubts",
+            "Lists the scenarios of a product that a member marked Doubt: anchor, spec_title, scenario_title, note (the question), answer and answered_at. Answer each one with spec_answer.",
+            json!({ "product": { "type": "string", "description": "The product slug sent to spec_check." } }),
+            &["product"],
+        ),
+        tool(
+            "spec_answer",
+            "Answers a doubt of the review. Start with the recommendation, then the facts with refs (src/x.rs:40). A new answer replaces the last one. The verdict stays Doubt until a member decides. Refused when the anchor has no doubt.",
+            json!({
+                "product": { "type": "string", "description": "The product slug." },
+                "anchor": { "type": "string", "description": "The scenario anchor, such as CNV-01/S2." },
+                "answer": { "type": "string" },
+            }),
+            &["product", "anchor", "answer"],
+        ),
+        tool(
+            "spec_scope",
+            "Reads the frozen scope of a product: freeze (release, created_at and tags[] of anchor and tag such as @v1, @backlog or @discard; null before the first freeze) and repos[] with, per repo, the path of the scenarios.feature of each spec in its latest check. Write each tag on the tag line of its scenario.",
+            json!({ "product": { "type": "string", "description": "The product slug." } }),
+            &["product"],
+        ),
     ])
+}
+
+fn spec_check_input() -> Value {
+    let snippet = json!({
+        "type": "object",
+        "description": "The lines around the evidence, when the line alone does not prove it.",
+        "properties": {
+            "start": { "type": "integer", "minimum": 1, "description": "Line number of the first line." },
+            "lines": { "type": "array", "items": { "type": "string" } },
+        },
+        "required": ["start", "lines"],
+    });
+    let evidence = json!({
+        "type": "object",
+        "properties": {
+            "path": { "type": "string", "description": "Repo-relative path of the code or the test." },
+            "line": { "type": "integer", "minimum": 1 },
+            "snippet": snippet,
+        },
+        "required": ["path"],
+    });
+
+    json!({
+        "product": { "type": "string", "description": "Slug of the product, such as overthinking-canvas. Use the same slug for every repo of the product, such as a Laravel app and its Rust port." },
+        "product_name": { "type": "string", "description": "Name shown for the product. Default: the slug. A later check with a name renames it." },
+        "repo": { "type": "string", "description": "Name of the repository, such as its folder name. Each repo keeps its own checks and coverage." },
+        "commit": { "type": "string", "description": "The commit you read: git rev-parse --short HEAD." },
+        "stack": { "type": "string", "description": "The stack of the repo, such as laravel or rust." },
+        "files": {
+            "type": "array",
+            "description": "Every spec.md and scenarios.feature under docs/specs, and docs/specs/roles.md.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Repo-relative path, such as docs/specs/publish-canvas-version/spec.md." },
+                    "content": { "type": "string", "description": "The whole file." },
+                },
+                "required": ["path", "content"],
+            },
+        },
+        "coverage": {
+            "type": "array",
+            "description": "One item per scenario and per rule: what the code does of it.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "anchor": { "type": "string", "description": "<spec id>/S<n> for a scenario or <spec id>/RN-NN for a rule, such as CNV-01/S2." },
+                    "status": { "type": "string", "enum": ["implemented", "partial", "missing"] },
+                    "evidence": { "type": "array", "items": evidence },
+                    "note": { "type": "string", "description": "One sentence: what is missing or different, or \"no test\"." },
+                },
+                "required": ["anchor", "status"],
+            },
+        },
+        "dry_run": { "type": "boolean", "description": "Validate and count without storing anything. Default: false." },
+    })
 }
 
 fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Value {

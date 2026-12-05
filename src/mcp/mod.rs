@@ -6,6 +6,7 @@ mod canvases;
 mod catalog;
 mod images;
 mod questions;
+mod specs;
 mod tools;
 
 use serde_json::{Value, json};
@@ -24,7 +25,9 @@ canvas_validate, canvas_publish and canvas_check with frames: true; read the scr
 the check comes back clean. Publishing the same meta.date and meta.slug creates a new version. Questions pinned to \
 items: canvas_questions and canvas_answer. Images: canvas_upload_image returns url, width and height for the \
 imageboard block (the WaifuVault URL is public to anyone with the link). Self-contained HTML: canvas_export, to disk \
-(destination local) or to WaifuVault (destination waifuvault).";
+(destination local) or to WaifuVault (destination waifuvault). Specs of a repository: spec_check sends the \
+spec files and the coverage of one repo, spec_doubts and spec_answer answer the doubts of the review, and spec_scope \
+reads the frozen scope to write as tags.";
 
 /// What the HTTP layer sends back for one message.
 #[derive(Debug, PartialEq)]

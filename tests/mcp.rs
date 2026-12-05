@@ -99,7 +99,7 @@ async fn ping_answers_an_empty_result(app: Application) {
 }
 
 #[laravel::test]
-async fn the_ten_tools_are_listed_with_their_input_schemas(app: Application) {
+async fn every_tool_is_listed_with_its_input_schema(app: Application) {
     let response = app
         .post(common::mcp_endpoint().await)
         .json(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }))
@@ -123,6 +123,10 @@ async fn the_ten_tools_are_listed_with_their_input_schemas(app: Application) {
             "canvas_check",
             "canvas_export",
             "canvas_upload_image",
+            "spec_check",
+            "spec_doubts",
+            "spec_answer",
+            "spec_scope",
         ]
     );
     assert!(tools.iter().all(|tool| tool["inputSchema"]["type"] == "object"));

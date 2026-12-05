@@ -1008,3 +1008,14 @@ Feature: Spec review
         When the agent calls spec_answer for ENG-07/S3
         Then the scenario card shows the answer
 ```
+
+### 8.9 As built (differences from 8.1 to 8.7)
+
+- `spec_check` answers `doubts` as a list with the shape of `spec_doubts`, plus `dry_run`. On a dry run, `check` and `url` are null.
+- Each spec also has `background`: the steps of the feature's `Background:`. The page shows them above each scenario.
+- Scenario `tags` keep the `@` and hold only tags other than `@S` and `@RN`; `rules` has no `@`.
+- `Examples:` tables, step tables and doc strings are kept as text on the step above them.
+- More parser errors: a scenario without `@S<n>`, a malformed rule line, an unknown `##` section, no `Feature:` line, `roles` or `depends_on` not an inline list, and malformed coverage.
+- Out without a reason is stored as `backlog`. A decision anchor is checked by format only. An unknown `?repo=` is a 404. A later `spec_check` with `product_name` renames the product.
+- `spec_scope` answers `{ product, freeze: { release, created_at, tags[] } | null, repos[]: { repo, commit, features[]: { spec, path } } }`.
+- The production server reads the Vite manifest at start: after `npm run build`, restart it (`scripts/install.sh` does both).

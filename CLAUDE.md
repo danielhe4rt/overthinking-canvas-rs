@@ -2,7 +2,7 @@
 
 # overthinking-canvas
 
-A local daemon for infinite canvases. The product is in `PRODUCT.md`; the contracts (routes, props, engine payload, iframe bridge, MCP) are in `PLAN.md`.
+A local daemon for infinite canvases. The product is in `PRODUCT.md`; the specs of each feature are in `docs/specs/`; the contracts (routes, props, engine payload, iframe bridge, MCP) are in `PLAN.md`.
 
 ```text
   canvas skill ──MCP (POST /api/mcp)──► Rust binary :8090 ──► SQLite (storage/app/database.sqlite)
@@ -26,6 +26,7 @@ A local daemon for infinite canvases. The product is in `PRODUCT.md`; the contra
 | Diagram layout (dagre) for `flow` and `entities` | `resources/js/canvas/graph.ts` |
 | Charts, image board and lightbox | `resources/js/canvas/charts.ts`, `gallery.ts`, `intake.ts` |
 | Agent lab (score, diff, screen, history) | `resources/js/canvas/lab.ts`, `labview.ts`, `src/support/canvas/labs.rs`, `src/actions/canvases/labs.rs` |
+| Spec review (parser, checks, decisions, freezes) | `src/support/specs/`, `src/actions/specs/`, `src/mcp/specs.rs`, `resources/js/pages/Specs/`, `resources/js/components/specs/`, `resources/js/lib/specs.ts`; the format is `docs/specs/README.md` |
 | Agent skill | `skill/canvas/` (symlink at `~/.claude/skills/canvas`) |
 | Daemon | `scripts/install.sh`, unit `~/.config/systemd/user/overthinking-canvas.service`, binary `~/.local/bin/overthinking-canvas` |
 

@@ -2,7 +2,7 @@ use laravel::model::update;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{SpecDecision, SpecProduct, Verdict};
+use crate::models::{DecisionEventKind, SpecDecision, SpecProduct, Verdict};
 
 /// A scenario a member marked Doubt, with the titles from the latest check of the product.
 #[derive(Clone, Debug, Serialize)]
@@ -58,10 +58,22 @@ pub async fn answer(product: &SpecProduct, anchor: &str, answer: &str) -> larave
         return Ok(None);
     };
 
+    let answer = answer.trim();
     update!(doubt {
-        answer: answer.trim(),
+        answer,
         answered_at: laravel::now(),
     })
+    .await?;
+    let note = Some(answer.to_owned());
+    super::decisions::log(
+        product,
+        anchor,
+        DecisionEventKind::Answered,
+        Some(Verdict::Doubt),
+        None,
+        note,
+        None,
+    )
     .await?;
 
     Ok(Some(doubt))

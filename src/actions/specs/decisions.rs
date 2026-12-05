@@ -1,13 +1,14 @@
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
 
-use crate::models::{OutReason, SpecDecision, SpecProduct, Verdict};
+use crate::models::{DecisionEventKind, OutReason, SpecDecision, SpecDecisionEvent, SpecProduct, User, Verdict};
 
 /// Sets the verdict of a scenario, one decision per anchor. An Out without a reason is backlog,
 /// and In or Doubt keep no reason. A new verdict clears the answer to the old doubt. `None`
-/// removes the decision.
+/// removes the decision. Each change is also written to the decision log, under `by`.
 pub async fn decide(
     product: &SpecProduct,
+    by: &User,
     anchor: &str,
     verdict: Option<Verdict>,
     reason: Option<OutReason>,
@@ -21,6 +22,16 @@ pub async fn decide(
     let Some(verdict) = verdict else {
         if let Some(decision) = existing {
             decision.delete().await?;
+            log(
+                product,
+                anchor,
+                DecisionEventKind::Cleared,
+                None,
+                None,
+                None,
+                Some(by.id),
+            )
+            .await?;
         }
         return Ok(None);
     };
@@ -36,12 +47,26 @@ pub async fn decide(
             anchor,
             verdict,
             reason,
-            note,
+            note: note.clone(),
         })
+        .await?;
+        log(
+            product,
+            anchor,
+            DecisionEventKind::Decided,
+            Some(verdict),
+            reason,
+            note,
+            Some(by.id),
+        )
         .await?;
         return Ok(Some(decision));
     };
 
+    let is_unchanged = decision.verdict == verdict && decision.reason == reason && decision.note == note;
+    if is_unchanged {
+        return Ok(Some(decision));
+    }
     let is_new_verdict = decision.verdict != verdict;
     let (answer, answered_at): (Option<String>, Option<Timestamp>) = match is_new_verdict {
         true => (None, None),
@@ -50,11 +75,43 @@ pub async fn decide(
     update!(decision {
         verdict,
         reason,
-        note,
+        note: note.clone(),
         answer,
         answered_at,
     })
     .await?;
+    log(
+        product,
+        anchor,
+        DecisionEventKind::Decided,
+        Some(verdict),
+        reason,
+        note,
+        Some(by.id),
+    )
+    .await?;
 
     Ok(Some(decision))
+}
+
+/// Appends one change to the decision log of the product. `user_id` is `None` for the agent.
+pub async fn log(
+    product: &SpecProduct,
+    anchor: &str,
+    kind: DecisionEventKind,
+    verdict: Option<Verdict>,
+    reason: Option<OutReason>,
+    note: Option<String>,
+    user_id: Option<i64>,
+) -> laravel::Result<SpecDecisionEvent> {
+    create!(SpecDecisionEvent {
+        spec_product_id: product.id,
+        anchor,
+        kind,
+        verdict,
+        reason,
+        note,
+        user_id,
+    })
+    .await
 }

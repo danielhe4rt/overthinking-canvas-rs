@@ -1,7 +1,7 @@
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::{SpecCheck, SpecDecision, SpecFreeze, Team};
+use crate::models::{SpecCheck, SpecDecision, SpecDecisionEvent, SpecFreeze, Team};
 
 /// A product whose specs the team reviews. Its scope (decisions and freezes) is one for every
 /// repo; each repo brings its own checks.
@@ -20,6 +20,8 @@ pub struct SpecProduct {
     pub checks: HasMany<SpecCheck>,
     #[has_many]
     pub decisions: HasMany<SpecDecision>,
+    #[has_many]
+    pub decision_events: HasMany<SpecDecisionEvent>,
     #[has_many]
     pub freezes: HasMany<SpecFreeze>,
 }

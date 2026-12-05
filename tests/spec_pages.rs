@@ -2,7 +2,7 @@ mod common;
 
 use app::actions::specs::{self, CheckInput};
 use app::actions::teams;
-use app::models::{OutReason, SpecDecision, SpecProduct, User, Verdict};
+use app::models::{DecisionEventKind, OutReason, SpecDecision, SpecDecisionEvent, SpecProduct, User, Verdict};
 use common::{member, repo_spec_files, studio};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -63,9 +63,10 @@ async fn outsider() -> User {
 #[laravel::test]
 async fn the_index_lists_the_products_with_their_repos(app: Application) -> laravel::Result<()> {
     let product = product().await;
-    specs::decide(&product, "CNV-01/S1", Some(Verdict::In), None, None).await?;
+    specs::decide(&product, &member().await, "CNV-01/S1", Some(Verdict::In), None, None).await?;
     specs::decide(
         &product,
+        &member().await,
         "ENG-07/S3",
         Some(Verdict::Doubt),
         None,
@@ -101,7 +102,7 @@ async fn the_index_lists_the_products_with_their_repos(app: Application) -> lara
 #[laravel::test]
 async fn the_review_opens_on_the_repo_checked_last(app: Application) -> laravel::Result<()> {
     let product = product().await;
-    specs::decide(&product, "CNV-01/S1", Some(Verdict::In), None, None).await?;
+    specs::decide(&product, &member().await, "CNV-01/S1", Some(Verdict::In), None, None).await?;
 
     app.get(PAGE)
         .acting_as(&member().await)
@@ -136,7 +137,7 @@ async fn the_review_opens_on_the_repo_checked_last(app: Application) -> laravel:
 #[laravel::test]
 async fn another_repo_shows_its_own_coverage_and_the_same_decisions(app: Application) -> laravel::Result<()> {
     let product = product().await;
-    specs::decide(&product, "CNV-01/S1", Some(Verdict::In), None, None).await?;
+    specs::decide(&product, &member().await, "CNV-01/S1", Some(Verdict::In), None, None).await?;
     specs::freeze(&product, "v1").await?;
 
     app.get(format!("{PAGE}?repo=canvas-laravel"))
@@ -216,6 +217,7 @@ async fn a_change_of_verdict_clears_the_answer(app: Application) -> laravel::Res
     let user = member().await;
     specs::decide(
         &product,
+        &member().await,
         "ENG-07/S3",
         Some(Verdict::Doubt),
         None,
@@ -242,6 +244,97 @@ async fn a_change_of_verdict_clears_the_answer(app: Application) -> laravel::Res
     assert_eq!(decided.verdict, Verdict::In);
     assert_eq!(decided.answer, None);
     assert_eq!(decided.answered_at, None);
+
+    Ok(())
+}
+
+async fn log_of(
+    product: &SpecProduct,
+    anchor: &str,
+) -> Vec<(
+    DecisionEventKind,
+    Option<Verdict>,
+    Option<OutReason>,
+    Option<String>,
+    bool,
+)> {
+    product
+        .decision_events()
+        .filter(SpecDecisionEvent::anchor.eq(anchor))
+        .order_by(SpecDecisionEvent::id.asc())
+        .get()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|event| {
+            (
+                event.kind,
+                event.verdict,
+                event.reason,
+                event.note,
+                event.user_id.is_some(),
+            )
+        })
+        .collect()
+}
+
+#[laravel::test]
+async fn every_change_of_a_decision_is_logged_and_kept(app: Application) -> laravel::Result<()> {
+    let product = product().await;
+    let user = member().await;
+    let post = |body: Value| app.post(DECISIONS).acting_as(&user).json(body);
+
+    post(json!({ "anchor": "CNV-01/S2", "verdict": "in" }))
+        .await
+        .assert_redirect();
+    post(json!({ "anchor": "CNV-01/S2", "verdict": "in" }))
+        .await
+        .assert_redirect();
+    post(json!({ "anchor": "CNV-01/S2", "verdict": "out", "reason": "backlog" }))
+        .await
+        .assert_redirect();
+    post(json!({ "anchor": "CNV-01/S2", "verdict": "doubt", "note": "who frees the slug?" }))
+        .await
+        .assert_redirect();
+    specs::answer(&product, "CNV-01/S2", "the next publish").await?;
+    post(json!({ "anchor": "CNV-01/S2", "verdict": null }))
+        .await
+        .assert_redirect();
+
+    assert_eq!(
+        log_of(&product, "CNV-01/S2").await,
+        [
+            (DecisionEventKind::Decided, Some(Verdict::In), None, None, true),
+            (
+                DecisionEventKind::Decided,
+                Some(Verdict::Out),
+                Some(OutReason::Backlog),
+                None,
+                true
+            ),
+            (
+                DecisionEventKind::Decided,
+                Some(Verdict::Doubt),
+                None,
+                Some("who frees the slug?".to_owned()),
+                true
+            ),
+            (
+                DecisionEventKind::Answered,
+                Some(Verdict::Doubt),
+                None,
+                Some("the next publish".to_owned()),
+                false
+            ),
+            (DecisionEventKind::Cleared, None, None, None, true),
+        ]
+    );
+    app.assert_database_empty("spec_decisions").await;
+
+    post(json!({ "anchor": "CNV-01/S3", "verdict": null }))
+        .await
+        .assert_redirect();
+    assert_eq!(log_of(&product, "CNV-01/S3").await, []);
 
     Ok(())
 }
@@ -273,7 +366,7 @@ async fn a_wrong_anchor_verdict_or_reason_is_refused(app: Application) {
 #[laravel::test]
 async fn a_doubt_blocks_the_freeze(app: Application) -> laravel::Result<()> {
     let product = product().await;
-    specs::decide(&product, "ENG-07/S3", Some(Verdict::Doubt), None, None).await?;
+    specs::decide(&product, &member().await, "ENG-07/S3", Some(Verdict::Doubt), None, None).await?;
     specs::answer(&product, "ENG-07/S3", "yes").await?;
 
     app.post(FREEZES)
@@ -299,9 +392,10 @@ async fn a_doubt_blocks_the_freeze(app: Application) -> laravel::Result<()> {
 #[laravel::test]
 async fn a_freeze_stores_the_tag_of_every_decided_scenario(app: Application) -> laravel::Result<()> {
     let product = product().await;
-    specs::decide(&product, "CNV-01/S1", Some(Verdict::In), None, None).await?;
+    specs::decide(&product, &member().await, "CNV-01/S1", Some(Verdict::In), None, None).await?;
     specs::decide(
         &product,
+        &member().await,
         "CNV-07/S8",
         Some(Verdict::Out),
         Some(OutReason::Backlog),
@@ -310,6 +404,7 @@ async fn a_freeze_stores_the_tag_of_every_decided_scenario(app: Application) -> 
     .await?;
     specs::decide(
         &product,
+        &member().await,
         "CNV-07/S9",
         Some(Verdict::Out),
         Some(OutReason::Discard),

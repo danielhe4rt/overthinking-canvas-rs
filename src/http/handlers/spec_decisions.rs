@@ -1,7 +1,8 @@
+use laravel::auth::Auth;
 use laravel::prelude::*;
 
 use crate::actions::specs;
-use crate::models::{OutReason, SpecProduct, Verdict};
+use crate::models::{OutReason, SpecProduct, User, Verdict};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -19,8 +20,21 @@ pub struct NewDecision {
 }
 
 /// Sets, changes or clears (`verdict` null) the verdict of one scenario of the product.
-pub async fn store(spec_product: SpecProduct, Valid(input): Valid<NewDecision>) -> laravel::Result<Redirect> {
-    specs::decide(&spec_product, &input.anchor, input.verdict, input.reason, input.note).await?;
+pub async fn store(
+    spec_product: SpecProduct,
+    auth: Auth<User>,
+    Valid(input): Valid<NewDecision>,
+) -> laravel::Result<Redirect> {
+    let user = auth.user().await?.or_abort(401)?;
+    specs::decide(
+        &spec_product,
+        &user,
+        &input.anchor,
+        input.verdict,
+        input.reason,
+        input.note,
+    )
+    .await?;
 
     Ok(Redirect::back())
 }

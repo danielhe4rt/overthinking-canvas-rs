@@ -26,7 +26,7 @@ A local daemon for infinite canvases. The product is in `PRODUCT.md`; the specs 
 | Diagram layout (dagre) for `flow` and `entities` | `resources/js/canvas/graph.ts` |
 | Charts, image board and lightbox | `resources/js/canvas/charts.ts`, `gallery.ts`, `intake.ts` |
 | Agent lab (score, diff, screen, history) | `resources/js/canvas/lab.ts`, `labview.ts`, `src/support/canvas/labs.rs`, `src/actions/canvases/labs.rs` |
-| Spec review (parser, checks, decisions, freezes) | `src/support/specs/`, `src/actions/specs/`, `src/mcp/specs.rs`, `resources/js/pages/Specs/`, `resources/js/components/specs/`, `resources/js/lib/specs.ts`; the format is `docs/specs/README.md` |
+| Spec review (parser, checks, decisions, freezes, timeline) | `src/support/specs/` (folder dates and History in `dates.rs`), `src/actions/specs/` (decision log in `decisions.rs`, events in `timeline.rs`), `src/mcp/specs.rs`, `resources/js/pages/Specs/`, `resources/js/components/specs/` (`Timeline.tsx`), `resources/js/lib/specs.ts`; the format is `docs/specs/README.md` |
 | Agent skill | `skill/canvas/` (symlink at `~/.claude/skills/canvas`) |
 | Daemon | `scripts/install.sh`, unit `~/.config/systemd/user/overthinking-canvas.service`, binary `~/.local/bin/overthinking-canvas` |
 

@@ -1318,3 +1318,14 @@ Feature: Spec timeline
 #### Step 5: Docs
 
 PLAN.md "As built", CLAUDE.md (Where things live: timeline), AGENTS.md domain line (dated folders, History, decision log), and the memory note of the spec standard.
+
+### 9.8 As built (differences from 9.1 to 9.7)
+
+- The 45 folders were renamed in step 1, with the parser, so that every commit passes `cargo test`. Step 2 added the History lines and the docs. A fix between them compares a history line with the folder date at the precision of the shorter one: a minute line (`18:14`) is not before a folder of `18:14:06`.
+- A history time is stored to the minute, without seconds: `2026-12-02T09:57`.
+- Eight specs got a History (14 change lines). CNV-02 has none: the translation warning belongs to ENG-04.
+- There is no `view` query parameter. The tab stays remembered by the page, and the `timeline` prop is an Inertia optional prop: the page asks for it with `router.reload({ only: ['timeline'] })` when the tab opens and the prop is missing, so a decision made in Review shows when the reader comes back.
+- `decide()` takes the acting user. A post that changes nothing logs nothing, and clearing an anchor without a decision logs nothing.
+- The Timeline tab hides the sidebar. The chart counts the scenarios each spec has today, and the check tile is implemented over the scenarios that check covered.
+- History refs accept a range (`S3-S8`) and drop repeats.
+

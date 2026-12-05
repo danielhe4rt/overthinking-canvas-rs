@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Canvas, Project, Question, User};
+use crate::models::{Canvas, Project, Question, SpecProduct, User};
 
 /// What a member may do in a team. The order is the order of power.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum)]
@@ -46,6 +46,8 @@ pub struct Team {
     pub canvases: HasMany<Canvas>,
     #[has_many]
     pub projects: HasMany<Project>,
+    #[has_many]
+    pub spec_products: HasMany<SpecProduct>,
 }
 
 impl Team {

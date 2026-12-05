@@ -161,3 +161,27 @@ fn crc32(data: &[u8]) -> u32 {
 
     !crc
 }
+
+/// Every file of `docs/specs` in this repository, by repo-relative path, as the agent sends them.
+pub fn repo_spec_files() -> Vec<app::support::specs::SpecFile> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    let mut folders = vec![root.join("docs/specs")];
+
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).expect("docs/specs can be read") {
+            let path = entry.expect("an entry of docs/specs").path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            files.push(app::support::specs::SpecFile {
+                path: path.strip_prefix(root).unwrap().to_string_lossy().into_owned(),
+                content: std::fs::read_to_string(&path).expect("a spec file is text"),
+            });
+        }
+    }
+    files.sort_by(|left, right| left.path.cmp(&right.path));
+
+    files
+}

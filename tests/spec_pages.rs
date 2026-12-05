@@ -135,6 +135,56 @@ async fn the_review_opens_on_the_repo_checked_last(app: Application) -> laravel:
 }
 
 #[laravel::test]
+async fn the_timeline_comes_only_when_the_page_asks_for_it(app: Application) -> laravel::Result<()> {
+    let product = product().await;
+    let user = member().await;
+    specs::decide(
+        &product,
+        &user,
+        "ENG-03/S1",
+        Some(Verdict::Out),
+        Some(OutReason::Discard),
+        None,
+    )
+    .await?;
+
+    let page = app.get(PAGE).acting_as(&user).await.assert_ok().assert_inertia();
+    page.missing("timeline");
+
+    let reloaded = page.reload_only(&["timeline"]).await;
+    reloaded.equals("timeline.undated", json!([]));
+    let events: Vec<Value> = serde_json::from_value(reloaded.prop("timeline.events").unwrap().clone()).unwrap();
+    let of_kind = |kind: &str| events.iter().filter(|event| event["kind"] == kind).collect::<Vec<_>>();
+
+    assert_eq!(of_kind("created").len(), 45);
+    assert!(of_kind("created").contains(&&json!({
+        "at": "2026-12-01T18:14:06", "kind": "created", "spec": "CNV-01", "anchor": null, "text": null,
+        "refs": [], "verdict": null, "reason": null, "by": null, "check": null,
+    })));
+    assert_eq!(of_kind("changed").len(), 14);
+    let explore = of_kind("changed")
+        .into_iter()
+        .find(|event| event["at"] == "2026-12-02T09:57")
+        .unwrap();
+    assert_eq!(explore["spec"], "ENG-03");
+    assert_eq!(explore["refs"], json!(["S1", "S2", "S4", "RN-01", "RN-02", "RN-04"]));
+
+    let checks = of_kind("checked");
+    assert_eq!(checks.len(), 1, "only the checks of the repo on screen");
+    assert_eq!(checks[0]["check"]["commit"], "234d646");
+
+    let decided = of_kind("decided");
+    assert_eq!(decided.len(), 1);
+    assert_eq!(decided[0]["anchor"], "ENG-03/S1");
+    assert_eq!(decided[0]["spec"], "ENG-03");
+    assert_eq!(decided[0]["verdict"], "out");
+    assert_eq!(decided[0]["reason"], "discard");
+    assert_eq!(decided[0]["by"], "Studio Owner");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn another_repo_shows_its_own_coverage_and_the_same_decisions(app: Application) -> laravel::Result<()> {
     let product = product().await;
     specs::decide(&product, &member().await, "CNV-01/S1", Some(Verdict::In), None, None).await?;

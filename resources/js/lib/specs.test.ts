@@ -1,8 +1,15 @@
 import { describe, expect, test } from 'vite-plus/test';
 
-import type { Decision, Decisions, Freeze, Spec, SpecScenario } from '@/types/specs';
+import type { Decision, Decisions, Freeze, Spec, SpecScenario, TimelineEvent } from '@/types/specs';
 import {
     buildTree,
+    dayKey,
+    filterTimeline,
+    parseAt,
+    scenarioTotals,
+    sortTimeline,
+    timelineDays,
+    verdictsAsOf,
     featureMap,
     fileLines,
     highlightFeatureLine,
@@ -327,5 +334,80 @@ describe('highlighting', () => {
         ]);
         expect(lines[23]).toEqual([{ text: 'stateDiagram-v2', kind: 'code' }]);
         expect(lines[25]).toEqual([{ text: '```', kind: 'dim' }]);
+    });
+});
+
+const event = (at: string, kind: TimelineEvent['kind'], more: Partial<TimelineEvent> = {}): TimelineEvent => ({
+    at,
+    kind,
+    spec: null,
+    anchor: null,
+    text: null,
+    refs: [],
+    verdict: null,
+    reason: null,
+    by: null,
+    check: null,
+    ...more,
+});
+
+describe('timeline', () => {
+    const events = [
+        event('2026-12-05T22:13:48.85+00:00', 'checked'),
+        event('2026-12-02T09:57', 'changed', { spec: 'ENG-03' }),
+        event('2026-12-01T18:14:06', 'created', { spec: 'ENG-03' }),
+        event('2026-12-01T18:14:06', 'created', { spec: 'CNV-01' }),
+        event('2026-12-03', 'changed', { spec: 'CNV-01' }),
+        event('2026-12-05T22:20:00Z', 'decided', { anchor: 'CNV-01/S1', spec: 'CNV-01', verdict: 'in' }),
+        event('2026-12-05T22:21:00Z', 'decided', { anchor: 'ENG-03/S2', spec: 'ENG-03', verdict: 'doubt' }),
+        event('2026-12-05T22:22:00Z', 'cleared', { anchor: 'CNV-01/S1', spec: 'CNV-01' }),
+        event('not a date', 'changed', { spec: 'CNV-01' }),
+    ];
+    const entries = sortTimeline(events);
+
+    test('repo times read as local time and a bare day sorts at the end of that day', () => {
+        expect(parseAt('2026-12-01T18:14:06').time.getHours()).toBe(18);
+        expect(parseAt('2026-12-03')).toEqual({ time: new Date(2026, 11, 3, 23, 59, 59), dayOnly: true });
+    });
+
+    test('entries sort by time, then kind, then spec, and a bad time is dropped', () => {
+        expect(entries.map((entry) => `${entry.kind}:${entry.spec ?? entry.anchor ?? ''}`)).toEqual([
+            'created:CNV-01',
+            'created:ENG-03',
+            'changed:ENG-03',
+            'changed:CNV-01',
+            'checked:',
+            'decided:CNV-01',
+            'decided:ENG-03',
+            'cleared:CNV-01',
+        ]);
+    });
+
+    test('the days run from the first entry to the last, the empty ones included', () => {
+        const days = timelineDays(entries);
+
+        expect(days[0]).toBe('2026-12-01');
+        expect(days.at(-1)).toBe(dayKey(entries.at(-1)!.time));
+        expect(days).toContain('2026-12-04');
+        expect(timelineDays([])).toEqual([]);
+    });
+
+    test('the module filter keeps the checks', () => {
+        const moduleOf = { 'CNV-01': 'canvases', 'ENG-03': 'engine' };
+        const engine = filterTimeline(
+            entries,
+            'engine',
+            new Set(['created', 'changed', 'checked', 'decisions']),
+            moduleOf,
+        );
+
+        expect(engine.map((entry) => entry.kind)).toEqual(['created', 'changed', 'checked', 'decided']);
+        expect(filterTimeline(entries, null, new Set(['decisions']), moduleOf)).toHaveLength(3);
+    });
+
+    test('totals count the scenarios each spec has today, and decisions replay up to a point', () => {
+        expect(scenarioTotals(entries, { 'CNV-01': 7, 'ENG-03': 8 })).toEqual([7, 15, 15, 15, 15, 15, 15, 15]);
+        expect(verdictsAsOf(entries, 6)).toEqual({ 'CNV-01/S1': 'in', 'ENG-03/S2': 'doubt' });
+        expect(verdictsAsOf(entries, 7)).toEqual({ 'ENG-03/S2': 'doubt' });
     });
 });

@@ -6,6 +6,7 @@ const views: { id: View; label: string }[] = [
     { id: 'review', label: 'Review' },
     { id: 'scope', label: 'Scope' },
     { id: 'repo', label: 'Repository' },
+    { id: 'timeline', label: 'Timeline' },
 ];
 
 /** Two identical rows of tabs: the top one is the active pill, clipped to the selected tab. */

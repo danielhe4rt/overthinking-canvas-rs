@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::actions::specs;
 use crate::models::{OutReason, SpecCheck, SpecDecision, SpecFreeze, SpecProduct, Team, Verdict};
 use crate::support::specs::{RoleEntry, Spec};
 
@@ -77,7 +78,8 @@ pub async fn index(team: Team) -> laravel::Result<Page> {
 }
 
 /// The review of a product on one repo: the latest check of `?repo=`, or of the repo checked
-/// last. Decisions and the freeze belong to the product, the coverage to the repo.
+/// last. Decisions and the freeze belong to the product, the coverage to the repo. The timeline
+/// is sent only when the page asks for it.
 pub async fn show(spec_product: SpecProduct, Query(params): Query<ShowParams>) -> laravel::Result<Page> {
     let checks = spec_product.latest_checks().await?;
     let check = match params.repo.as_deref() {
@@ -87,6 +89,7 @@ pub async fn show(spec_product: SpecProduct, Query(params): Query<ShowParams>) -
     .or_abort(404)?;
     let decisions = spec_product.decisions().get().await?;
     let freeze = spec_product.latest_freeze().await?;
+    let timeline_check = check.clone();
 
     Ok(inertia::render(
         "Specs/Show",
@@ -98,6 +101,7 @@ pub async fn show(spec_product: SpecProduct, Query(params): Query<ShowParams>) -
             coverage => check.coverage.0.clone(),
             decisions => decisions.into_iter().map(decision_entry).collect::<BTreeMap<_, _>>(),
             freeze => freeze.map(freeze_detail),
+            timeline => inertia::optional(move || async move { specs::timeline(&spec_product, &timeline_check).await }),
         },
     ))
 }

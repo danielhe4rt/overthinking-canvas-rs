@@ -9,6 +9,7 @@ import Rail from '@/components/specs/Rail';
 import Repository from '@/components/specs/Repository';
 import Review from '@/components/specs/Review';
 import Scope from '@/components/specs/Scope';
+import Timeline from '@/components/specs/Timeline';
 import Sidebar from '@/components/specs/Sidebar';
 import { useDecisions } from '@/components/specs/useDecisions';
 import ViewTabs from '@/components/specs/ViewTabs';
@@ -75,6 +76,12 @@ export default function Show(props: SpecShowProps) {
             document.getElementById(target)?.scrollIntoView({ block: target.startsWith('sc-') ? 'center' : 'start' });
         }
     });
+
+    const needsTimeline = view === 'timeline' && props.timeline === undefined;
+
+    useEffect(() => {
+        if (needsTimeline) router.reload({ only: ['timeline'] });
+    }, [needsTimeline]);
 
     useEffect(() => {
         const pointerInput = () => delete document.documentElement.dataset.input;
@@ -259,13 +266,15 @@ export default function Show(props: SpecShowProps) {
                 </header>
 
                 <div className="sp-shell" data-view={view}>
-                    <Sidebar
-                        query={query}
-                        onQuery={setQuery}
-                        filter={filter}
-                        onFilter={setFilter}
-                        current={view === 'review' ? (spec?.id ?? null) : null}
-                    />
+                    {view !== 'timeline' && (
+                        <Sidebar
+                            query={query}
+                            onQuery={setQuery}
+                            filter={filter}
+                            onFilter={setFilter}
+                            current={view === 'review' ? (spec?.id ?? null) : null}
+                        />
+                    )}
                     <main className="sp-main">
                         {specs.length === 0 && <p className="sp-placeholder">The last check of {repo} has no specs.</p>}
                         {view === 'review' && spec && (
@@ -273,6 +282,7 @@ export default function Show(props: SpecShowProps) {
                         )}
                         {view === 'scope' && specs.length > 0 && <Scope onFreeze={() => setFreezeOpen(true)} />}
                         {view === 'repo' && specs.length > 0 && <Repository file={file} current={spec} />}
+                        {view === 'timeline' && specs.length > 0 && <Timeline timeline={props.timeline} />}
                     </main>
                     {view === 'review' && spec && <Rail spec={spec} />}
                 </div>

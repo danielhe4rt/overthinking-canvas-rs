@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import type { Module } from '@/lib/specs';
 import type { Decisions, Evidence, OutReason, Spec, SpecShowProps, Verdict } from '@/types/specs';
 
-export type View = 'review' | 'scope' | 'repo';
+export type View = 'review' | 'scope' | 'repo' | 'timeline';
 
 export type EvidenceTarget = { evidence: Evidence; anchor: string; note: string | null; subject: string };
 

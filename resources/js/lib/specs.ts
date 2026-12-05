@@ -1,4 +1,15 @@
-import type { Coverage, CoverageItem, Decision, Decisions, Freeze, Spec, SpecScenario } from '@/types/specs';
+import type {
+    Coverage,
+    CoverageItem,
+    Decision,
+    Decisions,
+    Freeze,
+    Spec,
+    SpecScenario,
+    TimelineEvent,
+    TimelineKind,
+    Verdict,
+} from '@/types/specs';
 
 export type Tally = { in: number; out: number; doubt: number; open: number; total: number };
 
@@ -416,4 +427,101 @@ export function rolesMdMap(lines: string[]): LineMap[] {
     while (last + 1 < lines.length && lines[last + 1].startsWith('|')) last++;
 
     return [{ from: first + 1, to: last + 1, label: 'Role cards in every spec', target: 'roles' }];
+}
+
+export type TimelineEntry = TimelineEvent & { time: Date; dayOnly: boolean };
+
+export type EventGroup = 'created' | 'changed' | 'checked' | 'decisions';
+
+const kindOrder: Record<TimelineKind, number> = {
+    created: 0,
+    changed: 1,
+    checked: 2,
+    decided: 3,
+    cleared: 4,
+    answered: 5,
+};
+
+export const groupOf = (kind: TimelineKind): EventGroup =>
+    kind === 'decided' || kind === 'cleared' || kind === 'answered' ? 'decisions' : kind;
+
+/** A repo time has no offset and reads as local time. A bare day sorts at the end of that day. */
+export function parseAt(at: string): { time: Date; dayOnly: boolean } {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(at)) return { time: new Date(`${at}T23:59:59`), dayOnly: true };
+
+    return { time: new Date(at), dayOnly: false };
+}
+
+export function sortTimeline(events: TimelineEvent[]): TimelineEntry[] {
+    return events
+        .map((event) => ({ ...event, ...parseAt(event.at) }))
+        .filter((entry) => !Number.isNaN(entry.time.getTime()))
+        .sort(
+            (left, right) =>
+                left.time.getTime() - right.time.getTime() ||
+                kindOrder[left.kind] - kindOrder[right.kind] ||
+                (left.spec ?? '').localeCompare(right.spec ?? ''),
+        );
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+export const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** Every local day from the first entry to the last, the empty ones included. */
+export function timelineDays(entries: TimelineEntry[]): string[] {
+    if (entries.length === 0) return [];
+
+    const last = dayKey(entries[entries.length - 1].time);
+    const day = new Date(entries[0].time);
+    const days: string[] = [];
+
+    day.setHours(12, 0, 0, 0);
+    while (days.length < 3660) {
+        const key = dayKey(day);
+
+        days.push(key);
+        if (key === last) break;
+        day.setDate(day.getDate() + 1);
+    }
+
+    return days;
+}
+
+/** A check covers every module, so the module filter keeps it. */
+export function filterTimeline(
+    entries: TimelineEntry[],
+    module: string | null,
+    groups: Set<EventGroup>,
+    moduleOf: Record<string, string>,
+): TimelineEntry[] {
+    return entries.filter((entry) => {
+        const inModule = module === null || entry.kind === 'checked' || moduleOf[entry.spec ?? ''] === module;
+
+        return inModule && groups.has(groupOf(entry.kind));
+    });
+}
+
+/** The scenarios specified up to each entry, counting the scenarios each spec has today. */
+export function scenarioTotals(entries: TimelineEntry[], scenariosOf: Record<string, number>): number[] {
+    let total = 0;
+
+    return entries.map((entry) => {
+        if (entry.kind === 'created') total += scenariosOf[entry.spec ?? ''] ?? 0;
+
+        return total;
+    });
+}
+
+/** The verdict of each anchor after replaying the decision log up to `index`. */
+export function verdictsAsOf(entries: TimelineEntry[], index: number): Record<string, Verdict> {
+    const verdicts: Record<string, Verdict> = {};
+
+    for (const entry of entries.slice(0, index + 1)) {
+        if (!entry.anchor) continue;
+        if (entry.kind === 'decided' && entry.verdict) verdicts[entry.anchor] = entry.verdict;
+        if (entry.kind === 'cleared') delete verdicts[entry.anchor];
+    }
+
+    return verdicts;
 }

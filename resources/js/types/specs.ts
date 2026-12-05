@@ -66,7 +66,30 @@ export type SpecShowProps = {
     coverage: Record<string, CoverageItem>;
     decisions: Decisions;
     freeze: Freeze | null;
+    /** Sent only on a partial reload that asks for it (the Timeline tab). */
+    timeline?: Timeline;
 };
+
+export type TimelineKind = 'created' | 'changed' | 'checked' | 'decided' | 'cleared' | 'answered';
+
+/**
+ * `at` is a repo time without offset for `created` and `changed` (`2026-12-01T18:14:06`,
+ * `2026-12-01T22:17` or a day), and an instant with offset for the rest.
+ */
+export type TimelineEvent = {
+    at: string;
+    kind: TimelineKind;
+    spec: string | null;
+    anchor: string | null;
+    text: string | null;
+    refs: string[];
+    verdict: Verdict | null;
+    reason: OutReason | null;
+    by: string | null;
+    check: { id: number; commit: string; implemented: number; partial: number; missing: number } | null;
+};
+
+export type Timeline = { events: TimelineEvent[]; undated: string[] };
 
 export type SpecProductSummary = {
     slug: string;

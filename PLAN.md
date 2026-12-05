@@ -870,3 +870,141 @@ Feature: Image board
         When a document has an image with points_to.frame "does-not-exist"
         Then publishing fails with "points_to.frame: frame \"does-not-exist\" does not exist"
 ```
+
+## 8. Phase 3: spec review (2026-12-05)
+
+Daniel's request: a place to review the specs of a product against its code and decide the scope, scenario by scenario. His decisions:
+
+- **Specs live in the repository**, written first, in the layout of `docs/specs/README.md` and `docs/adr/0001-specs-per-module.md`. The daemon never reads a repository. The agent reads it and sends the files and the coverage through the MCP.
+- **The verdict is per scenario:** In, Out (Backlog or Discard) or Doubt. A doubt is a question the agent answers.
+- **The scope belongs to the product, the coverage to the repo.** One product can have several repos (a Laravel app and its Rust port). Each repo has its own checks.
+- **Freezing the scope** stores a snapshot of tags (`@v1`, `@backlog`, `@discard`). The agent writes them into each `scenarios.feature` and commits.
+- **The page** is its own route, not a canvas block. The mockup is the visual contract: `~/anyhow/obsidian/artifacts/overthinking-canvas-rs/2026-12-05-spec-validation-mockup-v2.html`.
+
+### 8.1 Architecture
+
+```text
+  AGENT (canvas skill)                         DANIEL (browser)
+    │ reads docs/specs/**, checks the code       │
+    │ spec_check { product, repo, commit,        │ /t/{team}/specs               Specs/Index
+    │   files[], coverage[] }                    │ /t/{team}/specs/{product}     Specs/Show (?repo=)
+    ▼                                            ▼
+  MCP ──► support::specs (parse + validate) ◄── POST .../decisions   (verdict per anchor)
+                 │                               POST .../freezes    (snapshot of tags)
+                 ▼
+  spec_products ─┬─ spec_checks     (one row per check: repo, commit, parsed document, coverage)
+                 ├─ spec_decisions  (one row per anchor: verdict, reason, note, answer)
+                 └─ spec_freezes    (one row per freeze: release, tags)
+    │
+    │ spec_doubts / spec_answer    the agent answers doubts
+    │ spec_scope                   the agent reads the last freeze and writes the tags
+```
+
+### 8.2 Tables
+
+| Table | Columns |
+| --- | --- |
+| `spec_products` | `id`, `team_id` (cascade), `slug`, `name`, timestamps. Unique (`team_id`, `slug`). |
+| `spec_checks` | `id`, `spec_product_id` (cascade), `repo`, `commit`, `stack` nullable, `document` JSON (the parsed specs and roles), `coverage` JSON (anchor to item), `warnings` JSON, timestamps. A check is never overwritten. |
+| `spec_decisions` | `id`, `spec_product_id` (cascade), `anchor` (`CNV-01/S2`), `verdict` (`in`, `out`, `doubt`), `reason` nullable (`backlog`, `discard`), `note` nullable, `answer` nullable, `answered_at` nullable, timestamps. Unique (`spec_product_id`, `anchor`). |
+| `spec_freezes` | `id`, `spec_product_id` (cascade), `release` (`v1`), `tags` JSON (anchor to tag), timestamps. |
+
+### 8.3 Parser and validator (`src/support/specs/`)
+
+Input: the files of one repo, as `{ path, content }`. A spec folder is the parent of a `spec.md`. `roles.md` is the file whose path ends in `docs/specs/roles.md`.
+
+| Part | Contract |
+| --- | --- |
+| `spec.md` | Frontmatter `id`, `title`, `module`, `roles` (list), `depends_on` (list). Sections in order: `## Why`, `## Roles` (table Role, Can, Cannot; `;` splits items), `## Rules` (`- **RN-NN** text`), `## Flow` (each `### Kind` holds one mermaid fence), optional `## Out of scope` (list). |
+| `scenarios.feature` | First tag is the spec id. `Feature:` title, then `In order to`, `As a`, `I want`. Each `Scenario:` has the tag line above it: `@S<n>`, `@RN-NN` refs, and an optional scope tag. Steps are `Given`, `When`, `Then`, `And`, `But`. |
+| `roles.md` | Table Role, Who, How it is identified. |
+| Errors (refuse the check) | A folder without both files. No frontmatter or a missing field. Sections missing or out of order. No mermaid diagram. A duplicate spec id. A duplicate `@S` in one feature. The first tag is not the spec id. A role not in `roles.md` (when `roles.md` is sent). |
+| Warnings (stored, shown) | Fewer than 3 or more than 8 scenarios. A rule no scenario tags. A tag for a rule that does not exist. A `depends_on` id that is not in the check. Coverage for an anchor that does not exist. |
+
+Each error and warning names the file and the spec id. The parsed document keeps, per spec: `id`, `title`, `module`, `folder` (repo-relative), `roles`, `depends_on`, `why`, `role_table` (`name`, `can[]`, `cannot[]`), `rules` (`id`, `text`), `diagrams` (`kind`, `source`), `out_of_scope[]`, `story` (`in_order_to`, `as_a`, `i_want`, or null), `scenarios` (`id`, `title`, `rules[]`, `tags[]`, `steps[]` of `keyword`, `text`), and `files` (`spec_md`, `feature`: the raw text). Plus `roles` (`name`, `who`, `identified_by`) and `roles_md` (raw text or null).
+
+### 8.4 MCP tools
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `spec_check` | `product` (slug), `product_name` (optional), `repo`, `commit`, `stack` (optional), `files[]` (`path`, `content`), `coverage[]` (`anchor`, `status`: `implemented`, `partial` or `missing`, `evidence[]` of `path`, `line`, optional `snippet` `{ start, lines[] }`, `note`), `dry_run` (optional) | Refused with `{ errors[] }`, or `{ product, repo, check, specs, scenarios, warnings[], url, doubts }`. Creates the product on first use. `dry_run` validates and stores nothing. |
+| `spec_doubts` | `product` | The open doubts: `anchor`, spec and scenario titles, `note`, `answer`. |
+| `spec_answer` | `product`, `anchor`, `answer` | Stores the answer and `answered_at`. Refused if the anchor has no doubt. |
+| `spec_scope` | `product` | The last freeze (`release`, `created_at`, `tags[]` of `anchor`, `tag`) and, per repo, the `scenarios.feature` path of each spec from its latest check. `null` freeze if none. |
+
+All tools are scoped to the caller's team, like the canvas tools.
+
+### 8.5 Web routes (team group)
+
+| Route | Handler | Answer |
+| --- | --- | --- |
+| `GET /t/{team}/specs` | `specs::index` | `Specs/Index` with `products[]`: `slug`, `name`, `repos[]` (`repo`, `commit`, `checked_at`), `specs`, `scenarios`, `decided`, `doubts`. |
+| `GET /t/{team}/specs/{spec_product}` | `specs::show` | `Specs/Show`, props in 8.6. `?repo=` picks the repo; the default is the repo of the most recent check. |
+| `POST /t/{team}/specs/{spec_product}/decisions` | `spec_decisions::store` | Body `anchor`, `verdict` (`in`, `out`, `doubt` or null to clear), `reason`, `note`. Upsert by anchor. A change of verdict clears `answer`. Redirect back. |
+| `POST /t/{team}/specs/{spec_product}/freezes` | `spec_freezes::store` | Body `release`. Refused (422, error on `release`) while any doubt exists. Stores the tags of every scenario with In or Out. Redirect back with the flash `Scope {release} frozen`. |
+
+Any member of the team can do all of this.
+
+### 8.6 `Specs/Show` props
+
+```ts
+type Coverage = 'implemented' | 'partial' | 'missing';
+interface Evidence { path: string; line: number | null; snippet: { start: number; lines: string[] } | null }
+interface CoverageItem { status: Coverage; evidence: Evidence[]; note: string | null }
+interface Decision { verdict: 'in' | 'out' | 'doubt'; reason: 'backlog' | 'discard' | null; note: string | null; answer: string | null; answered_at: string | null }
+interface Props {
+    product: { slug: string; name: string };
+    repos: { repo: string; commit: string; stack: string | null; checked_at: string }[]; // latest check per repo
+    repo: string;
+    check: { repo: string; commit: string; stack: string | null; checked_at: string; warnings: string[];
+             roles: { name: string; who: string; identified_by: string }[]; roles_md: string | null; specs: Spec[] };
+    coverage: Record<string, CoverageItem>; // "CNV-01/S2" and "CNV-01/RN-03"
+    decisions: Record<string, Decision>;   // scenario anchors only
+    freeze: { release: string; created_at: string; tags: Record<string, string> } | null;
+}
+```
+
+`Spec` is the parsed spec of 8.3. Modules are the distinct `module` values, in the order they first appear.
+
+### 8.7 Page (`resources/js/pages/Specs/`)
+
+Port the mockup to React with the app tokens and components (`SectionNav` gets a Specs entry, `Toast`, `ThemeToggle`). Three tabs:
+
+- **Review:** sidebar of modules and specs with status dots and search; the spec with Why and story, Roles, Flow (mermaid, lazy import, themed from CSS variables, redrawn on `oc:theme`), Business rules with coverage, Out of scope, Scenarios with In, Out, Doubt; a rail with the tally, "what it means in code" and the doubts. Keys: J, K, I, O, D, C, N, Esc. Evidence opens a drawer with the snippet.
+- **Scope:** totals, the matrix verdict by coverage, the freeze bar and modal (diff of tags per `scenarios.feature`), and one card per module.
+- **Repository:** the tree of the checked repo (`roles.md` and each spec folder) with the raw `spec.md` and `scenarios.feature`, and the map of sections to the page.
+
+A verdict posts with `preserveScroll` and `preserveState`, and updates the page at once without waiting for the answer.
+
+### 8.8 Expected behavior
+
+```gherkin
+Feature: Spec review
+    In order to decide the scope of a product against its code
+    As a Member
+    I want to review each scenario of each spec
+
+    Scenario: The agent sends a check
+        Given the repo "canvas" has 40 specs in docs/specs
+        When the agent calls spec_check for the product "overthinking-canvas" with the files and the coverage
+        Then the answer has specs 40 and a url
+        And /t/{team}/specs lists "overthinking-canvas" with the repo "canvas"
+
+    Scenario: A broken spec is refused
+        When the agent sends a spec.md without "## Rules"
+        Then spec_check is refused with an error that names the file and the spec id
+        And nothing is stored
+
+    Scenario: Decide and freeze
+        Given CNV-01/S1 is In and CNV-07/S8 is Out with the reason "backlog"
+        And no doubt is open
+        When I freeze the scope "v1"
+        Then spec_scope returns "@v1" for CNV-01/S1 and "@backlog" for CNV-07/S8
+
+    Scenario: A doubt blocks the freeze
+        Given ENG-07/S3 is a Doubt with the note "tooltip under zoom?"
+        When I freeze the scope "v1"
+        Then the freeze is refused
+        When the agent calls spec_answer for ENG-07/S3
+        Then the scenario card shows the answer
+```

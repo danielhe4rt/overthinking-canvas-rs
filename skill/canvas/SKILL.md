@@ -1,6 +1,6 @@
 ---
 name: canvas
-description: 'Infinite canvas on the overthinking-canvas daemon (local MCP): researches the material, publishes, checks the visuals, and answers the questions pinned to items. Use when Daniel asks for "canvas infinito" (infinite canvas), "organiza isso num canvas" (organize this in a canvas), "monta um canvas de …" (build a canvas of …), "transforma essa reunião/transcript em canvas" (turn this meeting/transcript into a canvas), "responde minhas perguntas do canvas" (answer my canvas questions) or "o que eu perguntei no canvas" (what I asked in the canvas).'
+description: 'Infinite canvas on the overthinking-canvas daemon (local MCP): researches the material, publishes, checks the visuals, and answers the questions pinned to items. Use when Daniel asks for "canvas infinito" (infinite canvas), "organiza isso num canvas" (organize this in a canvas), "monta um canvas de …" (build a canvas of …), "transforma essa reunião/transcript em canvas" (turn this meeting/transcript into a canvas), "responde minhas perguntas do canvas" (answer my canvas questions), "o que eu perguntei no canvas" (what I asked in the canvas), "valida as specs" (check the specs), "roda o spec check" (run the spec check), "responde as dúvidas das specs" (answer the spec doubts) or "aplica o escopo congelado" (write the frozen scope).'
 ---
 
 # canvas
@@ -48,6 +48,10 @@ You do the **research** and write the `canvas.json`. The `overthinking-canvas` d
 
 3. If the answer changes the canvas, edit it (section below) and keep the new version. Then, for each question: `canvas_answer { question_id, body, version }`, with `version` only when the answer became a version. The `body` starts with the answer, gives the refs (`00:14:25`, `ACME-12`, `#34`), and says what changed ("corrigi na v3: ...").
    **Done when:** each question in the list from step 1 got a `canvas_answer`, and Daniel got a summary with the `label`, the short answer, and the new version of each one.
+
+## Check specs
+
+Read `references/specs.md` and follow it. It covers three jobs: check a repository against its specs (`spec_check`), answer the doubts Daniel left on scenarios (`spec_doubts`, `spec_answer`), and write the frozen scope into the repository (`spec_scope`).
 
 ## Add images
 
@@ -109,6 +113,10 @@ Formats the blocks use:
 | `canvas_check` | `{ slug, version?, frames? }` | `{ ok, problems[], warnings[], report, screenshots: { overview, thumb, mobile, frames } }` |
 | `canvas_export` | `{ slug, version?, destination?, write_to?, lang? }` (`lang: "en"` opens in English for whoever has not picked a language), destination `local`, `link`, or `waifuvault` | `{ path }` on disk, a signed `{ url }` that works for one hour, or the WaifuVault `{ url }` |
 | `canvas_upload_image` | `{ path }` or `{ data, filename }` (base64), PNG, JPEG, GIF, or WebP | `{ url, width, height, sha256, reused }`. Uploads to the team's WaifuVault bucket and does not change any canvas |
+| `spec_check` | `{ product, product_name?, repo, commit, stack?, files[]: { path, content }, coverage[]: { anchor, status, evidence[]: { path, line, snippet? }, note? }, dry_run? }` | `{ product, repo, check, specs, scenarios, warnings[], url, doubts }`, or `isError` with `errors[]`. Read `references/specs.md` first |
+| `spec_doubts` | `{ product }` | open doubts: `anchor`, spec and scenario titles, `note`, `answer` |
+| `spec_answer` | `{ product, anchor, answer }` | saves the answer to a doubt |
+| `spec_scope` | `{ product }` | the last freeze (`release`, `tags[]`) and the `scenarios.feature` path of each spec per repo |
 
 Every tool works inside one team: the team of the token, or, on the local daemon without a token, `MCP_LOCAL_TEAM` (else the oldest team). The same slug in two teams is two canvases.
 

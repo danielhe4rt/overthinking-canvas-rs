@@ -417,7 +417,7 @@ fn spec_check_input() -> Value {
             "items": {
                 "type": "object",
                 "properties": {
-                    "path": { "type": "string", "description": "Repo-relative path, such as docs/specs/publish-canvas-version/spec.md." },
+                    "path": { "type": "string", "description": "Repo-relative path, such as docs/specs/2026_12_01_181406_publish-canvas-version/spec.md." },
                     "content": { "type": "string", "description": "The whole file." },
                 },
                 "required": ["path", "content"],

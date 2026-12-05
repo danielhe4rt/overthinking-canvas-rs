@@ -7,7 +7,7 @@ use laravel::db::Json;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-const FOLDER: &str = "docs/specs/test-a-thing";
+const FOLDER: &str = "docs/specs/2026_12_01_181406_test-a-thing";
 
 const SPEC_MD: &str = r#"---
 id: TST-01
@@ -140,6 +140,8 @@ async fn a_spec_keeps_every_part_of_its_files() {
     assert_eq!(spec["title"], "Test a thing");
     assert_eq!(spec["module"], "tests");
     assert_eq!(spec["folder"], FOLDER);
+    assert_eq!(spec["created_at"], "2026-12-01T18:14:06");
+    assert_eq!(spec["history"], json!([]));
     assert_eq!(spec["roles"], json!(["Member", "Agent"]));
     assert_eq!(spec["depends_on"], json!([]));
     assert_eq!(spec["why"], "A thing must be tested.\nTwice.");
@@ -284,7 +286,9 @@ async fn a_spec_id_is_used_once() {
 
     assert_eq!(
         parsed.errors,
-        ["docs/specs/test-again/spec.md (TST-01): the id is also used by docs/specs/test-a-thing/spec.md"]
+        [format!(
+            "docs/specs/test-again/spec.md (TST-01): the id is also used by {FOLDER}/spec.md"
+        )]
     );
 }
 
@@ -365,6 +369,99 @@ async fn warnings_name_the_file_and_the_spec() {
         [format!(
             "{FOLDER}/scenarios.feature (TST-01): has 2 scenarios; write 3 to 8, or split the spec"
         )]
+    );
+}
+
+fn parse_in(folder: &str, spec_md: &str) -> app::support::specs::Parsed {
+    let files = vec![
+        file("docs/specs/roles.md", ROLES_MD),
+        file(&format!("{folder}/spec.md"), spec_md),
+        file(&format!("{folder}/scenarios.feature"), FEATURE),
+    ];
+
+    parse(&files, &CoverageMap::new())
+}
+
+#[laravel::test]
+async fn the_folder_name_carries_the_date_of_the_spec() {
+    let undated = parse_in("docs/specs/test-a-thing", SPEC_MD);
+    assert_eq!(undated.errors, Vec::<String>::new());
+    assert_eq!(undated.document.specs[0].created_at, None);
+    assert_eq!(
+        undated.warnings,
+        ["docs/specs/test-a-thing (TST-01): the folder has no date prefix: name it YYYY_MM_DD_HHMMSS_<feature>"]
+    );
+
+    let nested = parse_in("app-modules/tests/docs/specs/2024_02_29_235959_test-a-thing", SPEC_MD);
+    assert_eq!(nested.errors, Vec::<String>::new());
+    assert_eq!(
+        nested.document.specs[0].created_at.as_deref(),
+        Some("2024-02-29T23:59:59")
+    );
+
+    for folder in [
+        "docs/specs/2026_13_40_000000_test-a-thing",
+        "docs/specs/2026_02_29_000000_test-a-thing",
+        "docs/specs/2026_12_01_246000_test-a-thing",
+        "docs/specs/2026_12_01_test-a-thing",
+    ] {
+        let parsed = parse_in(folder, SPEC_MD);
+        assert_eq!(
+            parsed.errors,
+            [format!(
+                "{folder} (TST-01): the folder date is not a real date: name it YYYY_MM_DD_HHMMSS_<feature>"
+            )]
+        );
+    }
+}
+
+#[laravel::test]
+async fn the_history_lists_each_change_in_date_order() {
+    let history = "\n## History\n\n- **2026-12-01** Created. S1-S3.\n- **2026-12-02 09:57** Reads twice (RN-01, S2).\n";
+    let parsed = parse_in(FOLDER, &format!("{SPEC_MD}{history}"));
+
+    assert_eq!(parsed.errors, Vec::<String>::new());
+    assert_eq!(parsed.warnings, Vec::<String>::new());
+    assert_eq!(
+        serde_json::to_value(&parsed.document.specs[0].history).unwrap(),
+        json!([
+            { "at": "2026-12-01", "text": "Created. S1-S3.", "refs": ["S1", "S2", "S3"] },
+            { "at": "2026-12-02T09:57:00", "text": "Reads twice (RN-01, S2).", "refs": ["RN-01", "S2"] },
+        ])
+    );
+
+    let out_of_order = "\n## History\n\n- **2026-12-03** Created.\n- **2026-12-02** Changed.\n";
+    assert_has(
+        &parse_in(FOLDER, &format!("{SPEC_MD}{out_of_order}")).errors,
+        "has the history line 2026-12-02 after a later one",
+    );
+
+    let before_folder = "\n## History\n\n- **2026-11-30** Created.\n";
+    assert_has(
+        &parse_in(FOLDER, &format!("{SPEC_MD}{before_folder}")).errors,
+        "the history line 2026-11-30 is before the folder date 2026-12-01T18:14:06",
+    );
+
+    let not_a_date = "\n## History\n\n- **2026-02-30** Created.\n- Changed later.\n";
+    let errors = parse_in(FOLDER, &format!("{SPEC_MD}{not_a_date}")).errors;
+    assert_has(&errors, "has a history line that is not");
+    assert_eq!(errors.len(), 2, "{errors:#?}");
+
+    let removed = "\n## History\n\n- **2026-12-01** Created.\n- **2026-12-04** Dropped S9.\n";
+    assert_eq!(
+        parse_in(FOLDER, &format!("{SPEC_MD}{removed}")).warnings,
+        [format!(
+            "{FOLDER}/spec.md (TST-01): the history line 2026-12-04 cites S9, which the spec no longer has"
+        )]
+    );
+
+    let history_first = SPEC_MD.replace(
+        "## Out of scope",
+        "## History\n- **2026-12-01** Created.\n\n## Out of scope",
+    );
+    assert_has(
+        &parse_in(FOLDER, &history_first).errors,
+        "has its sections in the wrong order",
     );
 }
 

@@ -1,8 +1,9 @@
-//! The specs of a repository, as the agent sends them: each `docs/specs/<feature>/` folder with its
-//! `spec.md` and `scenarios.feature`, plus `docs/specs/roles.md`. The format is strict on purpose,
+//! The specs of a repository, as the agent sends them: each `docs/specs/<date>_<feature>/` folder
+//! with its `spec.md` and `scenarios.feature`, plus `docs/specs/roles.md`. The format is strict on purpose,
 //! so the parser reads it line by line and refuses what it cannot place.
 
 mod coverage;
+mod dates;
 mod feature;
 mod markdown;
 mod validate;
@@ -64,6 +65,9 @@ pub struct Spec {
     pub title: String,
     pub module: String,
     pub folder: String,
+    /// `2026-12-01T18:14:06`, from the `YYYY_MM_DD_HHMMSS_` prefix of the folder.
+    #[serde(default)]
+    pub created_at: Option<String>,
     pub roles: Vec<String>,
     pub depends_on: Vec<String>,
     pub why: String,
@@ -71,6 +75,8 @@ pub struct Spec {
     pub rules: Vec<Rule>,
     pub diagrams: Vec<Diagram>,
     pub out_of_scope: Vec<String>,
+    #[serde(default)]
+    pub history: Vec<HistoryEntry>,
     pub story: Option<Story>,
     pub background: Vec<Step>,
     pub scenarios: Vec<Scenario>,
@@ -81,6 +87,15 @@ impl Spec {
     pub fn feature_path(&self) -> String {
         format!("{}/scenarios.feature", self.folder)
     }
+}
+
+/// One line of `## History`: the day (`2026-12-01`) or the minute (`2026-12-01T22:17:00`), the
+/// text, and the scenario and rule ids it cites.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HistoryEntry {
+    pub at: String,
+    pub text: String,
+    pub refs: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -1,7 +1,8 @@
-use super::{Diagram, RoleEntry, RoleRow, Rule};
+use super::dates::history_entry;
+use super::{Diagram, HistoryEntry, RoleEntry, RoleRow, Rule};
 
-const SECTIONS: [&str; 5] = ["Why", "Roles", "Rules", "Flow", "Out of scope"];
-const OPTIONAL_SECTION: &str = "Out of scope";
+const SECTIONS: [&str; 6] = ["Why", "Roles", "Rules", "Flow", "Out of scope", "History"];
+const OPTIONAL_SECTIONS: [&str; 2] = ["Out of scope", "History"];
 
 /// What `spec.md` holds, with the problems that refuse it.
 #[derive(Debug, Default)]
@@ -16,6 +17,7 @@ pub struct SpecMarkdown {
     pub rules: Vec<Rule>,
     pub diagrams: Vec<Diagram>,
     pub out_of_scope: Vec<String>,
+    pub history: Vec<HistoryEntry>,
     pub errors: Vec<String>,
 }
 
@@ -40,7 +42,8 @@ pub fn parse_spec(text: &str) -> SpecMarkdown {
             "Roles" => spec.role_table = table_rows(body).map(role_row).collect(),
             "Rules" => read_rules(body, &mut spec),
             "Flow" => spec.diagrams = diagrams(body),
-            OPTIONAL_SECTION => spec.out_of_scope = list_items(body),
+            "Out of scope" => spec.out_of_scope = list_items(body),
+            "History" => read_history(body, &mut spec),
             _ => {}
         }
     }
@@ -148,7 +151,7 @@ fn check_section_order(sections: &[(&str, Vec<&str>)], errors: &mut Vec<String>)
     let names: Vec<&str> = sections.iter().map(|(name, _)| *name).collect();
     let mut problems = Vec::new();
 
-    for required in SECTIONS.iter().filter(|name| **name != OPTIONAL_SECTION) {
+    for required in SECTIONS.iter().filter(|name| !OPTIONAL_SECTIONS.contains(name)) {
         if !names.contains(required) {
             problems.push(format!("has no section \"## {required}\""));
         }
@@ -156,18 +159,18 @@ fn check_section_order(sections: &[(&str, Vec<&str>)], errors: &mut Vec<String>)
     for name in &names {
         if !SECTIONS.contains(name) {
             problems.push(format!(
-                "has the unknown section \"## {name}\": the sections are Why, Roles, Rules, Flow and Out of scope"
+                "has the unknown section \"## {name}\": the sections are Why, Roles, Rules, Flow, Out of scope and History"
             ));
         }
     }
     let expected: Vec<&str> = SECTIONS
         .iter()
         .copied()
-        .filter(|name| *name != OPTIONAL_SECTION || names.contains(name))
+        .filter(|name| !OPTIONAL_SECTIONS.contains(name) || names.contains(name))
         .collect();
     if problems.is_empty() && names != expected {
         problems.push(format!(
-            "has its sections in the wrong order ({}): write Why, Roles, Rules, Flow, then Out of scope",
+            "has its sections in the wrong order ({}): write Why, Roles, Rules, Flow, then Out of scope and History",
             names.join(", ")
         ));
     }
@@ -187,6 +190,32 @@ fn read_rules(body: &[&str], spec: &mut SpecMarkdown) {
                 .errors
                 .push(format!("has a rule that is not \"- **RN-NN** text\": {line}")),
         }
+    }
+}
+
+fn read_history(body: &[&str], spec: &mut SpecMarkdown) {
+    for line in body
+        .iter()
+        .map(|line| line.trim())
+        .filter(|line| line.starts_with("- "))
+    {
+        let Some(entry) = history_entry(line) else {
+            spec.errors.push(format!(
+                "has a history line that is not \"- **YYYY-MM-DD** text\" or \"- **YYYY-MM-DD HH:MM** text\" with a real date: {line}"
+            ));
+            continue;
+        };
+        let is_out_of_order = spec
+            .history
+            .last()
+            .is_some_and(|previous| !super::dates::is_not_before(&entry.at, &previous.at));
+        if is_out_of_order {
+            spec.errors.push(format!(
+                "has the history line {} after a later one: write the history in date order",
+                entry.at
+            ));
+        }
+        spec.history.push(entry);
     }
 }
 

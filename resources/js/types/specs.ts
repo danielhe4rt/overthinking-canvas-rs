@@ -24,11 +24,15 @@ export type SpecScenario = { id: string; title: string; rules: string[]; tags: s
 
 export type SpecRole = { name: string; can: string[]; cannot: string[] };
 
+/** `at` is a day (`2026-12-01`) or a minute (`2026-12-01T22:17:00`); `refs` are the S and RN ids it cites. */
+export type SpecHistoryEntry = { at: string; text: string; refs: string[] };
+
 export type Spec = {
     id: string;
     title: string;
     module: string;
     folder: string;
+    created_at: string | null;
     roles: string[];
     depends_on: string[];
     why: string;
@@ -36,6 +40,7 @@ export type Spec = {
     rules: { id: string; text: string }[];
     diagrams: { kind: string; source: string }[];
     out_of_scope: string[];
+    history: SpecHistoryEntry[];
     story: { in_order_to: string; as_a: string; i_want: string } | null;
     background: SpecStep[];
     scenarios: SpecScenario[];

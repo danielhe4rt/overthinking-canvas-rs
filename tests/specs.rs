@@ -12,7 +12,7 @@ use laravel::testing::prelude::*;
 use serde_json::Value;
 
 const PRODUCT: &str = "overthinking-canvas";
-const CNV_01: &str = "docs/specs/publish-canvas-version/spec.md";
+const CNV_01: &str = "docs/specs/2026_12_01_181406_publish-canvas-version/spec.md";
 
 fn remote_app() -> Application {
     app::testing::configure().with_env("MCP_LOCAL_FILES", "false").create()
@@ -380,12 +380,9 @@ async fn the_scope_is_the_latest_freeze_and_the_feature_paths(app: Application) 
         json!([{ "anchor": "CNV-01/S1", "tag": "@v2" }, { "anchor": "CNV-07/S8", "tag": "@backlog" }])
     );
     assert_eq!(scope["repos"][0]["commit"], "234d646");
-    assert!(
-        scope["repos"][0]["features"]
-            .as_array()
-            .unwrap()
-            .contains(&json!({ "spec": "CNV-01", "path": "docs/specs/publish-canvas-version/scenarios.feature" }))
-    );
+    assert!(scope["repos"][0]["features"].as_array().unwrap().contains(
+        &json!({ "spec": "CNV-01", "path": "docs/specs/2026_12_01_181406_publish-canvas-version/scenarios.feature" })
+    ));
 
     Ok(())
 }

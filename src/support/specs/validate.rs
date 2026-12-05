@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use super::dates::{FolderDate, folder_date, is_not_before};
 use super::feature::{Feature, parse_feature};
 use super::markdown::{SpecMarkdown, parse_roles, parse_spec};
 use super::{CoverageMap, Spec, SpecDocument, SpecFile, SpecFiles};
@@ -39,7 +40,7 @@ pub fn parse(files: &[SpecFile], coverage: &CoverageMap) -> Parsed {
         .map(|file| file.content.clone());
 
     for (folder, files) in spec_folders(files) {
-        if let Some(spec) = read_spec(&folder, &files, &mut parsed.errors) {
+        if let Some(spec) = read_spec(&folder, &files, &mut parsed.errors, &mut parsed.warnings) {
             parsed.document.specs.push(spec);
         }
     }
@@ -54,7 +55,7 @@ pub fn parse(files: &[SpecFile], coverage: &CoverageMap) -> Parsed {
 
     check_duplicate_ids(&parsed.document, &mut parsed.errors);
     check_roles(&parsed.document, &mut parsed.errors);
-    parsed.warnings = warnings(&parsed.document, coverage);
+    parsed.warnings.extend(warnings(&parsed.document, coverage));
 
     parsed
 }
@@ -81,7 +82,7 @@ fn spec_folders(files: &[SpecFile]) -> BTreeMap<String, Folder<'_>> {
     folders
 }
 
-fn read_spec(folder: &str, files: &Folder<'_>, errors: &mut Vec<String>) -> Option<Spec> {
+fn read_spec(folder: &str, files: &Folder<'_>, errors: &mut Vec<String>, warnings: &mut Vec<String>) -> Option<Spec> {
     let spec_path = format!("{folder}/{SPEC_FILE}");
     let feature_path = format!("{folder}/{FEATURE_FILE}");
     let markdown = files.spec_md.map(parse_spec);
@@ -122,19 +123,50 @@ fn read_spec(folder: &str, files: &Folder<'_>, errors: &mut Vec<String>) -> Opti
             "{feature_path} ({id}): the first tag must be {expected_tag}, above Feature:"
         ));
     }
+    let created_at = match folder_date(folder) {
+        FolderDate::Dated(at) => Some(at),
+        FolderDate::Undated => {
+            warnings.push(format!(
+                "{folder} ({id}): the folder has no date prefix: name it YYYY_MM_DD_HHMMSS_<feature>"
+            ));
+            None
+        }
+        FolderDate::Invalid => {
+            errors.push(format!(
+                "{folder} ({id}): the folder date is not a real date: name it YYYY_MM_DD_HHMMSS_<feature>"
+            ));
+            None
+        }
+    };
+    if let (Some(created_at), Some(first)) = (&created_at, markdown.history.first())
+        && !is_not_before(&first.at, created_at)
+    {
+        errors.push(format!(
+            "{spec_path} ({id}): the history line {} is before the folder date {created_at}",
+            first.at
+        ));
+    }
     if errors.len() > before {
         return None;
     }
 
-    Some(spec(folder, markdown, feature, spec_md, feature_text))
+    Some(spec(folder, created_at, markdown, feature, spec_md, feature_text))
 }
 
-fn spec(folder: &str, markdown: SpecMarkdown, feature: Feature, spec_md: &str, feature_text: &str) -> Spec {
+fn spec(
+    folder: &str,
+    created_at: Option<String>,
+    markdown: SpecMarkdown,
+    feature: Feature,
+    spec_md: &str,
+    feature_text: &str,
+) -> Spec {
     Spec {
         id: markdown.id.unwrap_or_default(),
         title: markdown.title,
         module: markdown.module,
         folder: folder.to_owned(),
+        created_at,
         roles: markdown.roles,
         depends_on: markdown.depends_on,
         why: markdown.why,
@@ -142,6 +174,7 @@ fn spec(folder: &str, markdown: SpecMarkdown, feature: Feature, spec_md: &str, f
         rules: markdown.rules,
         diagrams: markdown.diagrams,
         out_of_scope: markdown.out_of_scope,
+        history: markdown.history,
         story: feature.story,
         background: feature.background,
         scenarios: feature.scenarios,
@@ -219,6 +252,18 @@ fn warnings(document: &SpecDocument, coverage: &CoverageMap) -> Vec<String> {
                     warnings.push(format!(
                         "{feature_path} ({}): @{} tags @{rule}, which is not a rule of the spec",
                         spec.id, scenario.id
+                    ));
+                }
+            }
+        }
+        for entry in &spec.history {
+            for anchor in &entry.refs {
+                let exists = spec.scenarios.iter().any(|scenario| &scenario.id == anchor)
+                    || spec.rules.iter().any(|rule| &rule.id == anchor);
+                if !exists {
+                    warnings.push(format!(
+                        "{spec_path} ({}): the history line {} cites {anchor}, which the spec no longer has",
+                        spec.id, entry.at
                     ));
                 }
             }

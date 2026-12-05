@@ -93,6 +93,7 @@ const props: SpecShowProps = {
                 title: 'Hold tickets while paying',
                 module: 'checkout',
                 folder: 'app-modules/checkout/docs/specs/reserve-tickets',
+                created_at: '2026-11-20T10:00:00',
                 roles: ['Buyer'],
                 depends_on: ['EVT-02'],
                 why: 'Two people must not pay for the last ticket.',
@@ -100,6 +101,7 @@ const props: SpecShowProps = {
                 rules: [{ id: 'RN-01', text: 'A hold lasts 10 minutes.' }],
                 diagrams: [{ kind: 'State', source: 'stateDiagram-v2\n  [*] --> held' }],
                 out_of_scope: ['Seat maps.'],
+                history: [{ at: '2026-11-20', text: 'Created. S1.', refs: ['S1'] }],
                 story: {
                     in_order_to: 'not sell a ticket twice',
                     as_a: 'Buyer',

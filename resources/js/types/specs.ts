@@ -24,7 +24,7 @@ export type SpecScenario = { id: string; title: string; rules: string[]; tags: s
 
 export type SpecRole = { name: string; can: string[]; cannot: string[] };
 
-/** `at` is a day (`2026-12-01`) or a minute (`2026-12-01T22:17:00`); `refs` are the S and RN ids it cites. */
+/** `at` is a day (`2026-12-01`) or a minute (`2026-12-01T22:17`); `refs` are the S and RN ids it cites. */
 export type SpecHistoryEntry = { at: string; text: string; refs: string[] };
 
 export type Spec = {

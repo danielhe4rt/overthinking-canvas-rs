@@ -89,7 +89,7 @@ impl Spec {
     }
 }
 
-/// One line of `## History`: the day (`2026-12-01`) or the minute (`2026-12-01T22:17:00`), the
+/// One line of `## History`: the day (`2026-12-01`) or the minute (`2026-12-01T22:17`), the
 /// text, and the scenario and rule ids it cites.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HistoryEntry {

@@ -57,7 +57,8 @@ pub fn history_entry(line: &str) -> Option<HistoryEntry> {
         None => timestamp(year, month, day, None)?,
         Some(time) => {
             let (hour, minute) = time.split_once(':')?;
-            timestamp(year, month, day, Some((hour, minute, "00")))?
+            let at = timestamp(year, month, day, Some((hour, minute, "00")))?;
+            at[..at.len() - 3].to_owned()
         }
     };
 
@@ -68,7 +69,8 @@ pub fn history_entry(line: &str) -> Option<HistoryEntry> {
     })
 }
 
-/// Whether `later` is not before `earlier`. A date without a time compares by day only.
+/// Whether `later` is not before `earlier`, compared at the precision of the shorter one: a day
+/// by day, a minute by minute.
 pub fn is_not_before(later: &str, earlier: &str) -> bool {
     let precision = later.len().min(earlier.len());
 

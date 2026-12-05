@@ -417,7 +417,8 @@ async fn the_folder_name_carries_the_date_of_the_spec() {
 
 #[laravel::test]
 async fn the_history_lists_each_change_in_date_order() {
-    let history = "\n## History\n\n- **2026-12-01** Created. S1-S3.\n- **2026-12-02 09:57** Reads twice (RN-01, S2).\n";
+    let history =
+        "\n## History\n\n- **2026-12-01 18:14** Created. S1-S3.\n- **2026-12-02 09:57** Reads twice (RN-01, S2).\n";
     let parsed = parse_in(FOLDER, &format!("{SPEC_MD}{history}"));
 
     assert_eq!(parsed.errors, Vec::<String>::new());
@@ -425,8 +426,8 @@ async fn the_history_lists_each_change_in_date_order() {
     assert_eq!(
         serde_json::to_value(&parsed.document.specs[0].history).unwrap(),
         json!([
-            { "at": "2026-12-01", "text": "Created. S1-S3.", "refs": ["S1", "S2", "S3"] },
-            { "at": "2026-12-02T09:57:00", "text": "Reads twice (RN-01, S2).", "refs": ["RN-01", "S2"] },
+            { "at": "2026-12-01T18:14", "text": "Created. S1-S3.", "refs": ["S1", "S2", "S3"] },
+            { "at": "2026-12-02T09:57", "text": "Reads twice (RN-01, S2).", "refs": ["RN-01", "S2"] },
         ])
     );
 

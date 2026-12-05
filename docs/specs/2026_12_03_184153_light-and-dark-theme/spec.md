@@ -59,3 +59,8 @@ sequenceDiagram
 ## Out of scope
 - Themes other than light and dark.
 - The look of the app pages outside the engine (accounts and canvases modules).
+
+## History
+
+- **2026-12-03 18:41** Created (eb7903c).
+- **2026-12-03 19:04** The reader can go back to the system theme, a switch keeps the canvas state, and the pages match the dark color of a person (a2ae3e7). S2, S7, RN-03, RN-05, RN-07.

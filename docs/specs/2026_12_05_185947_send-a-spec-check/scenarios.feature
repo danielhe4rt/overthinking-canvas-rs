@@ -20,7 +20,7 @@ Feature: Send a spec check
         Given the spec.md of "CNV-01" has no "## Rules" section
         When the agent calls spec_check
         Then the result has isError true
-        And an error names "docs/specs/publish-canvas-version/spec.md" and "CNV-01"
+        And an error names "docs/specs/2026_12_01_181406_publish-canvas-version/spec.md" and "CNV-01"
         And the team has no spec product and no check
 
     @S3 @RN-02 @RN-03

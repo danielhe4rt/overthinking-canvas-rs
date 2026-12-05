@@ -46,3 +46,10 @@ flowchart TD
 - Grouping the list into sections per project. The project is a filter.
 - Sorting by other fields.
 - The thumbnail of a card (CNV-07).
+
+## History
+
+- **2026-12-01 18:14** Created (8fc7bd7).
+- **2026-12-01 22:23** The list screens share one layout and each canvas gets one color (0f6b685). RN-02.
+- **2026-12-02 00:22** The list shows only the canvases of the current team (8302d72). S7, RN-01.
+- **2026-12-02 09:26** Dates show as DD/MM, as the schema documents (5f302ba). RN-02.

@@ -38,7 +38,7 @@ Feature: Freeze the scope and read it back
         And Ana freezes the scope "v2"
         When the agent calls spec_scope for "overthinking-canvas"
         Then the freeze is "v2" with the tags "CNV-01/S1" "@v2" and "CNV-01/S2" "@v2"
-        And the repo "canvas" lists "docs/specs/publish-canvas-version/scenarios.feature" for "CNV-01"
+        And the repo "canvas" lists "docs/specs/2026_12_01_181406_publish-canvas-version/scenarios.feature" for "CNV-01"
         And the freeze "v1" is unchanged
 
     @S5 @RN-06

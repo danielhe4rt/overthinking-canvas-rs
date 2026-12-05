@@ -61,3 +61,9 @@ flowchart TD
 ## Out of scope
 - Thumbnails of older versions.
 - A thumbnail in the viewer page.
+
+## History
+
+- **2026-12-01 18:14** Created (3667dff).
+- **2026-12-02 00:22** Thumbnails are stored per team (8302d72). RN-03.
+- **2026-12-03 19:04** A dark thumbnail is taken with the light one, and the dark theme shows it (0f502a2). S3, RN-01, RN-04.

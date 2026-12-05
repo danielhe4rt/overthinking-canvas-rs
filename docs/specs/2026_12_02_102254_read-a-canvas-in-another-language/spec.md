@@ -53,3 +53,10 @@ sequenceDiagram
 ## Out of scope
 - Machine translation. The agent writes every translation.
 - Translating the viewer UI. The UI is in English.
+
+## History
+
+- **2026-12-02 10:22** Created (786fbc9).
+- **2026-12-02 10:25** The bar switches the language without losing the view, and ?lang= opens a viewer link or an export in that language (2614ae1). S1, S4, RN-04, RN-05.
+- **2026-12-02 10:26** canvas_validate warns with the texts still to translate (1877d14). S8, RN-07.
+- **2026-12-02 10:31** Status labels, roles and link labels outside the frames are translated too (4d9b815). RN-02.

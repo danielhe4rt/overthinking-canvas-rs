@@ -58,3 +58,8 @@ erDiagram
 ## Out of scope
 - Running the agent or a model from the daemon.
 - Adding runs and the history of the lab (LAB-02).
+
+## History
+
+- **2026-12-03 19:41** Created (26b826f).
+- **2026-12-03 19:51** The engine replays the lab: the score, the cutoffs the reader can move, and the history (236c8cc). S1, S3-S8, RN-03, RN-07.

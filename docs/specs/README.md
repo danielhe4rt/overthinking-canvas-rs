@@ -7,11 +7,11 @@ A spec says what the product does, one feature at a time. It sits next to the ot
 | `CONTEXT.md` | Which words we use |
 | `docs/architecture.md` | How the module works |
 | `docs/adr/NNNN-*.md` | Why we decided something |
-| `docs/specs/<feature>/` | What the product does |
+| `docs/specs/<date>_<feature>/` | What the product does, and since when |
 
 ## Where specs live
 
-Specs live under the module root, in `<module-root>/docs/specs/<feature>/`. The module root is the folder with the `composer.json` or the `Cargo.toml`.
+Specs live under the module root, in `<module-root>/docs/specs/<date>_<feature>/`. The module root is the folder with the `composer.json` or the `Cargo.toml`.
 
 ```text
 LARAVEL                                    RUST (workspace)
@@ -20,12 +20,24 @@ app-modules/                               crates/
   checkout/                                  checkout/
     composer.json                              Cargo.toml
     docs/specs/                                docs/specs/
-      reserve-tickets/                           reserve-tickets/
+      2026_11_20_143000_reserve-tickets/         2026_11_20_143000_reserve-tickets/
         spec.md                                    spec.md
         scenarios.feature                          scenarios.feature
 ```
 
-This repository is one crate, so its module root is the repository root: `docs/specs/<feature>/`. The `module` field of each spec groups them.
+This repository is one crate, so its module root is the repository root: `docs/specs/<date>_<feature>/`. The `module` field of each spec groups them.
+
+### Folder name
+
+A spec folder starts with the date and time the spec was created, as a Laravel migration does: `YYYY_MM_DD_HHMMSS_<feature>`. `ls` lists the specs in the order the product got them, and the spec review draws its timeline from it.
+
+```bash
+mkdir "docs/specs/$(date +%Y_%m_%d_%H%M%S)_reserve-tickets"
+```
+
+- Use the local time of the moment you write the spec. When a spec documents a feature that already exists, use the date of the commit that shipped it.
+- The date never changes after that. A change to the spec goes into `## History`.
+- A folder without the date is a warning, so a repository can adopt the standard one module at a time. A date that does not exist (`2026_02_30_…`) is an error.
 
 Discovery is one glob: `**/docs/specs/*/spec.md`, without `vendor/`, `target/` and `node_modules/`.
 
@@ -37,7 +49,7 @@ A task is not a spec. Tasks come from the review: a scenario marked In that the 
 
 ## spec.md
 
-The sections are fixed and in this order. `Out of scope` is optional.
+The sections are fixed and in this order. `Out of scope` and `History` are optional.
 
 ````markdown
 ---
@@ -69,6 +81,10 @@ sequenceDiagram
 
 ## Out of scope
 - Deleting a version.
+
+## History
+- **2026-11-20 14:30** Created.
+- **2026-12-02 09:57** A publish with an old base_version is refused. S6, RN-04.
 ````
 
 - `id` is `<PREFIX>-<NN>`. It does not change when the folder is renamed. It is unique in the repository.
@@ -76,6 +92,7 @@ sequenceDiagram
 - `depends_on` lists the ids of other specs this one needs.
 - Each `###` under `## Flow` is one diagram: `Flow`, `Sequence`, `State` or `Entities`. Write at least one.
 - A rule is one line: `- **RN-NN** <one sentence>`.
+- A history line is `- **YYYY-MM-DD** <text>` or `- **YYYY-MM-DD HH:MM** <text>`, oldest first. End it with the `S<n>` and `RN-NN` it changed (`S1-S3` is a range). The first line is the creation. Add a line when a scenario or a rule is added, removed or changed, not for a typo. A line that cites an id the spec no longer has is a warning, because a removed scenario can still be named.
 
 ## scenarios.feature
 

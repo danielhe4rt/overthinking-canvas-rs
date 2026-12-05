@@ -56,3 +56,9 @@ stateDiagram-v2
 ## Out of scope
 - The question form, its label rules and what happens after `ask` (questions module).
 - The image form that uses `picked` (assets module).
+
+## History
+
+- **2026-12-01 18:14** Created (406802e).
+- **2026-12-01 22:17** Ask on touch by pressing and holding an item (2c93869). S5, RN-05.
+- **2026-12-02 09:57** Added the Explore mode: a click opens the item detail, and Ask moves to its own mode and to Alt+click (2bca860). S1, S2, S4, RN-01, RN-02, RN-04.

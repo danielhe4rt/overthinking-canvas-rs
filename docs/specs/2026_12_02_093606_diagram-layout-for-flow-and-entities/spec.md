@@ -40,3 +40,8 @@ flowchart LR
 ## Out of scope
 - Dragging a node by hand.
 - Diagram kinds other than `flow` and `entities` (for example `sequence` and `svg` blocks).
+
+## History
+
+- **2026-12-02 09:36** Created (22a283d).
+- **2026-12-02 09:39** Added the entities block: tables, columns and relations from their columns (6cd04a1). S4, S7, RN-04, RN-07.

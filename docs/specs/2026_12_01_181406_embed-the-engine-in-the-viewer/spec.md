@@ -51,3 +51,8 @@ flowchart LR
 ## Out of scope
 - What the page does with a question after `ask` (questions module).
 - The `ask`, `detail`, `pick` and `picked` messages (ENG-03) and `image` (ENG-08).
+
+## History
+
+- **2026-12-01 18:14** Created (406802e).
+- **2026-12-01 22:18** The viewer hides the canvas chrome that the page already shows (a08e966).

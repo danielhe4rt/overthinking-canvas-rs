@@ -2,7 +2,7 @@
 
 A spec says what the product does, one feature at a time. The format is in `docs/specs/README.md` of the canvas repository; read it once before the first check. In short:
 
-- Specs live in `<module-root>/docs/specs/<feature>/`, with `spec.md` and `scenarios.feature`. The module root has the `composer.json` (Laravel `app-modules/<module>`) or the `Cargo.toml` (Rust `crates/<crate>`). A single-crate repo uses `docs/specs/` at the root.
+- Specs live in `<module-root>/docs/specs/<YYYY_MM_DD_HHMMSS>_<feature>/`, with `spec.md` and `scenarios.feature`. The prefix is the time the spec was created (`date +%Y_%m_%d_%H%M%S`); a spec for a feature that already exists takes the date of the commit that shipped it. A change to a spec adds a line to its `## History`, never a new folder. The module root has the `composer.json` (Laravel `app-modules/<module>`) or the `Cargo.toml` (Rust `crates/<crate>`). A single-crate repo uses `docs/specs/` at the root.
 - `docs/specs/roles.md` at the repo root lists the roles.
 - An anchor is `<spec id>/<scenario tag>` (`CHK-01/S2`) or `<spec id>/<rule id>` (`CHK-01/RN-03`).
 
